@@ -55,7 +55,7 @@
     <fields>
       <counter>
         <type>SoftwareIdeasModeler.Core.DiagramItems.Fields.OperationField</type>
-        <value>29</value>
+        <value>33</value>
       </counter>
     </fields>
   </counters>
@@ -341,7 +341,7 @@
         <abstract-items />
         <layer id="1d9567b687184c8a865c83180317a60d" name="Default" visible="true" enabled="true" locked="false" />
       </diagram>
-      <diagram type="uml-class" id="p2da5fc3e68d84c1ca4e58e7cc96fc3b8_494379297" name="ClassDiagram1" order-index="2" overview-order-index="0" uid="" name-style="" auto-routed-paths="false" default-line-style="default" view-location="71,1772" zoom="0.7">
+      <diagram type="uml-class" id="p2da5fc3e68d84c1ca4e58e7cc96fc3b8_494379297" name="ClassDiagram1" order-index="2" overview-order-index="0" uid="" name-style="" auto-routed-paths="false" default-line-style="default" view-location="211,1592" zoom="0.7">
         <style>
           <background-color index="1" color="#FFFFFFFF" />
           <background-color index="2" color="#FFFFFFFF" />
@@ -385,6 +385,8 @@
           <item id="ce7cabb972d04c0891c19b7ca995da02" cid="C007" type="class" name="Google Services Manager" owner="75e32d6398924dd79cffa1e7fe907d72" creator="" creation-date="06/12/2025 16:17:51" visibility="undefined">
             <operations>
               <operation id="o10d61dd522e84767919c6c1ec5dd9822942" cid="OP023" name="calendarServiceBuilder" creation-date="06/13/2025 13:35:22" type="" type-id="" visibility="public" />
+              <operation id="o493e20a400394b108a23670edb9cb251947" cid="OP029" name="handleUserOAuth" creation-date="06/13/2025 13:48:43" type="" type-id="" visibility="public" />
+              <operation id="o824d57311f7c491baa104c640cf9fc69653" cid="OP030" name="handleUserLogout" creation-date="06/13/2025 13:49:16" type="" type-id="" visibility="public" />
             </operations>
             <source-codes>
               <source-code language="ActionScript" />
