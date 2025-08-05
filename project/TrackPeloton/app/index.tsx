@@ -1,40 +1,28 @@
 import { Text, View, StyleSheet, TouchableOpacity } from "react-native";
 import React, { Component, use } from "react";
-import {getAuth, GoogleAuthProvider, signInWithPopup} from "firebase/auth";
-import { APP } from "../firebase/firebaseConfig"; 
+import { getAuth, GoogleAuthProvider, signInWithCredential } from "firebase/auth";
+import { APP } from "../firebase/firebaseConfig";
+import * as WebBrowser from "expo-web-browser";
+import * as ExpoGoogle from "expo-auth-session/providers/google";
 
+WebBrowser.maybeCompleteAuthSession();
 
 const auth = getAuth(APP);
-const provider = new GoogleAuthProvider();
-const onPress = () => {
-  sig
-  signInWithPopup(auth, provider)
-    .then((result) => {
-      // This gives you a Google Access Token. You can use it to access the Google API.
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      const token = credential.accessToken;
-      // The signed-in user info.
-      const user = result.user;
-      console.log("User signed in:", user);
-    })
-    .catch((error) => {
-      // Handle Errors here.
-      const errorCode = error.code;
-      const errorMessage = error.message;
-      // The email of the user's account used.
-      const email = error.customData.email;
-      // The AuthCredential type that was used.
-      const credential = GoogleAuthProvider.credentialFromError(error);
-      console.error("Error signing in:", errorCode, errorMessage);
-    });
-}
+const onPress = async () => {
+  
+};
 export default function LoginPage() {
+  const [request, response, promptAsync] = ExpoGoogle.useAuthRequest({
+    
+  });
   return (
     <View style={styles.background}>
       <View style={styles.loginBox}>
         <Text style={styles.loginText}>Login With Google</Text>
         <Text style={styles.line}></Text>
-        <TouchableOpacity style={styles.loginButton} onPress={onPress}>Sign In</TouchableOpacity>
+        <TouchableOpacity style={styles.loginButton} onPress={onPress}>
+          Sign In
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -59,15 +47,14 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     textAlign: "center",
-    backgroundColor: "#4285F4", 
+    backgroundColor: "#4285F4",
     color: "white",
     padding: 5,
     borderRadius: 15,
-
   },
-  line:{
+  line: {
     borderWidth: 1,
     borderRadius: 30,
-    margin: 5
-  }
+    margin: 5,
+  },
 });
