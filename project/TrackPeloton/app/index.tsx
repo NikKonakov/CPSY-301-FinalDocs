@@ -3,17 +3,20 @@ import React, { Component, use } from "react";
 import { getAuth, GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import { APP } from "../firebase/firebaseConfig";
 import * as WebBrowser from "expo-web-browser";
-import * as ExpoGoogle from "expo-auth-session/providers/google";
+import AuthSession, { useAuthRequest } from "expo-auth-session";
+import GoogleAuthRequest from "expo-auth-session/providers/google";
 
 WebBrowser.maybeCompleteAuthSession();
 
 const auth = getAuth(APP);
+const authProvider = new GoogleAuthProvider();
+
 const onPress = async () => {
   
 };
 export default function LoginPage() {
-  const [request, response, promptAsync] = ExpoGoogle.useAuthRequest({
-    
+  const [request, response, promptAsync] = GoogleAuthRequest.useAuthRequest({
+    webClientId: process.env.EXPO_PUBLIC_FIREBASE_GOOGLE_AUTH_CLIENT_ID,
   });
   return (
     <View style={styles.background}>
