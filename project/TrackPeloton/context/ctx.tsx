@@ -1,17 +1,24 @@
 import { use, createContext, type PropsWithChildren } from 'react';
 import { useStorageState } from './useStorageState';
+import { SplashScreen } from 'expo-router';
 
-const AuthContext = createContext<{
+type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
   session?: string | null;
   isLoading: boolean;
-}>({
+  setSession?: (session: string | null) => void;
+}
+
+const AuthContext = createContext<AuthContextType>({
   signIn: () => null,
   signOut: () => null,
   session: null,
   isLoading: false,
+  setSession: () => null,
 });
+
+
 
 // This hook can be used to access the user info.
 export function useSession() {
@@ -22,12 +29,13 @@ export function useSession() {
 
   return value;
 }
+ 
 
 export function SessionProvider({ children }: PropsWithChildren) {
   const [[isLoading, session], setSession] = useStorageState('session');
 
   return (
-    <AuthContext
+    <AuthContext.Provider
       value={{
         signIn: () => {
           // Perform sign-in logic here
@@ -38,8 +46,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
         },
         session,
         isLoading,
+        setSession,
       }}>
       {children}
-    </AuthContext>
+    </AuthContext.Provider>
   );
 }
