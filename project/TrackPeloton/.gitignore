@@ -3,8 +3,11 @@
 # dependencies
 node_modules/
 
+#Builds
+/android
+/ios
+
 # Expo
-android/
 .expo/
 dist/
 web-build/
