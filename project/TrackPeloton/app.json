@@ -10,7 +10,11 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
+<<<<<<< HEAD
       "bundleIdentifier": "com.trackpeloton.app"
+=======
+      "googleServicesFile": "./GoogleService-Info.plist"
+>>>>>>> 74a04cb6e8a25f58b62536bf30cd5bd62fd03836
     },
     "android": {
       "googleServicesFile": "./google-services.json",
@@ -28,7 +32,12 @@
     },
     "plugins": [
       "expo-router",
+<<<<<<< HEAD
       "@react-native-google-signin/google-signin",
+=======
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+>>>>>>> 74a04cb6e8a25f58b62536bf30cd5bd62fd03836
       [
         "expo-splash-screen",
         {
