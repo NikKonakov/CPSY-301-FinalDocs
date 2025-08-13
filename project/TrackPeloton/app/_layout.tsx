@@ -10,7 +10,6 @@ import "react-native-reanimated";
 // If using Expo Router, import your CSS file in the app/_layout.tsx file
 
 import { SessionProvider } from "@/context/ctx";
-import { SplashScreenController } from "@/context/splash";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSession } from "../context/ctx";
 
@@ -27,7 +26,6 @@ export default function RootLayout() {
 
   return (
       <SessionProvider>
-        <SplashScreenController />
         <RootLayoutNavigator />
         <StatusBar style="auto" />
       </SessionProvider>
