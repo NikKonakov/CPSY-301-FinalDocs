@@ -14,6 +14,8 @@ import {
   isSuccessResponse,
   statusCodes,
 } from "@react-native-google-signin/google-signin";
+import type { AuthPayload } from "@/types/auth";
+import * as SecureStore from "expo-secure-store";
 
 GoogleSignin.configure({
   webClientId:
@@ -65,11 +67,34 @@ export function SessionProvider({ children }: PropsWithChildren) {
           await GoogleSignin.hasPlayServices();
           const response = await GoogleSignin.signIn();
           if (isSuccessResponse(response)) {
-            console.log(response);
-            //Implement Save state here!
-          } else {
-            //Implement user's login denial procedure
-          }
+  // 1) Tokens (library gives you both)
+  const tokens = await GoogleSignin.getTokens(); // { idToken?, accessToken? }
+
+  //Basic profile from the response
+  const u = response.data?.user;
+
+  // 3) Optional expiry (idToken is a JWT; you can compute exp if needed)
+  // For now, persist null to keep it simple.
+  const payload: AuthPayload = {
+    idToken: tokens?.idToken ?? response.data?.idToken ?? null,
+    accessToken: tokens?.accessToken ?? null,
+    expiresAt: null,
+    user: {
+      id: u?.id ?? null,
+      email: u?.email ?? null,
+      name: u?.name ?? null,
+      photo: u?.photo ?? null,
+    },
+  };
+
+  // 4) Persist to SecureStore via hook
+  await setSession(JSON.stringify(payload));
+  console.log("AUTH (after save)", await SecureStore.getItemAsync("auth"));
+} else {
+  // user cancelled — keep storage untouched or clear explicitly if you want
+}
+
+
         } catch (error) {
           console.error("RN_LOGIN_ERROR", error);
           if (isErrorWithCode(error)) {
@@ -99,8 +124,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
         signIn: () => {
           setClicks(click + 1);
         },
-        signOut: () => {
-          setSession(null);
+        signOut: async () => {
+          try{
+            await GoogleSignin.signOut();
+          } catch{}
+          await setSession(null); // this deletes from SecureStore via your hook
         },
         session,
         isLoading,
