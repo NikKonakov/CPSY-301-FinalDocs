@@ -1,3 +1,6 @@
+import * as SecureStore from "expo-secure-store";
+import { AUTH_KEY } from "@/constants/storage";
+
 import {
   use,
   createContext,
@@ -15,7 +18,7 @@ import {
   statusCodes,
 } from "@react-native-google-signin/google-signin";
 import type { AuthPayload } from "@/types/auth";
-import * as SecureStore from "expo-secure-store";
+
 
 GoogleSignin.configure({
   webClientId:
@@ -58,7 +61,8 @@ export function useSession() {
 export function SessionProvider({ children }: PropsWithChildren) {
   const [click, setClicks] = useState(0);
   const [ignore, setIgnore] = useState(true); //To ignore the initial render
-  const [[isLoading, session], setSession] = useStorageState("session");
+  const [[isLoading, session], setSession] = useStorageState(AUTH_KEY);
+
 
   useEffect(() => {
     const handleGoogleSignIn = async () => {
@@ -89,7 +93,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   // 4) Persist to SecureStore via hook
   await setSession(JSON.stringify(payload));
-  console.log("AUTH (after save)", await SecureStore.getItemAsync("auth"));
+  console.log("AUTH (after save)", await SecureStore.getItemAsync(AUTH_KEY));
 } else {
   // user cancelled — keep storage untouched or clear explicitly if you want
 }
