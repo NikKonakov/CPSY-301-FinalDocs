@@ -14,8 +14,8 @@ export const JWT_SECRET = process.env.JWT_SECRET;
 export const REFRESH_BEFORE_EXPIRY_SEC = 60; //Refresh token 1 minute before expiry
 
 //Google OAuth Constants
-export const GOOGLE_CLIENT_ID = process.env.GOOGLE_AUTH_CLIENT_ID;
-export const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_AUTH_CLIENT_SECRET;
+export const GOOGLE_CLIENT_WEB_ID = process.env.GOOGLE_AUTH_CLIENT_ID;
+export const GOOGLE_CLIENT_WEB_SECRET = process.env.GOOGLE_AUTH_CLIENT_SECRET;
 export const GOOGLE_REDIRECT_URL = `${BASE_URL}/api/auth/callback`
 export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 

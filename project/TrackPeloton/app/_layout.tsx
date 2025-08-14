@@ -1,17 +1,11 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 // If using Expo Router, import your CSS file in the app/_layout.tsx file
 
-import { SessionProvider } from "@/context/ctx";
+import { SessionProvider, useSession } from "@/context/ctx";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { useSession } from "../context/ctx";
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -25,30 +19,30 @@ export default function RootLayout() {
   }
 
   return (
-      <SessionProvider>
-        <RootLayoutNavigator />
-        <StatusBar style="auto" />
-      </SessionProvider>
+    <SessionProvider>
+      <RootLayoutNavigator />
+      <StatusBar style="auto" />
+    </SessionProvider>
   );
 }
 
 function RootLayoutNavigator() {
-  const {session} = useSession();
+  const { session } = useSession();
   return (
     <Stack>
-      <Stack.Protected guard={!session}>
+      <Stack.Protected guard={false}>
         <Stack.Screen
-          name="signIn"
+          name="(app)"
           options={{ headerShown: false }}
         ></Stack.Screen>
       </Stack.Protected>
-      <Stack.Protected guard={session != null ? true : false}>
+
+      <Stack.Protected guard={true}>
         <Stack.Screen
-          name="(tabs)"
+          name="sign-in"
           options={{ headerShown: false }}
         ></Stack.Screen>
       </Stack.Protected>
-      <Stack.Screen name="+not-found"></Stack.Screen>
     </Stack>
   );
 }

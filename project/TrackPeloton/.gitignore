@@ -3,6 +3,9 @@
 # dependencies
 node_modules/
 
+#Dev
+response.json
+
 #Builds
 /android
 /ios
