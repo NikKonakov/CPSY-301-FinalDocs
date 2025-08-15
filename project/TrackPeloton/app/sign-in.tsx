@@ -11,7 +11,7 @@ WebBrowser.maybeCompleteAuthSession();
 //TODO: Create on next stages backend to store API keys
 
 export default function LoginPage() {
-  const { signIn } = useSession();
+  const { signIn, session } = useSession();
   return (
     <View style={styles.background}>
       <View style={styles.loginBox}>

@@ -27,17 +27,17 @@ export default function RootLayout() {
 }
 
 function RootLayoutNavigator() {
-  const { session } = useSession();
+  const { session, isLoading } = useSession();
   return (
     <Stack>
-      <Stack.Protected guard={false}>
+      <Stack.Protected guard={session != null}>
         <Stack.Screen
           name="(app)"
           options={{ headerShown: false }}
         ></Stack.Screen>
       </Stack.Protected>
 
-      <Stack.Protected guard={true}>
+      <Stack.Protected guard={!session}>
         <Stack.Screen
           name="sign-in"
           options={{ headerShown: false }}

@@ -19,7 +19,6 @@ import {
 } from "@react-native-google-signin/google-signin";
 import type { AuthPayload } from "@/types/auth";
 
-
 GoogleSignin.configure({
   webClientId:
     "43200367894-np93n4o4muur3lgtt70kat994seipf0i.apps.googleusercontent.com", // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
@@ -38,7 +37,7 @@ GoogleSignin.configure({
 type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
-  session?: string | null;
+  session: string | null;
   isLoading: boolean;
 };
 
@@ -63,7 +62,6 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const [ignore, setIgnore] = useState(true); //To ignore the initial render
   const [[isLoading, session], setSession] = useStorageState(AUTH_KEY);
 
-
   useEffect(() => {
     const handleGoogleSignIn = async () => {
       if (ignore) {
@@ -71,34 +69,35 @@ export function SessionProvider({ children }: PropsWithChildren) {
           await GoogleSignin.hasPlayServices();
           const response = await GoogleSignin.signIn();
           if (isSuccessResponse(response)) {
-  // 1) Tokens (library gives you both)
-  const tokens = await GoogleSignin.getTokens(); // { idToken?, accessToken? }
+            // 1) Tokens (library gives you both)
+            const tokens = await GoogleSignin.getTokens(); // { idToken?, accessToken? }
 
-  //Basic profile from the response
-  const u = response.data?.user;
+            //Basic profile from the response
+            const u = response.data?.user;
 
-  // 3) Optional expiry (idToken is a JWT; you can compute exp if needed)
-  // For now, persist null to keep it simple.
-  const payload: AuthPayload = {
-    idToken: tokens?.idToken ?? response.data?.idToken ?? null,
-    accessToken: tokens?.accessToken ?? null,
-    expiresAt: null,
-    user: {
-      id: u?.id ?? null,
-      email: u?.email ?? null,
-      name: u?.name ?? null,
-      photo: u?.photo ?? null,
-    },
-  };
+            // 3) Optional expiry (idToken is a JWT; you can compute exp if needed)
+            // For now, persist null to keep it simple.
+            const payload: AuthPayload = {
+              idToken: tokens?.idToken ?? response.data?.idToken ?? null,
+              accessToken: tokens?.accessToken ?? null,
+              expiresAt: null,
+              user: {
+                id: u?.id ?? null,
+                email: u?.email ?? null,
+                name: u?.name ?? null,
+                photo: u?.photo ?? null,
+              },
+            };
 
-  // 4) Persist to SecureStore via hook
-  await setSession(JSON.stringify(payload));
-  console.log("AUTH (after save)", await SecureStore.getItemAsync(AUTH_KEY));
-} else {
-  // user cancelled — keep storage untouched or clear explicitly if you want
-}
-
-
+            // 4) Persist to SecureStore via hook
+            await setSession(JSON.stringify(payload));
+            // console.log(
+            //   "AUTH (after save)",
+            //   await SecureStore.getItemAsync(AUTH_KEY)
+            // );
+          } else {
+            // user cancelled — keep storage untouched or clear explicitly if you want
+          }
         } catch (error) {
           console.error("RN_LOGIN_ERROR", error);
           if (isErrorWithCode(error)) {
@@ -117,7 +116,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
           }
         }
       } else {
-        setIgnore(false)
+        setIgnore(false);
       }
     };
     handleGoogleSignIn();
@@ -129,9 +128,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
           setClicks(click + 1);
         },
         signOut: async () => {
-          try{
+          try {
             await GoogleSignin.signOut();
-          } catch{}
+          } catch {}
           await setSession(null); // this deletes from SecureStore via your hook
         },
         session,
