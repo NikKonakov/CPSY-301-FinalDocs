@@ -1,23 +1,20 @@
-import * as SecureStore from "expo-secure-store";
 import { AUTH_KEY } from "@/constants/storage";
 
-import {
-  use,
-  createContext,
-  type PropsWithChildren,
-  useState,
-  useEffect,
-} from "react";
-import { useStorageState } from "./useStorageState";
-import { SplashScreen } from "expo-router";
+import type { AuthPayload } from "@/types/auth";
 import {
   GoogleSignin,
-  GoogleSigninButton,
   isErrorWithCode,
   isSuccessResponse,
   statusCodes,
 } from "@react-native-google-signin/google-signin";
-import type { AuthPayload } from "@/types/auth";
+import {
+  createContext,
+  type PropsWithChildren,
+  use,
+  useEffect,
+  useState,
+} from "react";
+import { useStorageState } from "./useStorageState";
 
 GoogleSignin.configure({
   webClientId:

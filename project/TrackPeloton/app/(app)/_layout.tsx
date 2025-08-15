@@ -22,11 +22,14 @@ export default function RootTabbedAppLayout() {
 
 export function TabLayout() {
   const colorScheme = useColorScheme();
+  const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c";
+  const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c";
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? "light"].tint,
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inActiveColor,
         headerShown: false,
         tabBarButton: HapticTab,
         tabBarBackground: TabBarBackground,
@@ -43,8 +46,12 @@ export function TabLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="home" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="home"
+              color={focused ? activeColor : inActiveColor}
+            />
           ),
         }}
       />

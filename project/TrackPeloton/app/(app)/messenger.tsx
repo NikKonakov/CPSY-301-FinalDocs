@@ -1,5 +1,5 @@
-import { Text, StyleSheet, View } from 'react-native'
-import React, { Component } from 'react'
+import React, { Component } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
 export default class messenger extends Component {
   render() {
@@ -7,8 +7,8 @@ export default class messenger extends Component {
       <View>
         <Text>messenger</Text>
       </View>
-    )
+    );
   }
 }
 
-const styles = StyleSheet.create({})
+const styles = StyleSheet.create({});
