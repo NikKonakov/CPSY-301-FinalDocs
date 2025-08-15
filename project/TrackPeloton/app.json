@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "TrackPeloton",
-    "slug": "TrackPeloton",
+    "slug": "trackpeloton",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -38,7 +38,7 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-secure-store"
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
