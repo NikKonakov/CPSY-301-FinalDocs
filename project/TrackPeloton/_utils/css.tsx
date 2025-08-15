@@ -13,6 +13,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 40,
   },
+  bottomContainer: {
+    flex: 1,
+    backgroundColor: "#f8f8f8",
+    paddingHorizontal: 16,
+    paddingTop: 40,
+    paddingBottom: 120
+  },
   greetingRow: {
     flexDirection: "row",
     justifyContent: "space-between",

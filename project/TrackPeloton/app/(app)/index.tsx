@@ -15,6 +15,7 @@ let SmartMessageDisplayer = ({ name }: { name: string | null }) => {
 };
 
 export default function HomeScreen() {
+  let signOutFunc = useSession().signOut; 
   let mockUser: User = {
     user: {
       id: "",
@@ -111,6 +112,14 @@ export default function HomeScreen() {
             <Text style={styles.buttonTextSecondary}>Edit Session</Text>
           </TouchableOpacity>
         </View>
+      </View>
+
+      <View style={styles.bottomContainer}>
+        <TouchableOpacity style={styles.secondaryButton} onPress={() => {
+          signOutFunc()
+        }}>
+          <Text style={styles.buttonTextSecondary}>Sign Out</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );

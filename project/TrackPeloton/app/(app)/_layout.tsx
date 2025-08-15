@@ -1,23 +1,15 @@
-import { Tabs } from "expo-router";
+import { Slot, Tabs } from "expo-router";
 import React from "react";
 import { Platform } from "react-native";
 
-import { SessionProvider } from "@/context/ctx";
-
 import { HapticTab } from "@/components/HapticTab";
 import TabBarBackground from "@/components/ui/TabBarBackground";
-import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { FontAwesome } from "@expo/vector-icons";
+import { useSession } from "@/context/ctx";
 
 export default function RootTabbedAppLayout() {
-  return (
-    <>
-      <SessionProvider>
-        <TabLayout></TabLayout>
-      </SessionProvider>
-    </>
-  );
+  return <TabLayout></TabLayout>;
 }
 
 export function TabLayout() {

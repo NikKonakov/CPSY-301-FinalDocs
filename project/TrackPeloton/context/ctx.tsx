@@ -55,13 +55,12 @@ export function useSession() {
 }
 
 export function SessionProvider({ children }: PropsWithChildren) {
-  const [click, setClicks] = useState(0);
-  const [ignore, setIgnore] = useState(true); //To ignore the initial render
   const [[isLoading, session], setSession] = useStorageState(AUTH_KEY);
+  const [trigger, setTrigger] = useState(0);
 
   useEffect(() => {
-    const handleGoogleSignIn = async () => {
-      if (ignore) {
+    if (trigger > 0) {
+      const handleGoogleSignIn = async () => {
         try {
           await GoogleSignin.hasPlayServices();
           const response = await GoogleSignin.signIn();
@@ -108,27 +107,26 @@ export function SessionProvider({ children }: PropsWithChildren) {
               default:
               // some other error happened
             }
-          } else {
-            // an error that's not related to google sign in occurred
           }
         }
-      } else {
-        setIgnore(false);
-      }
-    };
-    handleGoogleSignIn();
-  }, [click]);
+      };
+      handleGoogleSignIn();
+    } else {
+      console.warn(
+        "RN_DEV_WARN: ",
+        "ctx's useEffect tried to fetch data from Google"
+      );
+    }
+  }, [trigger]);
   return (
     <AuthContext.Provider
       value={{
         signIn: () => {
-          setClicks(click + 1);
+          setTrigger(trigger+1)
         },
         signOut: async () => {
-          try {
-            await GoogleSignin.signOut();
-          } catch {}
-          await setSession(null); // this deletes from SecureStore via your hook
+          await GoogleSignin.signOut();
+          await setSession(null);
         },
         session,
         isLoading,
