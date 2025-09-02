@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f8f8f8",
     paddingHorizontal: 16,
     paddingTop: 40,
-    paddingBottom: 120
+    paddingBottom: 120,
   },
   greetingRow: {
     flexDirection: "row",

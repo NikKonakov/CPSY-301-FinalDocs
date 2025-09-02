@@ -3,6 +3,8 @@ import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import * as WebBrowser from "expo-web-browser";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import "@/_utils/global.css";
+import { verifyInstallation } from "nativewind";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -12,6 +14,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginPage() {
   const { signIn, session } = useSession();
+  verifyInstallation();
   return (
     <View style={styles.background}>
       <View style={styles.loginBox}>
@@ -54,8 +57,8 @@ const styles = StyleSheet.create({
     borderRadius: 15,
   },
   line: {
-    borderWidth: 1,
-    borderRadius: 30,
-    margin: 5,
+    borderBottomColor: "#bbb",
+    borderBottomWidth: StyleSheet.hairlineWidth * 5, // thinnest line supported
+    marginBottom: 10,
   },
 });
