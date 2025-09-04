@@ -1,5 +1,6 @@
 import styles from "@/_utils/css";
 import { getCurrentTimeOfDay } from "@/_utils/timeUtils";
+import SessionCard from "@/components/SessionCard";
 import { useSession } from "@/context/ctx";
 import { User } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
@@ -63,32 +64,19 @@ export default function HomeScreen() {
         )}
       </View>
       {/* First Session Card */}
-      <View style={styles.card}>
-        <View style={styles.sessionTitleRow}>
-          <Text style={styles.sessionTitleText}>Hill Climb Interval</Text>
-        </View>
-        <View style={styles.sessionDetailRow}>
-          <Text style={styles.sessionDetailText}>
-            7:30 AM - 9:00 AM (90 mins)
-          </Text>
-        </View>
-        <View style={styles.sessionDetailRow}>
-          <Text style={styles.sessionDetailText}>Tai Mo Shan East Climb</Text>
-        </View>
-        <View style={styles.divider} />
-        <Text style={styles.coachNoteLabel}>Coach’s note</Text>
-        <Text style={styles.coachNote}>
-          Focus on holding 90–95% FTP during uphill intervals.
-        </Text>
-        <View style={styles.buttonRow}>
-          <TouchableOpacity style={styles.primaryButton}>
-            <Text style={styles.buttonTextPrimary}>Start Tracking</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.secondaryButton}>
-            <Text style={styles.buttonTextSecondary}>Edit Session</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <SessionCard
+        cardTitle="Morning Ride"
+        time={{
+          startTime: new Date("2024-06-01T07:00:00"),
+          endTime: new Date("2024-06-01T08:00:00"),
+        }}
+        location={{
+          locationName: "City Park Loop",
+        }}
+        coachNote="Focus on maintaining a steady pace in Zone 3 (75 - 85 FTP)."
+        timeFormat={12}
+        permissionLevel={1}
+      />
       {/* Second Session Card */}
       <View style={styles.card}>
         <View style={styles.sessionTitleRow}>

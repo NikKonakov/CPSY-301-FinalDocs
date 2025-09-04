@@ -8,3 +8,19 @@ export const getCurrentTimeOfDay = () => {
     return "Night";
   }
 };
+
+export const getCurrentTimeOfDayAMbool = (time: Date) => {
+  if (time.getHours() >= 0 && time.getHours() < 12) {
+    return true;
+  } else {
+    return false;
+  }
+};
+
+export const getCurrentTimeOfDayAMString = (time: Date) => {
+  if (time.getHours() >= 0 && time.getHours() < 12) {
+    return "AM";
+  } else {
+    return "PM";
+  }
+};
