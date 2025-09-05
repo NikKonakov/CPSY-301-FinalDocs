@@ -1,10 +1,11 @@
 import styles, { appColorPallette } from "@/_utils/css";
 import { FontAwesome6 } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { BlurView } from "expo-blur";
 import React, { SetStateAction } from "react";
-import { Modal, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Modal, Text, TouchableOpacity, View } from "react-native";
 import { SessionCardLocation, SessionCardTime } from "../SessionCard";
+import SessionCardTextInputComponent from "./SessionCardInputTextComponent";
+import TimeSelector from "./TimeSelector";
 
 //GPT suggests to create an interface for the props in order to silence the errors.
 interface SessionCardEditModalProps {
@@ -23,6 +24,7 @@ interface SessionCardEditModalProps {
 }
 
 const ComponentName = ({
+  //Passing all upper state functions to save the data
   isModalOpen,
   setIsModalOpen,
   time,
@@ -37,24 +39,28 @@ const ComponentName = ({
   cardTitle,
   setCardTitle,
 }: SessionCardEditModalProps) => {
-  const [newTime, setNewTime] = React.useState<SessionCardTime>(time);
+  //Local states for the modal
+  const [startTime, setStartTime] = React.useState<Date>(time.startTime);
+  const [endTime, setEndTime] = React.useState<Date>(time.endTime);
   const [newLocation, setNewLocation] =
     React.useState<SessionCardLocation>(location);
   const [newCoachNote, setNewCoachNote] = React.useState<string>(coachNote);
   const [newTimeFormat, setNewTimeFormat] = React.useState<boolean>(timeFormat);
   const [newCardTitle, setNewCardTitle] = React.useState<string>(cardTitle);
+
   const saveAndExit = () => {
     /**
      * Save logic for the modal
      */
-    setCardTitle(newCardTitle);
+    setCardTitle(newCardTitle.trim());
     setLocation(newLocation);
-    setTime(newTime);
+    setTime({ startTime, endTime });
     setCoachNote(newCoachNote);
     setTimeFormat(newTimeFormat);
     //Hides the modal
     setIsModalOpen(false);
   };
+
   return (
     <>
       <Modal
@@ -79,23 +85,38 @@ const ComponentName = ({
             >
               <FontAwesome6 name="window-close" size={24} color="black" />
             </TouchableOpacity>
-            <Text>Edit Card Data</Text>
-            <View>
-              <Text>Card Title:</Text>
-              <TextInput
-                style={styles.modalContentInput}
-                value={newCardTitle}
-                onChangeText={setNewCardTitle}
-              ></TextInput>
-            </View>
-            <View>
-              <Text>Time:</Text>
-              {/* <DateTimePicker
-                value={new Date()}
-                minimumDate={new Date()}
-                maximumDate={new Date()}
-              /> */}
-            </View>
+            <Text
+              style={[
+                {
+                  display: "flex",
+                  textAlign: "center",
+                  marginBottom: 12,
+                  fontSize: 18,
+                },
+              ]}
+            >
+              Edit Card Data
+            </Text>
+            <SessionCardTextInputComponent
+              title={"Card Title"}
+              value={newCardTitle}
+              onChangeText={setNewCardTitle}
+            />
+            {/* Time Components */}
+            <Text>Time:</Text>
+            <TimeSelector
+              newTimeFormat={newTimeFormat}
+              buttonText={"Select Start Time"}
+              time={startTime}
+              setTime={setStartTime}
+            ></TimeSelector>
+            <View style={[styles.line, { padding: 3 }]}></View>
+            <TimeSelector
+              newTimeFormat={newTimeFormat}
+              buttonText={"Select End Time"}
+              time={endTime}
+              setTime={setEndTime}
+            ></TimeSelector>
             {/* <View>
               <Text>Location</Text>
               <TextInput
@@ -103,13 +124,12 @@ const ComponentName = ({
                 onChangeText={setNewLocation(newLocation)}
               ></TextInput>
             </View> */}
-            <View>
-              <Text>Note</Text>
-              <TextInput
-                value={newCoachNote}
-                onChangeText={setNewCoachNote}
-              ></TextInput>
-            </View>
+            <SessionCardTextInputComponent
+              title="Coach's Note"
+              value={newCoachNote}
+              onChangeText={setNewCoachNote}
+              isMultiline={true}
+            />
             <TouchableOpacity
               onPress={() => {
                 saveAndExit();

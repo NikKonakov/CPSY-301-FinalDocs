@@ -306,6 +306,11 @@ const styles = StyleSheet.create({
     padding: 4,
     marginBottom: 12,
   },
+  line: {
+    borderBottomColor: "#bbb",
+    borderBottomWidth: StyleSheet.hairlineWidth * 5, // thinnest line supported
+    marginBottom: 10,
+  },
 });
 
 export default styles;
