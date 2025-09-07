@@ -533,7 +533,7 @@ export default function CalendarScreen() {
         theme={{
           todayTextColor: "#468189",
           selectedDayBackgroundColor: "#468189",
-          selectedDayTextColor: "#031926",
+          selectedDayTextColor: "#ffffff",
           arrowColor: "#468189",
           monthTextColor: "#031926",
           textDayFontWeight: "500",
@@ -622,7 +622,7 @@ export default function CalendarScreen() {
             current={draftDate}
             onDayPress={(d: CalendarDate) => setDraftDate(d.dateString)}
             markedDates={{
-              [draftDate]: { selected: true, selectedColor: "#468189", selectedTextColor: "#031926" },
+              [draftDate]: { selected: true, selectedColor: "#468189", selectedTextColor: "#ffffff" },
             }}
             enableSwipeMonths
             theme={{

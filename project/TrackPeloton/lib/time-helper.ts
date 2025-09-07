@@ -98,5 +98,4 @@ export function weeksToDays(interval: number) {
 }
 
 // up to 3 colored dots for UI
-// change colours later
-export const DOTS = [{ color: "red" }, { color: "blue" }, { color: "#purple" }];
+export const DOTS = [{ color: "#6C9BD2" }, { color: "#4ADE80" }, { color: "#A78BFA" }];
