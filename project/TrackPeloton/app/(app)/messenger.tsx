@@ -1,15 +1,15 @@
 import { FontAwesome } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
-const conversations = [
+const initialConversations = [
 	{
 		id: 1,
 		name: "Team 1",
 		lastMessage: "Rest well everyone, tomorrow is a recovery ride",
 		time: "7:15 PM",
-		avatarColor: "#a5b4fc", // indigo-300
+		avatarColor: "#a5b4fc",
 		unreadCount: 4,
 	},
 	{
@@ -17,7 +17,7 @@ const conversations = [
 		name: "Liu Wei",
 		lastMessage: "How'd the session go for you today?",
 		time: "3:56 PM",
-		avatarColor: "#6ee7b7", // green-300
+		avatarColor: "#6ee7b7",
 		unreadCount: 0,
 	},
 	{
@@ -25,7 +25,7 @@ const conversations = [
 		name: "Sofia Kim",
 		lastMessage: "No, I'm not feeling well :(",
 		time: "11:34 AM",
-		avatarColor: "#f9a8d4", // pink-300
+		avatarColor: "#f9a8d4",
 		unreadCount: 1,
 	},
 ];
@@ -56,12 +56,35 @@ export default function Messenger() {
 	const activeColor = "#4B7B7C";
 	const inactiveColor = "#7c8a9a";
 
+	// Popup state and input
+	const [showInput, setShowInput] = useState(false);
+	const [chatName, setChatName] = useState("");
+	const [conversations, setConversations] = useState(initialConversations);
+
+	const handleAddChat = () => {
+		if (chatName.trim()) {
+			setConversations([
+				...conversations,
+				{
+					id: conversations.length + 1,
+					name: chatName.trim(),
+					lastMessage: "No messages yet",
+					time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+					avatarColor: "#dbeafe",
+					unreadCount: 0,
+				},
+			]);
+			setChatName("");
+			setShowInput(false);
+		}
+	};
+
 	return (
 		<View style={styles.container}>
 			{/* Header */}
 			<View style={styles.header}>
 				<Text style={styles.headerText}>Messenger</Text>
-				<TouchableOpacity onPress={() => router.push('/(app)/new-chat')}>
+				<TouchableOpacity onPress={() => setShowInput(true)}>
 					<FontAwesome name="edit" size={22} color={activeColor} />
 				</TouchableOpacity>
 			</View>
@@ -94,6 +117,28 @@ export default function Messenger() {
 					</TouchableOpacity>
 				))}
 			</ScrollView>
+
+			{/* New Chat Popup (from new-chat.tsx) */}
+			{showInput && (
+				<View style={styles.inputOverlay}>
+					<View style={styles.inputContainer}>
+									<TextInput
+										value={chatName}
+										onChangeText={setChatName}
+										placeholder="Search for people"
+										style={styles.textInput}
+										autoFocus
+									/>
+						<TouchableOpacity onPress={handleAddChat} style={styles.addButton}>
+							<Text style={{ color: "#fff", fontWeight: "bold" }}>Add</Text>
+						</TouchableOpacity>
+						<TouchableOpacity onPress={() => setShowInput(false)} style={styles.cancelButton}>
+							<Text style={{ color: "#2563eb" }}>Cancel</Text>
+						</TouchableOpacity>
+					</View>
+				</View>
+			)}
+
 			{/* Bottom Navigation - icons only, highlight active */}
 			<View style={styles.bottomNavIcons}>
 				{navItems.map((item) => (
@@ -115,6 +160,47 @@ export default function Messenger() {
 }
 
 const styles = StyleSheet.create({
+	inputOverlay: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		bottom: 0,
+		top: 0,
+		backgroundColor: "rgba(0,0,0,0.18)",
+		justifyContent: "center",
+		alignItems: "center",
+	},
+	inputContainer: {
+		backgroundColor: "#fff",
+		borderRadius: 16,
+		padding: 24,
+		width: 300,
+		alignItems: "center",
+		shadowColor: "#000",
+		shadowOpacity: 0.12,
+		shadowRadius: 8,
+		elevation: 6,
+	},
+	textInput: {
+		borderWidth: 1,
+		borderColor: "#d1d5db",
+		borderRadius: 8,
+		padding: 10,
+		width: "100%",
+		backgroundColor: "#f1f5f9",
+		marginBottom: 12,
+	},
+	addButton: {
+		backgroundColor: "#2563eb",
+		paddingVertical: 10,
+		paddingHorizontal: 32,
+		borderRadius: 8,
+		marginBottom: 8,
+	},
+	cancelButton: {
+		paddingVertical: 6,
+		paddingHorizontal: 24,
+	},
 	container: {
 		flex: 1,
 		backgroundColor: "#f9fafb",
