@@ -40,17 +40,21 @@ function Avatar({ sender }: { sender: keyof typeof participants }) {
 export default function ChatScreen() {
   const { id, name } = useLocalSearchParams();
   const [input, setInput] = useState("");
-  let initialMessages = exampleMessagesTeam1;
-  let members = 4;
-  if (id === "2") {
+  const [infoVisible, setInfoVisible] = useState(false);
+  type Message = { id: number; sender: string; text: string; time: string };
+  let initialMessages: Message[] = [];
+  let members = 1;
+  if (id === "1") {
+    initialMessages = exampleMessagesTeam1;
+    members = 4;
+  } else if (id === "2") {
     initialMessages = exampleMessagesLiuWei;
     members = 2;
-  }
-  if (id === "3") {
+  } else if (id === "3") {
     initialMessages = exampleMessagesSofiaKim;
     members = 2;
   }
-  const [messages, setMessages] = useState(initialMessages);
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
 
   const sendMessage = () => {
     if (input.trim() === "") return;
@@ -67,14 +71,17 @@ export default function ChatScreen() {
           <Text style={styles.headerText}>{name ? name : "Team 1"}</Text>
           <Text style={styles.headerSubText}>{members} member{members > 1 ? "s" : ""}</Text>
         </View>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => setInfoVisible(true)}>
           <View style={{
-            width: 28,
-            height: 28,
-            borderRadius: 14,
+            width: 32,
+            height: 32,
+            borderRadius: 16,
             backgroundColor: '#e5e7eb',
             alignItems: 'center',
             justifyContent: 'center',
+            shadowColor: '#000',
+            shadowOpacity: 0.08,
+            shadowRadius: 2,
           }}>
             <Text style={{
               color: '#4B7B7C',
@@ -84,26 +91,57 @@ export default function ChatScreen() {
           </View>
         </TouchableOpacity>
       </View>
+      {/* Info Popup */}
+      {infoVisible && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}>
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setInfoVisible(false)}
+          >
+            <View style={{ flex: 1 }} />
+          </TouchableOpacity>
+          <View style={{ position: 'absolute', top: 60, right: 24 }}>
+            <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 18, minWidth: 260, maxWidth: 320, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 8, elevation: 8 }}>
+              <TouchableOpacity style={popupStyles.option}>
+                <Text style={popupStyles.optionText}>View shared media</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={popupStyles.option}>
+                <Text style={popupStyles.optionText}>Search in conversation</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[popupStyles.option, { backgroundColor: '#fee2e2' }]}> 
+                <Text style={[popupStyles.optionText, { color: '#dc2626', fontWeight: 'bold' }]}>Delete chat</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
       {/* Messages */}
       <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: 80 }}>
-        {messages.map((msg) => {
-          const isSelf = msg.sender === "You";
-          const bubbleColor = participants[msg.sender as keyof typeof participants]?.color || '#E5E7EB';
-          return (
-            <View
-              key={msg.id}
-              style={[styles.messageRow, isSelf ? styles.messageRowSelf : styles.messageRowOther]}
-            >
-              {!isSelf && <Avatar sender={msg.sender as keyof typeof participants} />}
-              <View style={[styles.bubble, { backgroundColor: bubbleColor }, isSelf ? styles.bubbleSelf : styles.bubbleOther]}>
-                {!isSelf && <Text style={styles.senderName}>{msg.sender}</Text>}
-                <Text style={[styles.messageText, isSelf ? styles.messageTextSelf : styles.messageTextOther]}>{msg.text}</Text>
-                <Text style={styles.messageMeta}>{msg.time}</Text>
+        {messages.length === 0 ? (
+          <View style={{ alignItems: 'center', marginTop: 40 }}>
+            <Text style={{ color: '#9ca3af', fontSize: 16 }}>No messages yet.</Text>
+          </View>
+        ) : (
+          messages.map((msg) => {
+            const isSelf = msg.sender === "You";
+            const bubbleColor = participants[msg.sender as keyof typeof participants]?.color || '#E5E7EB';
+            return (
+              <View
+                key={msg.id}
+                style={[styles.messageRow, isSelf ? styles.messageRowSelf : styles.messageRowOther]}
+              >
+                {!isSelf && <Avatar sender={msg.sender as keyof typeof participants} />}
+                <View style={[styles.bubble, { backgroundColor: bubbleColor }, isSelf ? styles.bubbleSelf : styles.bubbleOther]}>
+                  {!isSelf && <Text style={styles.senderName}>{msg.sender}</Text>}
+                  <Text style={[styles.messageText, isSelf ? styles.messageTextSelf : styles.messageTextOther]}>{msg.text}</Text>
+                  <Text style={styles.messageMeta}>{msg.time}</Text>
+                </View>
+                {isSelf && <Avatar sender={msg.sender as keyof typeof participants} />}
               </View>
-              {isSelf && <Avatar sender={msg.sender as keyof typeof participants} />}
-            </View>
-          );
-        })}
+            );
+          })
+        )}
       </ScrollView>
       {/* Input */}
       <View style={styles.inputBar}>
@@ -120,6 +158,22 @@ export default function ChatScreen() {
     </View>
   );
 }
+
+const popupStyles = StyleSheet.create({
+  option: {
+    width: '100%',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: '#f3f4f6',
+    marginBottom: 8,
+    alignItems: 'center',
+  },
+  optionText: {
+    fontSize: 15,
+    color: '#222',
+  },
+});
 
 const styles = StyleSheet.create({
   container: {

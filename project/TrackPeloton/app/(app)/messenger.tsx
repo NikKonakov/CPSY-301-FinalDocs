@@ -40,126 +40,181 @@ function Avatar({ name, color }: AvatarProps) {
 	);
 }
 
-export default function Messenger() {
-	const router = useRouter();
-	const navItems: Array<{
-		name: string;
-		route: any;
-		icon: keyof typeof FontAwesome.glyphMap;
-	}> = [
-		{ name: "home", route: "/(app)", icon: "home" },
-		{ name: "calendar", route: "/(app)/calendar", icon: "calendar" },
-		{ name: "performance", route: "/(app)/performance", icon: "line-chart" },
-		{ name: "messenger", route: "/(app)/messenger", icon: "comments" },
-	];
-	const currentRoute = "/(app)/messenger";
-	const activeColor = "#4B7B7C";
-	const inactiveColor = "#7c8a9a";
 
-	// Popup state and input
-	const [showInput, setShowInput] = useState(false);
-	const [chatName, setChatName] = useState("");
-	const [conversations, setConversations] = useState(initialConversations);
+	export default function Messenger() {
+		const [infoVisible, setInfoVisible] = useState(false);
+		const [selectedChat, setSelectedChat] = useState<any>(null);
+		const router = useRouter();
+		const navItems: Array<{
+			name: string;
+			route: any;
+			icon: keyof typeof FontAwesome.glyphMap;
+		}> = [
+			{ name: "home", route: "/(app)", icon: "home" },
+			{ name: "calendar", route: "/(app)/calendar", icon: "calendar" },
+			{ name: "performance", route: "/(app)/performance", icon: "line-chart" },
+			{ name: "messenger", route: "/(app)/messenger", icon: "comments" },
+		];
+		const currentRoute = "/(app)/messenger";
+		const activeColor = "#4B7B7C";
+		const inactiveColor = "#7c8a9a";
 
-	const handleAddChat = () => {
-		if (chatName.trim()) {
-			setConversations([
-				...conversations,
-				{
-					id: conversations.length + 1,
-					name: chatName.trim(),
-					lastMessage: "No messages yet",
-					time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-					avatarColor: "#dbeafe",
-					unreadCount: 0,
-				},
-			]);
-			setChatName("");
-			setShowInput(false);
-		}
-	};
+		// Popup state and input
+		const [showInput, setShowInput] = useState(false);
+		const [chatName, setChatName] = useState("");
+		const [conversations, setConversations] = useState(initialConversations);
 
-	return (
-		<View style={styles.container}>
-			{/* Header */}
-			<View style={styles.header}>
-				<Text style={styles.headerText}>Messenger</Text>
-				<TouchableOpacity onPress={() => setShowInput(true)}>
-					<FontAwesome name="edit" size={22} color={activeColor} />
-				</TouchableOpacity>
-			</View>
-			{/* Conversation List */}
-			<ScrollView style={styles.scrollView}>
-				{conversations.map((conv) => (
-					<TouchableOpacity
-						key={conv.id}
-						style={styles.row}
-						onPress={() => router.push({ pathname: '/(app)/chat/[id]', params: { id: conv.id, name: conv.name } })}
-					>
-						<Avatar name={conv.name} color={conv.avatarColor} />
-						<View style={styles.rowTextContainer}>
-							<Text style={styles.name}>{conv.name}</Text>
-							<Text
-								style={styles.lastMessage}
-								numberOfLines={1}
-							>
-								{conv.lastMessage}
-							</Text>
-						</View>
-						<View style={styles.rowRight}>
-							<Text style={styles.time}>{conv.time}</Text>
-							{conv.unreadCount > 0 && (
-								<View style={styles.unreadCountContainer}>
-									<Text style={styles.unreadCountText}>{conv.unreadCount}</Text>
-								</View>
-							)}
-						</View>
+		const handleAddChat = () => {
+			if (chatName.trim()) {
+				setConversations([
+					...conversations,
+					{
+						id: conversations.length + 1,
+						name: chatName.trim(),
+						lastMessage: "No messages yet",
+						time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+						avatarColor: "#dbeafe",
+						unreadCount: 0,
+					},
+				]);
+				setChatName("");
+				setShowInput(false);
+			}
+		};
+
+		return (
+			<View style={styles.container}>
+				{/* Header */}
+				<View style={styles.header}>
+					<Text style={styles.headerText}>Messenger</Text>
+					<TouchableOpacity onPress={() => setShowInput(true)}>
+						<FontAwesome name="edit" size={22} color={activeColor} />
 					</TouchableOpacity>
-				))}
-			</ScrollView>
-
-			{/* New Chat Popup (from new-chat.tsx) */}
-			{showInput && (
-				<View style={styles.inputOverlay}>
-					<View style={styles.inputContainer}>
-									<TextInput
-										value={chatName}
-										onChangeText={setChatName}
-										placeholder="Search for people"
-										style={styles.textInput}
-										autoFocus
-									/>
-						<TouchableOpacity onPress={handleAddChat} style={styles.addButton}>
-							<Text style={{ color: "#fff", fontWeight: "bold" }}>Add</Text>
-						</TouchableOpacity>
-						<TouchableOpacity onPress={() => setShowInput(false)} style={styles.cancelButton}>
-							<Text style={{ color: "#2563eb" }}>Cancel</Text>
-						</TouchableOpacity>
-					</View>
 				</View>
-			)}
+				{/* Conversation List */}
+				<ScrollView style={styles.scrollView}>
+							{conversations.map((conv) => (
+								<TouchableOpacity
+									key={conv.id}
+									style={styles.row}
+									onPress={() => router.push({ pathname: '/(app)/chat/[id]', params: { id: conv.id, name: conv.name } })}
+								>
+									<Avatar name={conv.name} color={conv.avatarColor} />
+									<View style={styles.rowTextContainer}>
+										<Text style={styles.name}>{conv.name}</Text>
+										<Text
+											style={styles.lastMessage}
+											numberOfLines={1}
+										>
+											{conv.lastMessage}
+										</Text>
+									</View>
+									<View style={styles.rowRight}>
+										<Text style={styles.time}>{conv.time}</Text>
+										{conv.unreadCount > 0 && (
+											<View style={styles.unreadCountContainer}>
+												<Text style={styles.unreadCountText}>{conv.unreadCount}</Text>
+											</View>
+										)}
+									</View>
+								</TouchableOpacity>
+							))}
+				</ScrollView>
 
-			{/* Bottom Navigation - icons only, highlight active */}
-			<View style={styles.bottomNavIcons}>
-				{navItems.map((item) => (
-					<TouchableOpacity
-						key={item.name}
-						style={styles.navIconItem}
-						onPress={() => router.replace(item.route as any)}
-					>
-						<FontAwesome
-							size={36}
-							name={item.icon}
-							color={currentRoute === item.route ? activeColor : inactiveColor}
-						/>
-					</TouchableOpacity>
-				))}
+				{/* New Chat Popup (from new-chat.tsx) */}
+				{showInput && (
+					<View style={styles.inputOverlay}>
+						<View style={styles.inputContainer}>
+							<TextInput
+								value={chatName}
+								onChangeText={setChatName}
+								placeholder="Search for people"
+								style={styles.textInput}
+								autoFocus
+							/>
+							<TouchableOpacity onPress={handleAddChat} style={styles.addButton}>
+								<Text style={{ color: "#fff", fontWeight: "bold" }}>Add</Text>
+							</TouchableOpacity>
+							<TouchableOpacity onPress={() => setShowInput(false)} style={styles.cancelButton}>
+								<Text style={{ color: "#2563eb" }}>Cancel</Text>
+							</TouchableOpacity>
+						</View>
+					</View>
+				)}
+
+				{/* Chat Info Modal removed from Messenger. Should be implemented in chat screen. */}
+
+				{/* Bottom Navigation - icons only, highlight active */}
+				<View style={styles.bottomNavIcons}>
+					{navItems.map((item) => (
+						<TouchableOpacity
+							key={item.name}
+							style={styles.navIconItem}
+							onPress={() => router.replace(item.route as any)}
+						>
+							<FontAwesome
+								size={36}
+								name={item.icon}
+								color={currentRoute === item.route ? activeColor : inactiveColor}
+							/>
+						</TouchableOpacity>
+					))}
+				</View>
 			</View>
-		</View>
-	);
-}
+		);
+	}
 
 const styles = StyleSheet.create({
+	infoOverlay: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		top: 0,
+		bottom: 0,
+		backgroundColor: "rgba(0,0,0,0.18)",
+		justifyContent: "center",
+		alignItems: "center",
+		zIndex: 10,
+	},
+	infoContainer: {
+		backgroundColor: "#fff",
+		borderRadius: 16,
+		padding: 28,
+		width: 320,
+		alignItems: "center",
+		shadowColor: "#000",
+		shadowOpacity: 0.12,
+		shadowRadius: 8,
+		elevation: 8,
+	},
+	infoTitle: {
+		fontSize: 20,
+		fontWeight: "bold",
+		color: "#222",
+		marginBottom: 16,
+	},
+	infoName: {
+		fontSize: 16,
+		color: "#1e293b",
+		marginBottom: 8,
+	},
+	infoMessage: {
+		fontSize: 15,
+		color: "#64748b",
+		marginBottom: 8,
+	},
+	infoTime: {
+		fontSize: 14,
+		color: "#9ca3af",
+		marginBottom: 16,
+	},
+	infoCloseButton: {
+		paddingVertical: 8,
+		paddingHorizontal: 32,
+		borderRadius: 8,
+		backgroundColor: "#e0e7ff",
+		marginTop: 8,
+	},
 	inputOverlay: {
 		position: "absolute",
 		left: 0,
