@@ -23,7 +23,7 @@ interface SessionCardEditModalProps {
   setCardTitle: React.Dispatch<SetStateAction<string>>;
 }
 
-const ComponentName = ({
+const SessionCardEditModal = ({
   //Passing all upper state functions to save the data
   isModalOpen,
   setIsModalOpen,
@@ -157,4 +157,4 @@ const ComponentName = ({
   );
 };
 
-export default ComponentName;
+export default SessionCardEditModal;

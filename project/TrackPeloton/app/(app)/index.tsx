@@ -1,21 +1,16 @@
 import styles from "@/_utils/css";
-import { getCurrentTimeOfDay } from "@/_utils/timeUtils";
-import SessionCard from "@/components/SessionCard";
+import { getRandomGreeting } from "@/_utils/randomGreeting";
+import { SessionCardProps } from "@/components/SessionCard";
+import { SessionCardMapper } from "@/components/SessionCardMapper";
+import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
 import { useSession } from "@/context/ctx";
+import { sessionCards } from "@/mock/constants";
 import { User } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 
 //TODO: Add scrollable view component to this screen
-
-let SmartMessageDisplayer = ({ name }: { name: string | null }) => {
-  return (
-    <Text style={styles.greetingText}>
-      Good {getCurrentTimeOfDay()}, {name ?? "Coach"}!
-    </Text>
-  );
-};
 
 export default function HomeScreen() {
   let signOutFunc = useSession().signOut;
@@ -34,7 +29,9 @@ export default function HomeScreen() {
   };
 
   const [userData, setUserData] = useState<User>(mockUser);
+  const [greeting] = useState<string>(getRandomGreeting());
   const jsonString = useSession().session;
+  const [sessionCardsData] = useState<SessionCardProps[]>(sessionCards);
 
   useEffect(() => {
     if (jsonString != null) {
@@ -54,7 +51,7 @@ export default function HomeScreen() {
       <View style={styles.greetingRow}>
         <View>
           <SmartMessageDisplayer name={userData.user.name} />
-          <Text style={styles.headerText}>Today’s Session</Text>
+          <Text style={styles.headerText}>{greeting}</Text>
         </View>
         {userData.user.photo && (
           <Image
@@ -63,44 +60,11 @@ export default function HomeScreen() {
           />
         )}
       </View>
-      {/* First Session Card */}
-      <SessionCard
-        cardTitle="Morning Ride"
-        time={{
-          startTime: new Date("2024-06-01T07:00:00"),
-          endTime: new Date("2024-06-01T08:00:00"),
-        }}
-        location={{
-          locationName: "City Park Loop",
-        }}
-        coachNote="Focus on maintaining a steady pace in Zone 3 (75 - 85 FTP)."
-        timeFormat={12}
-        permissionLevel={1}
-      />
-      {/* Second Session Card */}
-      <View style={styles.card}>
-        <View style={styles.sessionTitleRow}>
-          <Text style={styles.sessionTitleText}>Endurance Base Ride</Text>
-        </View>
-        <View style={styles.sessionDetailRow}>
-          <Text style={styles.sessionDetailText}>
-            11:00 AM - 2:00 PM (180 mins)
-          </Text>
-        </View>
-        <View style={styles.sessionDetailRow}>
-          <Text style={styles.sessionDetailText}>Science Park River Loop</Text>
-        </View>
-        <View style={styles.divider} />
-        <Text style={styles.coachNoteLabel}>Coach’s note</Text>
-        <Text style={styles.coachNote}>
-          Ride steady in Zone 2 (60 - 75 FTP). No sprinting.
-        </Text>
-        <View style={styles.buttonRow}>
-          <TouchableOpacity style={styles.secondaryButton}>
-            <Text style={styles.buttonTextSecondary}>Edit Session</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      {/* Cards Row */}
+      <SessionCardMapper
+        sessionCards={sessionCardsData}
+      ></SessionCardMapper>
+      {/* Sign Out Button */}
       <View style={styles.bottomContainer}>
         <TouchableOpacity
           style={styles.secondaryButton}

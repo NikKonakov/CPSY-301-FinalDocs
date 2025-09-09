@@ -24,6 +24,7 @@ const SessionCardTextInputComponent = ({
         onChangeText={onChangeText}
         multiline={isMultiline}
         //TODO: Understand what these options do!
+        //for number of lines, it's ternary operator that decides amount of lines based on isMultiline prop
         numberOfLines={isMultiline ? 4 : 1}
         textAlignVertical={isMultiline ? "top" : "center"}
       ></TextInput>
