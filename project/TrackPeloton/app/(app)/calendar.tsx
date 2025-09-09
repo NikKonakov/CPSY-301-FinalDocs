@@ -80,13 +80,13 @@ export default function CalendarScreen() {
   const [editScopeOpen, setEditScopeOpen] = useState(false);
 
   // calendar initial load
-  useEffect(() => { // cant make useEffect async directly
-    (async () => {
+  useEffect(() => {
+    async function initCalendar(){
       const available = await DeviceCalendar.isAvailableAsync();
       if (!available) {
         Alert.alert("Calendar not available on this device.");
         return;
-      }
+    }
       const { status } = await DeviceCalendar.requestCalendarPermissionsAsync();
       if (status !== "granted") {
         Alert.alert("Calendar permission was not granted.");
@@ -103,8 +103,9 @@ export default function CalendarScreen() {
 
       await refreshMonthDots(chosen, visibleMonth, selectedDate, hasSelection);
       await refreshDayList(chosen, selectedDate);
-    })(); // IIFE
-  }, []); // dependency array empty: run once
+    }
+    initCalendar();
+  }, []); // empty dependency, run once
 
   // ---- refresh data ----
   async function refreshMonthDots(
