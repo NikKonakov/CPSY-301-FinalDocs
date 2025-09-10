@@ -139,14 +139,14 @@ export default function CalendarScreen() {
       next[day] = { marked: true, dots };
     });
 
-    const sel = selectedOverride ?? selectedDate;
     const on = selectedOn ?? hasSelection;
-    if (on && sel) { // if there is a selected day and a valid selected date
+    const sel = on ? (selectedOverride ?? selectedDate) : TODAY;
+    if (sel) {
       next[sel] = {
-        ...(next[sel] || {}), // keep existing date data whle adding selected day styling
+        ...(next[sel] || {}),
         selected: true,
         selectedColor: "#468189",
-        selectedTextColor: "#fff",
+        selectedTextColor: "#ffffff",
       };
     }
     setMarked(next);
@@ -583,7 +583,6 @@ export default function CalendarScreen() {
         markingType="multi-dot"
         enableSwipeMonths
         theme={{
-          todayTextColor: "#468189",
           selectedDayBackgroundColor: "#468189",
           selectedDayTextColor: "#ffffff",
           arrowColor: "#468189",
@@ -674,7 +673,6 @@ export default function CalendarScreen() {
             }}
             enableSwipeMonths
             theme={{
-              todayTextColor: "#468189",
               selectedDayBackgroundColor: "#468189",
               selectedDayTextColor: "#031926",
               arrowColor: "#468189",
