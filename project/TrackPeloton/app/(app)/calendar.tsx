@@ -3,6 +3,7 @@ import { Text, View, Alert, Modal, TextInput, TouchableOpacity, ScrollView } fro
 import { Calendar as MyCalendar } from "react-native-calendars";
 import * as DeviceCalendar from "expo-calendar";
 import styles from "../../styles/calendar.styles";
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker"; // Android-only pickers
 import {
   isoDayLocal,
   parseYmd,
@@ -14,19 +15,16 @@ import {
 import {
   isTime12h,
   normalizeTime12h,
-  adjustMinutes12h,
-  toggleAmPm,
   combineDateAndTime12h,
   formatTime12h,
   weekdayName,
-  durationMinutes,
-  durationMs,
   withEnd,
   addDays,
   weeksToDays,
   DOTS,
 } from "../../lib/time-helper";
 import { getRecurringEventBounds, createWeeklySeries, type SeriesScope } from "../../lib/recurrence";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 // Reference: https://docs.expo.dev/versions/latest/sdk/calendar/
 
@@ -38,6 +36,16 @@ type CalendarDate = {
   timestamp: number;
 };
 
+// ---- local helpers (align with simplified time-helper) ----
+function diffMinutes(a: Date, b: Date) {
+  return Math.max(0, Math.round((b.getTime() - a.getTime()) / 60000));
+}
+function timeStringToDate(dateYmd: string, time12: string) {
+  return combineDateAndTime12h(dateYmd, time12);
+}
+function setTimeFromDateToState(d: Date, setStr: (s: string) => void) {
+  setStr(formatTime12h(d));
+}
 
 // ----------------- screen -----------------
 export default function CalendarScreen() {
@@ -215,6 +223,32 @@ export default function CalendarScreen() {
     setOpen(true); // open edit event modal
   }
 
+  // ---- Android pickers ----
+  function openTimePicker(field: "start" | "end") {
+    const initial = timeStringToDate(draftDate, field === "start" ? startTime : endTime);
+    DateTimePickerAndroid.open({
+      value: initial,
+      mode: "time",
+      is24Hour: false,
+      onChange: (_e, selected) => {
+        if (!selected) return;
+        if (field === "start") setTimeFromDateToState(selected, setStartTime);
+        else setTimeFromDateToState(selected, setEndTime);
+      },
+    });
+  }
+  function openDatePickerForUntil() {
+    const initial = parseYmd(repeatUntil || isoDayLocal(new Date()));
+    DateTimePickerAndroid.open({
+      value: initial,
+      mode: "date",
+      onChange: (_e, selected) => {
+        if (!selected) return;
+        setRepeatUntil(isoDayLocal(selected));
+      },
+    });
+  }
+
   // ---- create or update event ----
   async function saveSession() {
     if (!calendarId) return;
@@ -225,7 +259,6 @@ export default function CalendarScreen() {
     const endT = normalizeTime12h(endTime);
 
     // validate time format
-    // will update later. maybe slider or picker?
     if (!isTime12h(startT) || !isTime12h(endT)) {
       return Alert.alert("Time format", "Use h:mm AM/PM (e.g., 7:30 AM)");
     }
@@ -308,7 +341,7 @@ export default function CalendarScreen() {
       const original = eventsForDay.find((e) => e.id === editingEventId) as DeviceCalendar.Event | undefined; // find original event from list if available
       const instStart = editingEventStart || new Date(original?.startDate || editedStart);
       const instEndOriginal = original?.endDate ? new Date(original.endDate) : editedEnd;
-      const originalDurationMS = durationMs(instStart, instEndOriginal); // calculate original duration in ms
+      const originalDurationMins = diffMinutes(instStart, instEndOriginal); // calculate original duration in minutes
 
       // get recurring event bounds from original or editing info
       const defaultEvent = original || ({ id: editingEventId, startDate: instStart, endDate: instEndOriginal, recurrenceRule: { interval: editingInterval } } as any);
@@ -318,7 +351,7 @@ export default function CalendarScreen() {
       // delete the original event (single or series)
       await DeviceCalendar.deleteEventAsync(editingEventId);
 
-      const baseTitle = title || original?.title || "";
+      const baseTitle = title || original?.title || ""; // use edited title, or original, or empty
       const baseLoc = (location || original?.location || "");
       const baseNotes = (notes || original?.notes || "");
 
@@ -329,7 +362,7 @@ export default function CalendarScreen() {
             calId: calendarId,
             title: baseTitle,
             startDate: firstStart,
-            endDate: withEnd(firstStart, originalDurationMS),
+            endDate: withEnd(firstStart, originalDurationMins).end,
             interval: defaultInterval,
             until: addDays(instStart, -1), // ends day before this event
             location: baseLoc,
@@ -353,7 +386,7 @@ export default function CalendarScreen() {
             calId: calendarId,
             title: baseTitle,
             startDate: nextStart,
-            endDate: withEnd(nextStart, originalDurationMS),
+            endDate: withEnd(nextStart, originalDurationMins).end,
             interval: defaultInterval,
             until: until ? new Date(until) : undefined,
             location: baseLoc,
@@ -367,7 +400,7 @@ export default function CalendarScreen() {
             calId: calendarId,
             title: baseTitle,
             startDate: firstStart,
-            endDate: withEnd(firstStart, originalDurationMS),
+            endDate: withEnd(firstStart, originalDurationMins).end,
             interval: defaultInterval,
             until: addDays(instStart, -1),
             location: baseLoc,
@@ -415,6 +448,24 @@ export default function CalendarScreen() {
     }
   }
 
+  function getDuration(start12: string, end12: string) {
+    try {
+      const start = combineDateAndTime12h(draftDate, normalizeTime12h(start12));
+      let end = combineDateAndTime12h(draftDate, normalizeTime12h(end12));
+
+      const totalMin = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+
+      if (h && m) return `${h}h ${m}m`;
+      if (h) return `${h}h`;
+      return `${m}m`;
+    } catch {
+      return "-";
+    }
+  }
+
+
   // ---- delete modal ----
   function askDelete(event: DeviceCalendar.Event) {
     if (!event.recurrenceRule) { // single event, delete directly
@@ -441,7 +492,7 @@ export default function CalendarScreen() {
           // recreate one or two series that represent the before and/or after parts
           const instStart = new Date(event.startDate);
           const instEnd = new Date(event.endDate);
-          const originalDurationMS = durationMs(instStart, instEnd);
+          const originalDurationMins = diffMinutes(instStart, instEnd);
           const { firstStart, until } = await getRecurringEventBounds(calendarId, event);
 
           await DeviceCalendar.deleteEventAsync(event.id);
@@ -458,7 +509,7 @@ export default function CalendarScreen() {
                 calId: calendarId,
                 title: baseTitle,
                 startDate: firstStart,
-                endDate: withEnd(firstStart, originalDurationMS),
+                endDate: withEnd(firstStart, originalDurationMins).end,
                 interval: baseInterval,
                 until: addDays(instStart, -1), // the day before the deleted event
                 location: baseLoc,
@@ -473,7 +524,7 @@ export default function CalendarScreen() {
                 calId: calendarId,
                 title: baseTitle,
                 startDate: nextStart,
-                endDate: withEnd(nextStart, originalDurationMS),
+                endDate: withEnd(nextStart, originalDurationMins).end,
                 interval: baseInterval,
                 until: until ? new Date(until) : undefined, // keep the original 'until' if any
                 location: baseLoc,
@@ -489,7 +540,7 @@ export default function CalendarScreen() {
                 calId: calendarId,
                 title: baseTitle,
                 startDate: firstStart,
-                endDate: withEnd(firstStart, originalDurationMS),
+                endDate: withEnd(firstStart, originalDurationMins).end,
                 interval: baseInterval,
                 until: addDays(instStart, -1),
                 location: baseLoc,
@@ -545,11 +596,8 @@ export default function CalendarScreen() {
       <View style={{ marginTop: 12 }}>
         {/* header: date + session count */}
         <Text style={styles.dayHeader}>
-          { // locale undefined -> use device locale
-            // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleDateString
-          parseYmd(selectedDate).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
-          { // handle plural "s"
-          eventsForDay.length ? ` • ${eventsForDay.length} session${eventsForDay.length > 1 ? "s" : ""}` : ""}
+          {parseYmd(selectedDate).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+          {eventsForDay.length ? ` • ${eventsForDay.length} session${eventsForDay.length > 1 ? "s" : ""}` : ""}
         </Text>
 
         {eventsForDay.length ? (
@@ -562,12 +610,11 @@ export default function CalendarScreen() {
                 <Text style={styles.cardRow}>
                   {/* temporary emojis for now. Will update the icons later */}
                   🔵 {formatTime12h(event.startDate)} - {formatTime12h(event.endDate)} (
-                  {durationMinutes(new Date(event.startDate), new Date(event.endDate))} mins)
+                  {diffMinutes(new Date(event.startDate), new Date(event.endDate))} mins)
                 </Text>
                 {!!event.location && <Text style={styles.cardRow}>📍 {event.location}</Text>}
                 {!!event.notes && <Text style={styles.cardRow}>📝 {event.notes}</Text>}
 
-                {/* NEED TO UPDATE: add alert for deleting*/}
                 <View style={styles.actionRow}>
                   <TouchableOpacity onPress={() => askDelete(event)} style={[styles.actionBtn, styles.deleteBtn]}>
                     <Text style={[styles.actionText, { color: "#ffffff" }]}>Delete Session</Text>
@@ -635,105 +682,117 @@ export default function CalendarScreen() {
           />
 
           {/* details */}
-          {/* UPDATE UI LATER !! */}
           <View style={styles.fieldBlock}>
-            <Text style={styles.lineLeft}>
-              📅 {weekdayName(draftDate)}, {parseYmd(draftDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-            </Text>
-
-            {/* Start time row */}
-            <View style={styles.inputRow}>
-              <Text style={styles.label}>Start</Text>
-              <TextInput
-                placeholder="7:30 AM"
-                value={startTime}
-                onChangeText={(t) => setStartTime(normalizeTime12h(t))}
-                onEndEditing={() => setStartTime((t) => normalizeTime12h(t))}
-                style={styles.input}
+            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+              <MaterialCommunityIcons
+                name="calendar-month-outline"
+                size={20}
+                color="#031926"
+                style={{ marginRight: 6 }}
               />
-              <TouchableOpacity onPress={() => setStartTime((t) => adjustMinutes12h(t, -15))} style={styles.smallBtn}>
-                <Text>-15</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setStartTime((t) => adjustMinutes12h(t, 15))} style={styles.smallBtn}>
-                <Text>+15</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setStartTime((t) => toggleAmPm(t))} style={styles.smallBtn}>
-                <Text>AM/PM</Text>
-              </TouchableOpacity>
+              <Text style={styles.lineLeft}>
+                {weekdayName(parseYmd(draftDate))},{" "}
+                {parseYmd(draftDate).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })}
+              </Text>
             </View>
 
-            {/* End time row */}
-            <View style={styles.inputRow}>
-              <Text style={styles.label}>End</Text>
-              <TextInput
-                placeholder="9:00 AM"
-                value={endTime}
-                onChangeText={(t) => setEndTime(normalizeTime12h(t))}
-                onEndEditing={() => setEndTime((t) => normalizeTime12h(t))}
-                style={styles.input}
-              />
-              <TouchableOpacity onPress={() => setEndTime((t) => adjustMinutes12h(t, -15))} style={styles.smallBtn}>
-                <Text>-15</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setEndTime((t) => adjustMinutes12h(t, 15))} style={styles.smallBtn}>
-                <Text>+15</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setEndTime((t) => toggleAmPm(t))} style={styles.smallBtn}>
-                <Text>AM/PM</Text>
-              </TouchableOpacity>
+            <View style={{ flexDirection: "row", marginBottom: 4 }}>
+              <Text style={[styles.timeHalf, { marginLeft: 4, }]}>
+                Start Time
+              </Text>
+              <View style={{ width: 12 }} />
+              <Text style={[styles.timeHalf, { marginLeft: 30 }]}>
+                End Time
+              </Text>
             </View>
 
+
+            {/* Start time row (picker) */}
+            <View style={styles.inputRow}>
+
+              <TouchableOpacity onPress={() => openTimePicker("start")} style={[styles.input, { }]}>
+                <Text>{startTime}</Text>
+              </TouchableOpacity>
+              <Text style={styles.timeDash}> — </Text>
+              <TouchableOpacity onPress={() => openTimePicker("end")} style={[styles.input, {  }]}>
+                <Text>{endTime}</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4,  }}>Duration: {getDuration(startTime,endTime)}</Text>
+            
             {/* Repeat toggle */}
             <View style={[styles.inputRow, { alignItems: "center" }]}>
               <TouchableOpacity
                 onPress={() => {
-                  if (isEditing && editingHasRecurrence) return; // cannot toggle if editing a recurring event
+                  if (isEditing && editingHasRecurrence) return;
                   setRepeatOn(!repeatOn);
                 }}
-                style={styles.repeatToggle}
+                style={[
+                  styles.repeatToggle,
+                  repeatOn ? styles.repeatToggleOn : styles.repeatToggleOff,
+                  { flexDirection: "row", alignItems: "center", gap: 2 }
+                ]}
               >
-                <Text style={{ color: repeatOn ? "#E05858" : "#031926" }}>
-                  ↻ Repeat
+                <MaterialCommunityIcons
+                  name="repeat-variant"
+                  size={18}
+                  color={repeatOn ? "#ffffff" : "#031926"}
+                  style={{ marginRight: 2 }}
+                />
+                <Text style={repeatOn ? styles.repeatToggleTextOn : styles.repeatToggleTextOff}>
+                  Repeat
                 </Text>
               </TouchableOpacity>
-              {repeatOn && (
-                <Text style={{ marginLeft: 8 }}>
-                  Every {repeatEveryWeeks} week • ends {repeatUntil}
-                </Text>
-              )}
             </View>
 
-            {repeatOn && ( // show repeat interval and end date fields when repeat is on
+
+            {repeatOn && (
               <>
-                <View style={styles.inputRow}>
-                  <Text style={styles.label}>Every (weeks)</Text>
-                  <TextInput
-                    placeholder="1"
-                    keyboardType="number-pad"
-                    value={repeatEveryWeeks}
-                    onChangeText={setRepeatEveryWeeks}
-                    style={styles.input}
-                    editable={!isEditing || !editingHasRecurrence}
-                  />
+                <View style={[styles.inputRow, { alignItems: "center", marginTop: 10 }]}>
+                  <View style={styles.repeatHalf}>
+                    <Text style={styles.unitText}>Every</Text>
+                    <TextInput
+                      placeholder="1"
+                      keyboardType="number-pad"
+                      maxLength={2}
+                      value={repeatEveryWeeks}
+                      onChangeText={(v) =>
+                        setRepeatEveryWeeks(
+                          String(Math.max(1, Math.min(52, parseInt(v || "1", 10) || 1)))
+                        )
+                      }
+                      style={[styles.miniInput, { marginHorizontal: 8 }]}
+                      editable={!isEditing || !editingHasRecurrence}
+                    />
+                    <Text style={styles.unitText}>week(s)</Text>
+                  </View>
+
+                  <View style={styles.repeatHalf}>
+                    <Text style={styles.unitText}>Until</Text>
+                    <TouchableOpacity
+                      onPress={openDatePickerForUntil}
+                      style={[styles.input,{ marginLeft: 8 }]}
+                      disabled={isEditing && editingHasRecurrence}
+                    >
+                      <Text>{repeatUntil}</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
-                <View style={styles.inputRow}>
-                  <Text style={styles.label}>Until (YYYY-MM-DD)</Text>
-                  <TextInput
-                    placeholder={draftDate}
-                    value={repeatUntil}
-                    onChangeText={setRepeatUntil}
-                    style={styles.input}
-                    editable={!isEditing || !editingHasRecurrence}
-                  />
-                </View>
-                <Text style={styles.helperText}>
-                  On {weekdayName(draftDate)} • Ends on {weekdayName(repeatUntil)}, {parseYmd(repeatUntil).toLocaleDateString()}
-                </Text>
               </>
             )}
 
-            <View style={[styles.inputRow, { marginTop: 6 }]}>
-              <Text style={styles.label}>Add location</Text>
+            <View style={[styles.sectionDivider, { marginTop: 14 }]} />
+
+            {/* Add location */}
+            <View style={[styles.inputRow, { marginTop: 15 }]}>
+              <View style={{ width: 110, flexDirection: "row", alignItems: "center" }}>
+                <MaterialCommunityIcons name="map-marker" size={18} color="#031926" style={{ marginRight: 3 }} />
+                <Text style={{ color: "#031926" }}>Add location</Text>
+              </View>
+
               <TextInput
                 placeholder="Add a location"
                 value={location}
@@ -742,8 +801,13 @@ export default function CalendarScreen() {
               />
             </View>
 
+            {/* Add note */}
             <View style={styles.inputRow}>
-              <Text style={styles.label}>Add note</Text>
+              <View style={{ width: 110, flexDirection: "row", alignItems: "center" }}>
+                <MaterialCommunityIcons name="note-text-outline" size={18} color="#031926" style={{ marginRight: 4 }} />
+                <Text style={{ color: "#031926" }}>Add note</Text>
+              </View>
+
               <TextInput
                 placeholder="Add notes"
                 value={notes}
@@ -752,6 +816,7 @@ export default function CalendarScreen() {
                 multiline
               />
             </View>
+
           </View>
         </View>
       </Modal>
@@ -837,3 +902,4 @@ export default function CalendarScreen() {
     </View>
   );
 }
+

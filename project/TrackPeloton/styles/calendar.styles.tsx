@@ -38,20 +38,54 @@ const styles = StyleSheet.create({
   cancel: { color: "black", fontWeight: "700" },
   save: { color: "black", fontWeight: "700" },
 
+  timeHalf: {
+  flex: 1, 
+  
+},
+
   fieldBlock: { paddingHorizontal: 12, paddingBottom: 20 },
   lineLeft: { marginVertical: 10, fontWeight: "600" },
   inputRow: { flexDirection: "row", alignItems: "flex-start", marginTop: 8, gap: 8 },
-  label: { width: 110, color: "#666" },
-  input: { flex: 1, borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 10, backgroundColor: "#fff" },
-  helperText: { marginTop: 6, color: "#666" },
-  repeatToggle: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 6, backgroundColor: "#f2f2f2" },
+  label: { width: 110, color: "#031926", flex: 0 },
+  input: { flex: 1, borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 8, backgroundColor: "#fff" },
+  repeatToggle: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 10, backgroundColor: "#f2f2f2", },
+  repeatToggleOn:  { backgroundColor: "#468189" },
+  repeatToggleOff: { backgroundColor: "#f2f2f2" },
+  repeatToggleTextOn:  { color: "#ffffff" },
+  repeatToggleTextOff: { color: "#031926" },
   smallBtn: { paddingVertical: 8, paddingHorizontal: 10, backgroundColor: "#eee", borderRadius: 6 },
+  timeDash: { marginHorizontal: 4, marginTop: 12,},
+
+  miniInput: {
+    width: 35,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 10,
+    backgroundColor: "#fff",
+    textAlign: "center",
+    fontWeight: "600",
+    color: "#031926",
+  },
+  unitText: {
+    color: "#031926",
+  },
+
+
+  repeatHalf: {
+  flex: 1,
+  flexDirection: "row",
+  alignItems: "center",
+  },
+
+
 
   // scope modals
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "center", padding: 24 },
   scopeCard: { backgroundColor: "#fff", borderRadius: 12, padding: 16 },
   scopeTitle: { fontWeight: "700", fontSize: 16, marginBottom: 4 },
-  scopeSub: { color: "#666" },
+  scopeSub: { color: "#031926" },
   scopeBtn: { paddingVertical: 12, paddingHorizontal: 10, borderRadius: 8, marginTop: 10 },
   scopeBtnText: { fontWeight: "600", textAlign: "center" },
 
@@ -65,6 +99,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#333",
     alignItems: "center",
   },
+  sectionDivider: {
+  height: 1,
+  backgroundColor: "#EFEFEF",
+  marginVertical: 10,
+  },
+  
 });
 
 export default styles

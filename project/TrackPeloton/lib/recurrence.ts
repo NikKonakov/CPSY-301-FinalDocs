@@ -80,7 +80,7 @@ export async function deleteWithScope(
 
   const instStart = new Date(eventInstance.startDate);
   const instEnd = new Date(eventInstance.endDate);
-  const originalDurationMs = durationMs(instStart, instEnd); // calculate end time from duration when making new events
+  const originalDurationMs = durationMs((instEnd.getTime() - instStart.getTime()) / 60000); // calculate end time from duration when making new events
   const { firstStart, until } = await getRecurringEventBounds(calId, eventInstance);
   const baseInterval = eventInstance.recurrenceRule?.interval ?? 1;
   const baseTitle = eventInstance.title || "";
@@ -96,7 +96,7 @@ export async function deleteWithScope(
         calId,
         title: baseTitle,
         startDate: firstStart,
-        endDate: withEnd(firstStart, originalDurationMs),
+        endDate: withEnd(firstStart, originalDurationMs).end,
         interval: baseInterval,
         until: addDays(instStart, -1), // until day before event
         location: baseLocation,
@@ -111,7 +111,7 @@ export async function deleteWithScope(
         calId,
         title: baseTitle,
         startDate: nextStart,
-        endDate: withEnd(nextStart, originalDurationMs),
+        endDate: withEnd(nextStart, originalDurationMs).end,
         interval: baseInterval,
         until: until ? new Date(until) : undefined,
         location: baseLocation,
@@ -126,7 +126,7 @@ export async function deleteWithScope(
         calId,
         title: baseTitle,
         startDate: firstStart,
-        endDate: withEnd(firstStart, originalDurationMs),
+        endDate: withEnd(firstStart, originalDurationMs).end,
         interval: baseInterval,
         until: addDays(instStart, -1),
         location: baseLocation,
@@ -153,7 +153,7 @@ export async function editWithScope(eventEditOptions: {
 
   const instStart = new Date(original.startDate);
   const instEndOriginal = new Date(original.endDate);
-  const originalDurationMs = durationMs(instStart, instEndOriginal);
+  const originalDurationMs = durationMs((instEndOriginal.getTime() - instStart.getTime()) / 60000);
 
   const { firstStart, interval, until } = await getRecurringEventBounds(calId, original);
   const baseInterval = intervalOverride || original.recurrenceRule?.interval || interval || 1;
@@ -173,7 +173,7 @@ export async function editWithScope(eventEditOptions: {
         calId,
         title: baseTitle,
         startDate: firstStart,
-        endDate: withEnd(firstStart, originalDurationMs),
+        endDate: withEnd(firstStart, originalDurationMs).end,
         interval: baseInterval,
         until: addDays(instStart, -1),
         location: baseLocation,
@@ -195,7 +195,7 @@ export async function editWithScope(eventEditOptions: {
         calId,
         title: baseTitle,
         startDate: nextStart,
-        endDate: withEnd(nextStart, originalDurationMs),
+        endDate: withEnd(nextStart, originalDurationMs).end,
         interval: baseInterval,
         until: until ? new Date(until) : undefined,
         location: baseLocation,
@@ -209,7 +209,7 @@ export async function editWithScope(eventEditOptions: {
         calId,
         title: baseTitle,
         startDate: firstStart,
-        endDate: withEnd(firstStart, originalDurationMs),
+        endDate: withEnd(firstStart, originalDurationMs).end,
         interval: baseInterval,
         until: addDays(instStart, -1),
         location: baseLocation,
