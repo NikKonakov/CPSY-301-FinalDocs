@@ -1,7 +1,7 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
 import { SessionCardProps } from "@/components/SessionCard";
-import { SessionCardMapper } from "@/components/SessionCardMapper";
+import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
 import { useSession } from "@/context/ctx";
 import { sessionCards } from "@/mock/constants";
@@ -13,6 +13,7 @@ import { Text, TouchableOpacity, View } from "react-native";
 //TODO: Add scrollable view component to this screen
 
 export default function HomeScreen() {
+  useEffect(() => {}, [])
   let signOutFunc = useSession().signOut;
   let mockUser: User = {
     user: {
@@ -61,9 +62,12 @@ export default function HomeScreen() {
         )}
       </View>
       {/* Cards Row */}
-      <SessionCardMapper
-        sessionCards={sessionCardsData}
-      ></SessionCardMapper>
+      <SessionCardMapperByDate
+        childrenProps={{
+          sessionCards: sessionCards, // your array of SessionCardProps
+          title: "Upcoming Sessions",
+        }}
+      />
       {/* Sign Out Button */}
       <View style={styles.bottomContainer}>
         <TouchableOpacity

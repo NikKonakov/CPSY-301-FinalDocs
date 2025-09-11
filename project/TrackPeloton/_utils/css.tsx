@@ -311,6 +311,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth * 5, // thinnest line supported
     marginBottom: 10,
   },
+  cardTitleText: {
+    fontSize: 18,
+    fontWeight: "700",
+    marginLeft: 8,
+  },
+  scrollViewBox: {
+    borderColor: appColorPallette.mainColorPallete[700],
+    borderWidth: 2,
+    borderRadius: 20,
+    backgroundColor: appColorPallette.mainColorPallete[600],
+    padding: 8,
+    shadowColor: "black",
+    shadowOpacity: 10,
+    shadowRadius: 20,
+    height: "60%",
+  },
 });
 
 export default styles;

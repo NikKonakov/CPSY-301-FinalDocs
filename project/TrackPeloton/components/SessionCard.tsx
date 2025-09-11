@@ -50,8 +50,9 @@ const SessionCard = (props: SessionCardProps) => {
   const [coachNote, setCoachNote] = React.useState<string>(
     props.coachNote as string
   );
-  const [permissionLevel, setPermissionLevel] =
-    React.useState<SessionCardPerms>(props.permissionLevel);
+  const [permissionLevel, setPermissionLevel] = React.useState(
+    props.permissionLevel
+  );
   const [timeFormatAM, setTimeFormat] = React.useState<boolean>(
     props.timeFormat === 12 ? true : false
   );
