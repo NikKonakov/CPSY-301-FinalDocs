@@ -6,6 +6,8 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 
+//TODO: Add scrollable view component to this screen
+
 let SmartMessageDisplayer = ({ name }: { name: string | null }) => {
   return (
     <Text style={styles.greetingText}>
@@ -15,7 +17,7 @@ let SmartMessageDisplayer = ({ name }: { name: string | null }) => {
 };
 
 export default function HomeScreen() {
-  let signOutFunc = useSession().signOut; 
+  let signOutFunc = useSession().signOut;
   let mockUser: User = {
     user: {
       id: "",
@@ -60,7 +62,6 @@ export default function HomeScreen() {
           />
         )}
       </View>
-
       {/* First Session Card */}
       <View style={styles.card}>
         <View style={styles.sessionTitleRow}>
@@ -88,7 +89,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
       </View>
-
       {/* Second Session Card */}
       <View style={styles.card}>
         <View style={styles.sessionTitleRow}>
@@ -113,11 +113,13 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
       </View>
-
       <View style={styles.bottomContainer}>
-        <TouchableOpacity style={styles.secondaryButton} onPress={() => {
-          signOutFunc()
-        }}>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => {
+            signOutFunc();
+          }}
+        >
           <Text style={styles.buttonTextSecondary}>Sign Out</Text>
         </TouchableOpacity>
       </View>

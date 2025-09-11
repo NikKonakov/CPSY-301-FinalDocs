@@ -11,4 +11,3 @@ export default class messenger extends Component {
   }
 }
 
-const styles = StyleSheet.create({});
