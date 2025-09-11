@@ -36,7 +36,7 @@ type CalendarDate = {
   timestamp: number;
 };
 
-// ---- local helpers (align with simplified time-helper) ----
+// ---- local helpers ----
 function diffMinutes(a: Date, b: Date) {
   return Math.max(0, Math.round((b.getTime() - a.getTime()) / 60000));
 }

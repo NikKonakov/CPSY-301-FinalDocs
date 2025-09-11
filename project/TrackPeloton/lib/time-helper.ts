@@ -36,22 +36,6 @@ function fmt12(h: number, m: number, ap: "AM" | "PM") {
   return `${h12}:${mm} ${ap}`;
 }
 
-function toMinutes(h: number, m: number, ap: "AM" | "PM") {
-  const h24 = (h % 12) + (ap === "PM" ? 12 : 0);
-  return h24 * 60 + m;
-}
-
-function fromMinutes(total: number): { h: number; m: number; ap: "AM" | "PM" } {
-  const day = 24 * 60;
-  let t = ((total % day) + day) % day; // wrap safely
-  const h24 = Math.floor(t / 60);
-  const m = t % 60;
-  const ap: "AM" | "PM" = h24 >= 12 ? "PM" : "AM";
-  let h = h24 % 12;
-  if (h === 0) h = 12;
-  return { h, m, ap };
-}
-
 export function isTime12h(s: string) {
   try {
     parse12h(s);
@@ -80,7 +64,7 @@ export function formatTime12h(dateLike: string | number | Date) {
   const m = d.getMinutes();
   const ap: "AM" | "PM" = h24 >= 12 ? "PM" : "AM";
   let h = h24 % 12;
-  if (h === 0) h = 12;
+  if (h === 0) h = 12; // 0 hour = 12 AM
   return fmt12(h, m, ap);
 }
 
