@@ -28,7 +28,12 @@
     },
     "plugins": [
       "expo-router",
-      "@react-native-google-signin/google-signin",
+      [
+       "@react-native-google-signin/google-signin",
+       {
+        "iosUrlScheme": "com.googleusercontent.apps.43200367894-ttrgq867kobkkguf2j60kmg98ted1ehp"
+       }
+      ],
       [
         "expo-splash-screen",
         {
