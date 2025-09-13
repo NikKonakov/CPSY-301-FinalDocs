@@ -1,168 +1,180 @@
 import { FontAwesome } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { initializeApp } from "firebase/app";
+import { addDoc, collection, getDocs, getFirestore, onSnapshot, orderBy, query } from "firebase/firestore";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import firebaseConfig from "../../firebase/firebaseConfig";
 
-const initialConversations = [
-	{
-		id: 1,
-		name: "Team 1",
-		lastMessage: "Rest well everyone, tomorrow is a recovery ride",
-		time: "7:15 PM",
-		avatarColor: "#a5b4fc",
-		unreadCount: 4,
-	},
-	{
-		id: 2,
-		name: "Liu Wei",
-		lastMessage: "How'd the session go for you today?",
-		time: "3:56 PM",
-		avatarColor: "#6ee7b7",
-		unreadCount: 0,
-	},
-	{
-		id: 3,
-		name: "Sofia Kim",
-		lastMessage: "No, I'm not feeling well :(",
-		time: "11:34 AM",
-		avatarColor: "#f9a8d4",
-		unreadCount: 1,
-	},
-];
+// Initialize Firebase app
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
 type AvatarProps = { name: string; color: string };
 function Avatar({ name, color }: AvatarProps) {
-	const initial = name[0].toUpperCase();
-	return (
-		<View style={[styles.avatar, { backgroundColor: color }]}>
-			<Text style={styles.avatarText}>{initial}</Text>
-		</View>
-	);
+  const initial = name[0].toUpperCase();
+  return (
+    <View style={[styles.avatar, { backgroundColor: color }]}> 
+      <Text style={styles.avatarText}>{initial}</Text>
+    </View>
+  );
 }
 
+export default function Messenger() {
+  const [infoVisible, setInfoVisible] = useState(false);
+  const [selectedChat, setSelectedChat] = useState<any>(null);
+  const router = useRouter();
+  const navItems: Array<{
+    name: string;
+    route: any;
+    icon: keyof typeof FontAwesome.glyphMap;
+  }> = [
+    { name: "home", route: "/(app)", icon: "home" },
+    { name: "calendar", route: "/(app)/calendar", icon: "calendar" },
+    { name: "performance", route: "/(app)/performance", icon: "line-chart" },
+    { name: "messenger", route: "/(app)/messenger", icon: "comments" },
+  ];
+  const currentRoute = "/(app)/messenger";
+  const activeColor = "#4B7B7C";
+  const inactiveColor = "#7c8a9a";
 
-	export default function Messenger() {
-		const [infoVisible, setInfoVisible] = useState(false);
-		const [selectedChat, setSelectedChat] = useState<any>(null);
-		const router = useRouter();
-		const navItems: Array<{
-			name: string;
-			route: any;
-			icon: keyof typeof FontAwesome.glyphMap;
-		}> = [
-			{ name: "home", route: "/(app)", icon: "home" },
-			{ name: "calendar", route: "/(app)/calendar", icon: "calendar" },
-			{ name: "performance", route: "/(app)/performance", icon: "line-chart" },
-			{ name: "messenger", route: "/(app)/messenger", icon: "comments" },
-		];
-		const currentRoute = "/(app)/messenger";
-		const activeColor = "#4B7B7C";
-		const inactiveColor = "#7c8a9a";
+  // Popup state and input
+  const [showInput, setShowInput] = useState(false);
+  const [chatName, setChatName] = useState("");
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-		// Popup state and input
-		const [showInput, setShowInput] = useState(false);
-		const [chatName, setChatName] = useState("");
-		const [conversations, setConversations] = useState(initialConversations);
+  function getRandomPastelColor() {
+    const hue = Math.floor(Math.random() * 360);
+    return `hsl(${hue}, 70%, 85%)`;
+  }
 
-		const handleAddChat = () => {
-			if (chatName.trim()) {
-				setConversations([
-					...conversations,
-					{
-						id: conversations.length + 1,
-						name: chatName.trim(),
-						lastMessage: "No messages yet",
-						time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-						avatarColor: "#dbeafe",
-						unreadCount: 0,
-					},
-				]);
-				setChatName("");
-				setShowInput(false);
-			}
-		};
+  const handleAddChat = async () => {
+    if (chatName.trim()) {
+      try {
+        await addDoc(collection(db, "conversations"), {
+          name: chatName.trim(),
+          lastMessage: "No messages yet",
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          avatarColor: getRandomPastelColor(),
+          unreadCount: 0,
+        });
+        setChatName("");
+        setShowInput(false);
+      } catch (error) {
+        console.error("Error adding chat:", error);
+      }
+    }
+  };
 
-		return (
-			<View style={styles.container}>
-				{/* Header */}
-				<View style={styles.header}>
-					<Text style={styles.headerText}>Messenger</Text>
-					<TouchableOpacity onPress={() => setShowInput(true)}>
-						<FontAwesome name="edit" size={22} color={activeColor} />
-					</TouchableOpacity>
-				</View>
-				{/* Conversation List */}
-				<ScrollView style={styles.scrollView}>
-							{conversations.map((conv) => (
-								<TouchableOpacity
-									key={conv.id}
-									style={styles.row}
-									onPress={() => router.push({ pathname: '/(app)/chat/[id]', params: { id: conv.id, name: conv.name } })}
-								>
-									<Avatar name={conv.name} color={conv.avatarColor} />
-									<View style={styles.rowTextContainer}>
-										<Text style={styles.name}>{conv.name}</Text>
-										<Text
-											style={styles.lastMessage}
-											numberOfLines={1}
-										>
-											{conv.lastMessage}
-										</Text>
-									</View>
-									<View style={styles.rowRight}>
-										<Text style={styles.time}>{conv.time}</Text>
-										{conv.unreadCount > 0 && (
-											<View style={styles.unreadCountContainer}>
-												<Text style={styles.unreadCountText}>{conv.unreadCount}</Text>
-											</View>
-										)}
-									</View>
-								</TouchableOpacity>
-							))}
-				</ScrollView>
+  // Listen for Firestore updates
+  useEffect(() => {
+    const q = query(collection(db, "conversations"), orderBy("time", "desc"));
+    const unsubscribe = onSnapshot(q, async (snapshot) => {
+      const convs = await Promise.all(snapshot.docs.map(async (doc) => {
+        const data = { id: doc.id, ...doc.data() };
+        // Fetch last message from messages subcollection
+        const messagesRef = collection(db, "conversations", doc.id, "messages");
+        const lastMsgQuery = query(messagesRef, orderBy("createdAt", "desc"));
+        const lastMsgSnap = await getDocs(lastMsgQuery);
+        let lastMessage = "No messages yet";
+        if (!lastMsgSnap.empty) {
+          const lastMsgDoc = lastMsgSnap.docs[0];
+          lastMessage = lastMsgDoc.data().text || lastMessage;
+        }
+        return { ...data, lastMessage };
+      }));
+      setConversations(convs);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
-				{/* New Chat Popup (from new-chat.tsx) */}
-				{showInput && (
-					<View style={styles.inputOverlay}>
-						<View style={styles.inputContainer}>
-							<TextInput
-								value={chatName}
-								onChangeText={setChatName}
-								placeholder="Search for people"
-								style={styles.textInput}
-								autoFocus
-							/>
-							<TouchableOpacity onPress={handleAddChat} style={styles.addButton}>
-								<Text style={{ color: "#fff", fontWeight: "bold" }}>Add</Text>
-							</TouchableOpacity>
-							<TouchableOpacity onPress={() => setShowInput(false)} style={styles.cancelButton}>
-								<Text style={{ color: "#2563eb" }}>Cancel</Text>
-							</TouchableOpacity>
-						</View>
-					</View>
-				)}
+  return (
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerText}>Messenger</Text>
+        <TouchableOpacity onPress={() => setShowInput(true)}>
+          <FontAwesome name="edit" size={22} color={activeColor} />
+        </TouchableOpacity>
+      </View>
+      {/* Conversation List */}
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <ActivityIndicator size="large" color={activeColor} />
+        </View>
+      ) : (
+        <ScrollView style={styles.scrollView}>
+          {conversations.map((conv) => (
+            <TouchableOpacity
+              key={conv.id}
+              style={styles.row}
+              onPress={() => router.push({ pathname: '/(app)/chat/[id]', params: { id: conv.id, name: conv.name } })}
+            >
+              <Avatar name={conv.name} color={conv.avatarColor} />
+              <View style={styles.rowTextContainer}>
+                <Text style={styles.name}>{conv.name}</Text>
+                <Text
+                  style={styles.lastMessage}
+                  numberOfLines={1}
+                >
+                  {conv.lastMessage}
+                </Text>
+              </View>
+              <View style={styles.rowRight}>
+                <Text style={styles.time}>{conv.time}</Text>
+                {conv.unreadCount > 0 && (
+                  <View style={styles.unreadCountContainer}>
+                    <Text style={styles.unreadCountText}>{conv.unreadCount}</Text>
+                  </View>
+                )}
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
 
-				{/* Chat Info Modal removed from Messenger. Should be implemented in chat screen. */}
+      {/* New Chat Popup (from new-chat.tsx) */}
+      {showInput && (
+        <View style={styles.inputOverlay}>
+          <View style={styles.inputContainer}>
+            <TextInput
+              value={chatName}
+              onChangeText={setChatName}
+              placeholder="Search for people"
+              style={styles.textInput}
+              autoFocus
+            />
+            <TouchableOpacity onPress={handleAddChat} style={styles.addButton}>
+              <Text style={{ color: "#fff", fontWeight: "bold" }}>Add</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowInput(false)} style={styles.cancelButton}>
+              <Text style={{ color: "#2563eb" }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
-				{/* Bottom Navigation - icons only, highlight active */}
-				<View style={styles.bottomNavIcons}>
-					{navItems.map((item) => (
-						<TouchableOpacity
-							key={item.name}
-							style={styles.navIconItem}
-							onPress={() => router.replace(item.route as any)}
-						>
-							<FontAwesome
-								size={36}
-								name={item.icon}
-								color={currentRoute === item.route ? activeColor : inactiveColor}
-							/>
-						</TouchableOpacity>
-					))}
-				</View>
-			</View>
-		);
-	}
+      {/* Bottom Navigation - icons only, highlight active */}
+      <View style={styles.bottomNavIcons}>
+        {navItems.map((item) => (
+          <TouchableOpacity
+            key={item.name}
+            style={styles.navIconItem}
+            onPress={() => router.replace(item.route as any)}
+          >
+            <FontAwesome
+              size={36}
+              name={item.icon}
+              color={currentRoute === item.route ? activeColor : inactiveColor}
+            />
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
 	infoOverlay: {
@@ -337,20 +349,19 @@ const styles = StyleSheet.create({
 		fontWeight: "bold",
 		fontSize: 12,
 	},
-		bottomNavIcons: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 40,
-			paddingVertical: 24,
-			backgroundColor: "#fff",
-			borderTopWidth: 1,
-			borderTopColor: "#e5e7eb",
-			height: 80,
-		},
+	bottomNavIcons: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		paddingHorizontal: 40,
+		paddingVertical: 24,
+		backgroundColor: "#fff",
+		borderTopWidth: 1,
+		borderTopColor: "#e5e7eb",
+		height: 80,
+	},
 	navIconItem: {
 		flex: 1,
 		alignItems: "center",
 	},
 });
-

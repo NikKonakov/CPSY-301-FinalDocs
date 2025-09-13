@@ -1,35 +1,22 @@
 import { useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { initializeApp } from "firebase/app";
+import { addDoc, collection, deleteDoc, doc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp } from "firebase/firestore";
+import React, { useEffect, useState } from "react";
+import firebaseConfig from "../../../firebase/firebaseConfig";
 
-const participants = {
-  Coach: { color: "#A7C7E7", initial: "C" }, // blue bubble
-  Alex: { color: "#E5E7EB", initial: "A" }, // gray bubble
-  Sofia: { color: "#F9A8D4", initial: "S" }, // pink bubble
-  John: { color: "#FBBF24", initial: "J" }, // yellow bubble
-  Liu: { color: "#6EE7B7", initial: "L" }, // green bubble
-  You: { color: "#4B7B7C", initial: "Y" }, // dark blue bubble
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Default participant colors (can be extended to fetch from Firestore in future)
+const participantColors: Record<string, string> = {
+  You: "#4B7B7C",
 };
 
-const exampleMessagesTeam1 = [
-  { id: 1, sender: "Coach", text: "Thank you!", time: "7:13 PM" },
-  { id: 2, sender: "Alex Carter", text: "How about next week?", time: "4:26 PM" },
-  { id: 3, sender: "John Doe", text: "Yes, and Bob is coming as well", time: "10:42 AM" },
-  { id: 4, sender: "Coach", text: "Rest well everyone, tomorrow is a recovery ride", time: "7:15 PM" },
-];
-
-const exampleMessagesLiuWei = [
-  { id: 1, sender: "Liu Wei", text: "How'd the session go for you today?", time: "3:56 PM" },
-  
-];
-
-const exampleMessagesSofiaKim = [
-  { id: 2, sender: "You", text: "Are you coming tomorrow?", time: "10:13 PM" },
-  { id: 1, sender: "Sofia Kim", text: "No, I'm not feeling well :(", time: "11:34 AM" },
-];
-
-function Avatar({ sender }: { sender: keyof typeof participants }) {
-  const { color, initial } = participants[sender] || { color: '#E5E7EB', initial: sender[0] };
+function Avatar({ sender }: { sender: string }) {
+  const color = participantColors[sender] || '#E5E7EB';
+  const initial = sender[0]?.toUpperCase() || '?';
   return (
     <View style={[styles.avatar, { backgroundColor: color }]}> 
       <Text style={styles.avatarText}>{initial}</Text>
@@ -38,56 +25,97 @@ function Avatar({ sender }: { sender: keyof typeof participants }) {
 }
 
 export default function ChatScreen() {
+  // ...existing code...
+  const router = require('expo-router').useRouter();
+  // Delete chat and its messages
+  const deleteChat = async () => {
+    if (!id) return;
+    try {
+      // Delete all messages in the subcollection
+      const messagesRef = collection(db, "conversations", String(id), "messages");
+      const messagesSnap = await getDocs(messagesRef);
+      for (const msgDoc of messagesSnap.docs) {
+        await deleteDoc(msgDoc.ref);
+      }
+      // Delete the conversation document
+      await deleteDoc(doc(db, "conversations", String(id)));
+      setInfoVisible(false);
+      router.replace('/(app)/messenger');
+    } catch (error) {
+      console.error("Error deleting chat:", error);
+    }
+  };
   const { id, name } = useLocalSearchParams();
   const [input, setInput] = useState("");
   const [infoVisible, setInfoVisible] = useState(false);
-  type Message = { id: number; sender: string; text: string; time: string };
-  let initialMessages: Message[] = [];
-  let members = 1;
-  if (id === "1") {
-    initialMessages = exampleMessagesTeam1;
-    members = 4;
-  } else if (id === "2") {
-    initialMessages = exampleMessagesLiuWei;
-    members = 2;
-  } else if (id === "3") {
-    initialMessages = exampleMessagesSofiaKim;
-    members = 2;
-  }
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const members = 2; // Placeholder, can be fetched from Firestore
 
-  const sendMessage = () => {
-    if (input.trim() === "") return;
-    setMessages([...messages, { id: messages.length + 1, sender: "You", text: input, time: "Now" }]);
-    setInput("");
+  // Listen for Firestore updates for this chat
+  useEffect(() => {
+    if (!id) return;
+    const q = query(
+      collection(db, "conversations", String(id), "messages"),
+      orderBy("createdAt", "asc")
+    );
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const msgs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      setMessages(msgs);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [id]);
+
+  const sendMessage = async () => {
+    if (input.trim() === "" || !id) return;
+    try {
+      await addDoc(collection(db, "conversations", String(id), "messages"), {
+        sender: "You",
+        text: input,
+        createdAt: serverTimestamp(),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      });
+      setInput("");
+    } catch (error) {
+      console.error("Error sending message:", error);
+    }
   };
 
   return (
     <View style={styles.container}>
       {/* Header with group avatar, name, and member count */}
       <View style={styles.header}>
-        <View style={styles.groupAvatar}><Text style={styles.groupAvatarText}>{name ? name[0] : "G"}</Text></View>
+        <View style={styles.groupAvatar}>
+          <Text style={styles.groupAvatarText}>{name ? name[0] : "G"}</Text>
+        </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.headerText}>{name ? name : "Team 1"}</Text>
+          <Text style={styles.headerText}>{name ? name : "Team"}</Text>
           <Text style={styles.headerSubText}>{members} member{members > 1 ? "s" : ""}</Text>
         </View>
         <TouchableOpacity onPress={() => setInfoVisible(true)}>
-          <View style={{
-            width: 32,
-            height: 32,
-            borderRadius: 16,
-            backgroundColor: '#e5e7eb',
-            alignItems: 'center',
-            justifyContent: 'center',
-            shadowColor: '#000',
-            shadowOpacity: 0.08,
-            shadowRadius: 2,
-          }}>
-            <Text style={{
-              color: '#4B7B7C',
-              fontWeight: 'bold',
-              fontSize: 18,
-            }}>i</Text>
+          <View
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 16,
+              backgroundColor: '#e5e7eb',
+              alignItems: 'center',
+              justifyContent: 'center',
+              shadowColor: '#000',
+              shadowOpacity: 0.08,
+              shadowRadius: 2,
+            }}
+          >
+            <Text
+              style={{
+                color: '#4B7B7C',
+                fontWeight: 'bold',
+                fontSize: 18,
+              }}
+            >
+              i
+            </Text>
           </View>
         </TouchableOpacity>
       </View>
@@ -102,14 +130,29 @@ export default function ChatScreen() {
             <View style={{ flex: 1 }} />
           </TouchableOpacity>
           <View style={{ position: 'absolute', top: 60, right: 24 }}>
-            <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 18, minWidth: 260, maxWidth: 320, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 8, elevation: 8 }}>
+            <View style={{
+              backgroundColor: '#fff',
+              borderRadius: 14,
+              padding: 18,
+              minWidth: 260,
+              maxWidth: 320,
+              alignItems: 'center',
+              shadowColor: '#000',
+              shadowOpacity: 0.10,
+              shadowRadius: 8,
+              elevation: 8,
+            }}
+            >
+              <TouchableOpacity style={popupStyles.option}>
+                <Text style={popupStyles.optionText}>Create group chat with {name}</Text>
+              </TouchableOpacity>
               <TouchableOpacity style={popupStyles.option}>
                 <Text style={popupStyles.optionText}>View shared media</Text>
               </TouchableOpacity>
               <TouchableOpacity style={popupStyles.option}>
                 <Text style={popupStyles.optionText}>Search in conversation</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[popupStyles.option, { backgroundColor: '#fee2e2' }]}> 
+              <TouchableOpacity style={[popupStyles.option, { backgroundColor: '#fee2e2' }]} onPress={deleteChat}>
                 <Text style={[popupStyles.optionText, { color: '#dc2626', fontWeight: 'bold' }]}>Delete chat</Text>
               </TouchableOpacity>
             </View>
@@ -117,32 +160,37 @@ export default function ChatScreen() {
         </View>
       )}
       {/* Messages */}
-      <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: 80 }}>
-        {messages.length === 0 ? (
-          <View style={{ alignItems: 'center', marginTop: 40 }}>
-            <Text style={{ color: '#9ca3af', fontSize: 16 }}>No messages yet.</Text>
-          </View>
-        ) : (
-          messages.map((msg) => {
-            const isSelf = msg.sender === "You";
-            const bubbleColor = participants[msg.sender as keyof typeof participants]?.color || '#E5E7EB';
-            return (
-              <View
-                key={msg.id}
-                style={[styles.messageRow, isSelf ? styles.messageRowSelf : styles.messageRowOther]}
-              >
-                {!isSelf && <Avatar sender={msg.sender as keyof typeof participants} />}
-                <View style={[styles.bubble, { backgroundColor: bubbleColor }, isSelf ? styles.bubbleSelf : styles.bubbleOther]}>
-                  {!isSelf && <Text style={styles.senderName}>{msg.sender}</Text>}
-                  <Text style={[styles.messageText, isSelf ? styles.messageTextSelf : styles.messageTextOther]}>{msg.text}</Text>
-                  <Text style={styles.messageMeta}>{msg.time}</Text>
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <ActivityIndicator size="large" color="#4B7B7C" />
+        </View>
+      ) : (
+        <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: 80 }}>
+          {messages.length === 0 ? (
+            <View style={{ alignItems: 'center', marginTop: 40 }}>
+              <Text style={{ color: '#9ca3af', fontSize: 16 }}>No messages yet</Text>
+            </View>
+          ) : (
+            messages.map((msg) => {
+              const isSelf = msg.sender === "You";
+              return (
+                <View
+                  key={msg.id}
+                  style={[styles.messageRow, isSelf ? styles.messageRowSelf : styles.messageRowOther]}
+                >
+                  {!isSelf && <Avatar sender={msg.sender} />}
+                  <View style={[styles.bubble, isSelf ? styles.bubbleSelf : styles.bubbleOther]}>
+                    {!isSelf && <Text style={styles.senderName}>{msg.sender}</Text>}
+                    <Text style={[styles.messageText, isSelf ? styles.messageTextSelf : styles.messageTextOther]}>{msg.text || "No message"}</Text>
+                    <Text style={styles.messageMeta}>{msg.time || ""}</Text>
+                  </View>
+                  {isSelf && <Avatar sender={msg.sender} />}
                 </View>
-                {isSelf && <Avatar sender={msg.sender as keyof typeof participants} />}
-              </View>
-            );
-          })
-        )}
-      </ScrollView>
+              );
+            })
+          )}
+        </ScrollView>
+      )}
       {/* Input */}
       <View style={styles.inputBar}>
         <TextInput
@@ -262,10 +310,12 @@ const styles = StyleSheet.create({
   bubbleSelf: {
     borderTopRightRadius: 0,
     marginLeft: 8,
+    backgroundColor: '#4B7B7C', // Sender (You) bubble color
   },
   bubbleOther: {
     borderTopLeftRadius: 0,
     marginRight: 8,
+    backgroundColor: '#E3F2FD', // Receiver bubble color
   },
   senderName: {
     fontSize: 13,

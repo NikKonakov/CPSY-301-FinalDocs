@@ -18,3 +18,5 @@ const firebaseConfig = {
 
 // Initialize Firebase
 export const APP = initializeApp(firebaseConfig);
+
+export default firebaseConfig;
