@@ -1,4 +1,3 @@
-import { FontAwesome } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { initializeApp } from "firebase/app";
 import { addDoc, collection, getDocs, getFirestore, onSnapshot, orderBy, query } from "firebase/firestore";
@@ -10,25 +9,28 @@ import firebaseConfig from "../../firebase/firebaseConfig";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-type AvatarProps = { name: string; color: string };
-function Avatar({ name, color }: AvatarProps) {
-  const initial = name[0].toUpperCase();
+// Generate a random pastel color for the avatar
+export function getAvatarColor(name: string) {
+  const normalized = name.trim().toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < normalized.length; i++) hash += normalized.charCodeAt(i);
+  const hue = hash % 360;
+  return `hsl(${hue}, 70%, 85%)`;
+}
+
+import { FontAwesome } from "@expo/vector-icons";
+function Avatar({ name }: { name: string }) {
+  const color = getAvatarColor(name);
   return (
-    <View style={[styles.avatar, { backgroundColor: color }]}> 
-      <Text style={styles.avatarText}>{initial}</Text>
+    <View style={[styles.avatar, { backgroundColor: color, justifyContent: 'center', alignItems: 'center' }]}>
+      <FontAwesome name="user" size={24} color="#fff" />
     </View>
   );
 }
 
 export default function Messenger() {
-  const [infoVisible, setInfoVisible] = useState(false);
-  const [selectedChat, setSelectedChat] = useState<any>(null);
   const router = useRouter();
-  const navItems: Array<{
-    name: string;
-    route: any;
-    icon: keyof typeof FontAwesome.glyphMap;
-  }> = [
+  const navItems = [
     { name: "home", route: "/(app)", icon: "home" },
     { name: "calendar", route: "/(app)/calendar", icon: "calendar" },
     { name: "performance", route: "/(app)/performance", icon: "line-chart" },
@@ -95,6 +97,7 @@ export default function Messenger() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerText}>Messenger</Text>
+        {/* Always show edit button */}
         <TouchableOpacity onPress={() => setShowInput(true)}>
           <FontAwesome name="edit" size={22} color={activeColor} />
         </TouchableOpacity>
@@ -112,7 +115,7 @@ export default function Messenger() {
               style={styles.row}
               onPress={() => router.push({ pathname: '/(app)/chat/[id]', params: { id: conv.id, name: conv.name } })}
             >
-              <Avatar name={conv.name} color={conv.avatarColor} />
+              <Avatar name={conv.name} />
               <View style={styles.rowTextContainer}>
                 <Text style={styles.name}>{conv.name}</Text>
                 <Text
@@ -135,7 +138,7 @@ export default function Messenger() {
         </ScrollView>
       )}
 
-      {/* New Chat Popup (from new-chat.tsx) */}
+      {/* New Chat Popup */}
       {showInput && (
         <View style={styles.inputOverlay}>
           <View style={styles.inputContainer}>
@@ -156,7 +159,7 @@ export default function Messenger() {
         </View>
       )}
 
-      {/* Bottom Navigation - icons only, highlight active */}
+      {/* Bottom Navigation */}
       <View style={styles.bottomNavIcons}>
         {navItems.map((item) => (
           <TouchableOpacity
@@ -166,7 +169,7 @@ export default function Messenger() {
           >
             <FontAwesome
               size={36}
-              name={item.icon}
+              name={item.icon as any}
               color={currentRoute === item.route ? activeColor : inactiveColor}
             />
           </TouchableOpacity>
@@ -177,191 +180,191 @@ export default function Messenger() {
 }
 
 const styles = StyleSheet.create({
-	infoOverlay: {
-		position: "absolute",
-		left: 0,
-		right: 0,
-		top: 0,
-		bottom: 0,
-		backgroundColor: "rgba(0,0,0,0.18)",
-		justifyContent: "center",
-		alignItems: "center",
-		zIndex: 10,
-	},
-	infoContainer: {
-		backgroundColor: "#fff",
-		borderRadius: 16,
-		padding: 28,
-		width: 320,
-		alignItems: "center",
-		shadowColor: "#000",
-		shadowOpacity: 0.12,
-		shadowRadius: 8,
-		elevation: 8,
-	},
-	infoTitle: {
-		fontSize: 20,
-		fontWeight: "bold",
-		color: "#222",
-		marginBottom: 16,
-	},
-	infoName: {
-		fontSize: 16,
-		color: "#1e293b",
-		marginBottom: 8,
-	},
-	infoMessage: {
-		fontSize: 15,
-		color: "#64748b",
-		marginBottom: 8,
-	},
-	infoTime: {
-		fontSize: 14,
-		color: "#9ca3af",
-		marginBottom: 16,
-	},
-	infoCloseButton: {
-		paddingVertical: 8,
-		paddingHorizontal: 32,
-		borderRadius: 8,
-		backgroundColor: "#e0e7ff",
-		marginTop: 8,
-	},
-	inputOverlay: {
-		position: "absolute",
-		left: 0,
-		right: 0,
-		bottom: 0,
-		top: 0,
-		backgroundColor: "rgba(0,0,0,0.18)",
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	inputContainer: {
-		backgroundColor: "#fff",
-		borderRadius: 16,
-		padding: 24,
-		width: 300,
-		alignItems: "center",
-		shadowColor: "#000",
-		shadowOpacity: 0.12,
-		shadowRadius: 8,
-		elevation: 6,
-	},
-	textInput: {
-		borderWidth: 1,
-		borderColor: "#d1d5db",
-		borderRadius: 8,
-		padding: 10,
-		width: "100%",
-		backgroundColor: "#f1f5f9",
-		marginBottom: 12,
-	},
-	addButton: {
-		backgroundColor: "#2563eb",
-		paddingVertical: 10,
-		paddingHorizontal: 32,
-		borderRadius: 8,
-		marginBottom: 8,
-	},
-	cancelButton: {
-		paddingVertical: 6,
-		paddingHorizontal: 24,
-	},
-	container: {
-		flex: 1,
-		backgroundColor: "#f9fafb",
-	},
-	header: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingHorizontal: 20,
-		paddingVertical: 18,
-		backgroundColor: "#fff",
-		borderBottomWidth: 1,
-		borderBottomColor: "#e5e7eb",
-	},
-	headerText: {
-		fontSize: 22,
-		fontWeight: "bold",
-		color: "#222",
-	},
-	scrollView: {
-		flex: 1,
-	},
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		paddingHorizontal: 20,
-		paddingVertical: 16,
-		backgroundColor: "#fff",
-		borderBottomWidth: 1,
-		borderBottomColor: "#f3f4f6",
-	},
-	avatar: {
-		width: 44,
-		height: 44,
-		borderRadius: 22,
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	avatarText: {
-		color: "#fff",
-		fontWeight: "bold",
-		fontSize: 20,
-	},
-	rowTextContainer: {
-		flex: 1,
-		marginLeft: 16,
-	},
-	name: {
-		fontWeight: "600",
-		fontSize: 16,
-		color: "#222",
-		marginBottom: 2,
-	},
-	lastMessage: {
-		color: "#6b7280",
-		fontSize: 14,
-	},
-	rowRight: {
-		alignItems: "flex-end",
-		marginLeft: 12,
-	},
-	time: {
-		fontSize: 12,
-		color: "#9ca3af",
-		marginBottom: 6,
-	},
-	unreadCountContainer: {
-		minWidth: 18,
-		paddingHorizontal: 6,
-		height: 18,
-		borderRadius: 9,
-		backgroundColor: "#2563eb",
-		alignItems: "center",
-		justifyContent: "center",
-		marginTop: 2,
-	},
-	unreadCountText: {
-		color: "#fff",
-		fontWeight: "bold",
-		fontSize: 12,
-	},
-	bottomNavIcons: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingHorizontal: 40,
-		paddingVertical: 24,
-		backgroundColor: "#fff",
-		borderTopWidth: 1,
-		borderTopColor: "#e5e7eb",
-		height: 80,
-	},
-	navIconItem: {
-		flex: 1,
-		alignItems: "center",
-	},
+  infoOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.18)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
+  },
+  infoContainer: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 28,
+    width: 320,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  infoTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#222",
+    marginBottom: 16,
+  },
+  infoName: {
+    fontSize: 16,
+    color: "#1e293b",
+    marginBottom: 8,
+  },
+  infoMessage: {
+    fontSize: 15,
+    color: "#64748b",
+    marginBottom: 8,
+  },
+  infoTime: {
+    fontSize: 14,
+    color: "#9ca3af",
+    marginBottom: 16,
+  },
+  infoCloseButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+    backgroundColor: "#e0e7ff",
+    marginTop: 8,
+  },
+  inputOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    top: 0,
+    backgroundColor: "rgba(0,0,0,0.18)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  inputContainer: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    width: 300,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  textInput: {
+    borderWidth: 1,
+    borderColor: "#d1d5db",
+    borderRadius: 8,
+    padding: 10,
+    width: "100%",
+    backgroundColor: "#f1f5f9",
+    marginBottom: 12,
+  },
+  addButton: {
+    backgroundColor: "#2563eb",
+    paddingVertical: 10,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  cancelButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 24,
+  },
+  container: {
+    flex: 1,
+    backgroundColor: "#f9fafb",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e7eb",
+  },
+  headerText: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#222",
+  },
+  scrollView: {
+    flex: 1,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f3f4f6",
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 20,
+  },
+  rowTextContainer: {
+    flex: 1,
+    marginLeft: 16,
+  },
+  name: {
+    fontWeight: "600",
+    fontSize: 16,
+    color: "#222",
+    marginBottom: 2,
+  },
+  lastMessage: {
+    color: "#6b7280",
+    fontSize: 14,
+  },
+  rowRight: {
+    alignItems: "flex-end",
+    marginLeft: 12,
+  },
+  time: {
+    fontSize: 12,
+    color: "#9ca3af",
+    marginBottom: 6,
+  },
+  unreadCountContainer: {
+    minWidth: 18,
+    paddingHorizontal: 6,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#2563eb",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
+  },
+  unreadCountText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 12,
+  },
+  bottomNavIcons: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 40,
+    paddingVertical: 24,
+    backgroundColor: "#fff",
+    borderTopWidth: 1,
+    borderTopColor: "#e5e7eb",
+    height: 80,
+  },
+  navIconItem: {
+    flex: 1,
+    alignItems: "center",
+  },
 });
