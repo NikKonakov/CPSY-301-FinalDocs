@@ -10,7 +10,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 export function getAvatarColor(name: string) {
-	const normalized = name.trim().toLowerCase();
+	const normalized = (typeof name === 'string' ? name : '').trim().toLowerCase();
 	let hash = 0;
 	for (let i = 0; i < normalized.length; i++) hash += normalized.charCodeAt(i);
 	const hue = hash % 360;
@@ -44,7 +44,7 @@ export default function Messenger() {
   const activeColor = "#4B7B7C";
   const inactiveColor = "#7c8a9a";
 
-  // Popup state and input
+	// Popup state and input
   const [showInput, setShowInput] = useState(false);
   const [chatName, setChatName] = useState("");
   const [conversations, setConversations] = useState<any[]>([]);
@@ -52,53 +52,36 @@ export default function Messenger() {
 
 
 		const handleAddChat = async () => {
-			if (chatName.trim()) {
-						try {
-							const now = new Date();
-							const avatarColor = getRandomPastelColor();
-							const docRef = await addDoc(collection(db, "conversations"), {
-								name: chatName.trim(),
-								lastMessage: "No messages yet",
-								createdAt: now,
-								avatarColor,
-								unreadCount: 0,
-							});
-							// Optimistically add new chat to top of list, using Date object for createdAt
-							setConversations(prev => {
-								const newConv = {
-									id: docRef.id,
-									name: chatName.trim(),
-									lastMessage: "No messages yet",
-									createdAt: now,
-									avatarColor,
-									unreadCount: 0,
-									lastMessageTime: now
-								};
-												// Always use the most recent between lastMessageTime and createdAt
-												return [newConv, ...prev].sort((a, b) => {
-													const getTime = (conv: any) => {
-														let msgTime = 0;
-														if (conv.lastMessageTime) {
-															if (conv.lastMessageTime.seconds) msgTime = conv.lastMessageTime.seconds * 1000;
-															else if (conv.lastMessageTime instanceof Date) msgTime = conv.lastMessageTime.getTime();
-														}
-														let createdTime = 0;
-														if (conv.createdAt) {
-															if (conv.createdAt.seconds) createdTime = conv.createdAt.seconds * 1000;
-															else if (conv.createdAt instanceof Date) createdTime = conv.createdAt.getTime();
-														}
-														return Math.max(msgTime, createdTime);
-													};
-													return getTime(b) - getTime(a);
-												});
-							});
-							setChatName("");
-							setShowInput(false);
-							// Navigate to the real chat
-							router.push({ pathname: '/(app)/chat/[id]', params: { id: docRef.id, name: chatName.trim() } });
-						} catch (error) {
-							console.error("Error adding chat:", error);
-						}
+			const trimmedName = chatName.trim();
+			if (trimmedName) {
+				// Check if a chat with this name already exists (case-insensitive)
+				const existingChat = conversations.find(
+					conv => conv.name && conv.name.trim() === trimmedName
+				);
+				if (existingChat) {
+					// Redirect to existing chat
+					setChatName("");
+					setShowInput(false);
+					router.push({ pathname: '/(app)/chat/[id]', params: { id: existingChat.id, name: existingChat.name } });
+					return;
+				}
+				try {
+					const now = new Date();
+					const avatarColor = getRandomPastelColor();
+					const docRef = await addDoc(collection(db, "conversations"), {
+						name: trimmedName,
+						lastMessage: "No messages yet",
+						createdAt: now,
+						avatarColor,
+						unreadCount: 0,
+					});
+					setChatName("");
+					setShowInput(false);
+					// Navigate to the real chat
+					router.push({ pathname: '/(app)/chat/[id]', params: { id: docRef.id, name: trimmedName } });
+				} catch (error) {
+					console.error("Error adding chat:", error);
+				}
 			}
 		};
 
@@ -405,3 +388,4 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 	},
 });
+
