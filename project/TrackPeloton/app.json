@@ -43,7 +43,18 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "react-native-ble-plx",
+        {
+          "isIosBackgroundScanningEnabled": true,
+          "modes": [
+            "Peripheral",
+            "Central"
+          ],
+          "bluetoothAlwaysPermission": "Allow $(PRODUCT_NAME) to use Bluetooth"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -9,8 +9,8 @@ import { User } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
+import performancetrack from "./performance"; // Import the performance tracking component
 
-//TODO: Add scrollable view component to this screen
 
 export default function HomeScreen() {
   useEffect(() => {}, [])
