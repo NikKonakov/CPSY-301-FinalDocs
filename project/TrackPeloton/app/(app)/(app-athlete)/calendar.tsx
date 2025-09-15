@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Text, View, Alert, Modal, TextInput, TouchableOpacity, ScrollView } from "react-native";
 import { Calendar as MyCalendar } from "react-native-calendars";
 import * as DeviceCalendar from "expo-calendar";
-import styles from "../../styles/calendar.styles";
+import styles from "../../../styles/calendar.styles";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker"; // Android-only pickers
 import {
   isoDayLocal,
@@ -11,7 +11,7 @@ import {
   lastDayOfMonth,
   startOfDayYmd,
   endOfDayYmd,
-} from "../../lib/date-helper";
+} from "../../../lib/date-helper";
 import {
   isTime12h,
   normalizeTime12h,
@@ -22,8 +22,8 @@ import {
   addDays,
   weeksToDays,
   DOTS,
-} from "../../lib/time-helper";
-import { getRecurringEventBounds, createWeeklySeries, type SeriesScope } from "../../lib/recurrence";
+} from "../../../lib/time-helper";
+import { getRecurringEventBounds, createWeeklySeries, type SeriesScope } from "../../../lib/recurrence";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 // Reference: https://docs.expo.dev/versions/latest/sdk/calendar/
