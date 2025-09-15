@@ -2,21 +2,27 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Button, PermissionsAndroid } from 'react-native';
 import { BleManager } from 'react-native-ble-plx';
 
+/**
+ * @returns React component for the main app screen, integrating Bluetooth functionality.
+ */
 const App = () => {
-  // Bypass authentication by setting isLoggedIn to true
+  // Bypass authentication by setting isLoggedIn to true for development purposes
   const [isLoggedIn, setIsLoggedIn] = useState(true);
 
-  // Mock user data
+  // Mock user data for development
   const [user, setUser] = useState<{ name: string; email: string } | null>({
     name: 'Mock User',
     email: 'mockuser@example.com',
   });
 
-  // Bluetooth state
+  // Bluetooth state management
   const [bleManager, setBleManager] = useState(new BleManager());
   const [devices, setDevices] = useState<{ id: string; name: string | null }[]>([]);
 
-  // useEffect to simulate fetching user data (no actual API call)
+  /**
+   * useEffect hook to simulate fetching user data upon login.
+   * This is a placeholder for actual data fetching logic.
+   */
   useEffect(() => {
     if (isLoggedIn) {
       // Simulate fetching user data
@@ -27,8 +33,14 @@ const App = () => {
     }
   }, [isLoggedIn]);
 
-  // Request Bluetooth permissions
+  /**
+   * useEffect hook to request Bluetooth permissions on component mount.
+   * Also sets up a cleanup function to destroy the BleManager instance.
+   */
   useEffect(() => {
+    /**
+     * Requests ACCESS_FINE_LOCATION permission for Bluetooth functionality.
+     */
     const requestBluetoothPermissions = async () => {
       try {
         const granted = await PermissionsAndroid.request(
@@ -61,7 +73,9 @@ const App = () => {
     };
   }, []);
 
-  // Scan for devices
+  /**
+   * Scans for nearby Bluetooth devices and updates the devices state.
+   */
   const scanForDevices = () => {
     bleManager.startDeviceScan(null, null, (error, device) => {
       if (error) {
@@ -75,12 +89,16 @@ const App = () => {
     });
   };
 
-  // Mock login function
+  /**
+   * Mock login function to simulate user login.
+   */
   const handleLogin = () => {
     setIsLoggedIn(true);
   };
 
-  // Mock logout function
+  /**
+   * Mock logout function to simulate user logout.
+   */
   const handleLogout = () => {
     setIsLoggedIn(false);
     setUser(null);
@@ -108,4 +126,3 @@ const App = () => {
 };
 
 export default App;
-
