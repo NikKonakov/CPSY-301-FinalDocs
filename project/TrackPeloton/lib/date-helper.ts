@@ -1,3 +1,4 @@
+// convert a Date object to a YYYY-MM-DD string in local time
 export function toLocalYmd(d: Date) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0"); // months are 0-based

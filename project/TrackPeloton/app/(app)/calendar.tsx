@@ -114,42 +114,45 @@ export default function CalendarScreen() {
       counts.set(day, (counts.get(day) ?? 0) + 1);
     }
 
-    const next: Record<string, any> = {};
+    // build marked object for calendar
+    const newMarked: Record<string, any> = {}; // key: YYYY-MM-DD, value: { marked, dots, selected, ... }
     counts.forEach((count, day) => { // count: number of events on that day
-      const dots = Array.from({ length: Math.min(count, DOTS.length) }, (_, i) => DOTS[i]); // up to DOTS length
-      next[day] = { marked: true, dots };
+      const dots = Array.from({ length: Math.min(count, DOTS.length) }, (_, i) => DOTS[i]); // up to DOTS length (right now length is 3)
+      newMarked[day] = { marked: true, dots };
     });
 
+    // highlight selected day if any
     const on = selectedOn ?? hasSelection;
-    const sel = on ? (highlightedDate ?? selectedDate) : TODAY;
+    const sel = on ? (highlightedDate ?? selectedDate) : TODAY; // if no selection, highlight today
     if (sel) {
-      next[sel] = {
-        ...(next[sel] || {}),
+      newMarked[sel] = {
+        ...(newMarked[sel] || {}), // keep existing marks if any
         selected: true,
         selectedColor: "#468189",
         selectedTextColor: "#ffffff",
       };
     }
-    setMarked(next);
+    setMarked(newMarked);
   }
 
   // get events for a specific day
   async function refreshDayList(calId: string, yyyyMmDd: string) {
     const s = startOfDayYmd(yyyyMmDd);
     const e = endOfDayYmd(yyyyMmDd);
-    const events = await DeviceCalendar.getEventsAsync([calId], s, e);
-    events.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    const events = await DeviceCalendar.getEventsAsync([calId], s, e); // get all events in the range
+    events.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()); // sort by start time
     setEventsForDay(events);
   }
 
   // change month in calendar view
+  // then fetch events for that month and refresh dots
   async function onMonthChange(m: CalendarDate) {
     setVisibleMonth(m.dateString);
     if (calendarId) await refreshMonthDots(calendarId, m.dateString, selectedDate, hasSelection);
   }
 
-  // select a day in calendar view
-  // when clicked, show the event list and highlight the day
+  // select a day in calendar view: update selected date, fetch events for that day
+  // when clicked, show the event list and highlight the day and highlighted the selected day
   async function onDayPress(d: CalendarDate) {
     setSelectedDate(d.dateString);
     setHasSelection(true);
@@ -159,15 +162,16 @@ export default function CalendarScreen() {
     }
   }
 
+  // ---- open add/edit modal ----
   function openAdd() {
     setIsEditing(false);
-    setEditingEventId(null);
+    setEditingEventId(null); //new event so no editing id
 
     setDraftDate(selectedDate);
     setTitle("");
 
     setStartTime(new Date());
-    setEndTime(new Date(Date.now() + 60 * 60 * 1000)); // default to 1 hour later
+    setEndTime(new Date(Date.now() + ONE_HOUR)); // default to 1 hour later
 
     setLocation("");
     setNotes("");
@@ -181,7 +185,6 @@ export default function CalendarScreen() {
     setDraftDate(toLocalYmd(new Date(event.startDate)));
     setTitle(event.title || "");
 
-    // store actual Date objects
     setStartTime(new Date(event.startDate));
     setEndTime(new Date(event.endDate));
 
@@ -191,14 +194,14 @@ export default function CalendarScreen() {
     setOpen(true); // open edit event modal
   }
 
-  // ---- Android pickers ----
+  // ---- Android time pickers ----
   function openTimePicker(field: "start" | "end") {
     const initial = field === "start" ? startTime : endTime;
     DateTimePickerAndroid.open({
       value: initial,
       mode: "time",
       is24Hour: false,
-      onChange: (_e, selected) => {
+      onChange: (_, selected) => { // no event object
         if (!selected) return;
         if (field === "start") setStartTime(selected);
         else setEndTime(selected);
@@ -206,11 +209,12 @@ export default function CalendarScreen() {
     });
   }
 
-  // ---- create or update event (no recurrence) ----
+  // ---- create or update event ----
   async function saveSession() {
-    if (!calendarId) return;
+    if (!calendarId) return; // should not happen
     if (!title) return Alert.alert("Please add a title.");
 
+    // add hour and minute to the draft date for start and end time
     const start = parseYmd(draftDate);
     start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
 
@@ -219,9 +223,9 @@ export default function CalendarScreen() {
 
     if (end <= start) return Alert.alert("End time must be after start time.");
 
+    // if editing, update the event. If adding, create a new event
     try {
       if (isEditing && editingEventId) {
-        // single event update only
         await DeviceCalendar.updateEventAsync(editingEventId, {
           title,
           startDate: start,
@@ -230,7 +234,6 @@ export default function CalendarScreen() {
           notes: notes || undefined,
         });
       } else {
-        // create a single event only
         await DeviceCalendar.createEventAsync(calendarId, {
           title,
           startDate: start,
@@ -245,14 +248,15 @@ export default function CalendarScreen() {
       await refreshDayList(calendarId!, selectedDate);
       await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true);
       setSavedBanner(true);
-      setTimeout(() => setSavedBanner(false), 1500);
+      setTimeout(() => setSavedBanner(false), 1500); // hide after 1.5s
     } catch (e: any) {
+      // log error to the console and show alert
       console.error(e);
       Alert.alert("Failed to save", e?.message ?? String(e));
     }
   }
 
-  // ---- delete (no recurrence scope) ----
+  // ---- delete event ----
   async function askDelete(event: DeviceCalendar.Event) {
     if (!calendarId) return;
     Alert.alert(
@@ -262,7 +266,6 @@ export default function CalendarScreen() {
           { text: "Cancel", style: "cancel" },
           {
             text: "Delete",
-            style: "destructive",
             onPress: async () => {
               try {
                 await DeviceCalendar.deleteEventAsync(event.id);
@@ -291,18 +294,31 @@ export default function CalendarScreen() {
       </View>
 
       <MyCalendar
-        current={selectedDate}
+        current={selectedDate} // start with TODAY, but update to keep selected day in view
         onDayPress={onDayPress}
         onMonthChange={onMonthChange}
-        markedDates={marked}
+        markedDates={{
+          ...marked,
+              [TODAY]: {
+                ...(marked[TODAY] || {}),
+                selected: true,
+                selectedColor: "#468189",
+                selectedTextColor: "#ffffff",
+              },
+              [selectedDate]: {
+                ...(marked[selectedDate] || {}),
+                selected: true,
+                selectedColor: "#a9cacf",
+                selectedTextColor: "#031926",
+              },
+            }}
         markingType="multi-dot"
         enableSwipeMonths
         theme={{
-          selectedDayBackgroundColor: "#468189",
-          selectedDayTextColor: "#ffffff",
           arrowColor: "#468189",
           monthTextColor: "#031926",
           textDayFontWeight: "500",
+          textDayStyle: { color: "#031926" },
         }}
       />
 
@@ -318,16 +334,44 @@ export default function CalendarScreen() {
           // list of sessions for the day
           <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ paddingBottom: 8 }}>
             {eventsForDay.map((event) => (
-              //  id + startDate to make key unique even if same event is shown multiple times
+              // combine id and startDate to ensure a unique key for each rendered event
               <View key={`${event.id}-${event.startDate}`} style={styles.dayCard}>
-                <Text style={styles.cardTitle}>{event.title || "Untitled"}</Text>
-                <Text style={styles.cardRow}>
-                  {/* temporary emojis for now. Will update the icons later */}
-                  🔵 {new Date(event.startDate).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} - {new Date(event.endDate).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (
-                  {diffMinutes(new Date(event.startDate), new Date(event.endDate))} mins)
-                </Text>
-                {!!event.location && <Text style={styles.cardRow}>📍 {event.location}</Text>}
-                {!!event.notes && <Text style={styles.cardRow}>📝 {event.notes}</Text>}
+                <View style={[styles.cardRow, { flexDirection: "row", alignItems: "center" }]}>
+                  <MaterialCommunityIcons
+                    name="clock-time-four-outline"
+                    size={14}
+                    style={{ marginRight: 8 }}
+                  />
+                  <Text>
+                    {new Date(event.startDate).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} -
+                    {new Date(event.endDate).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (
+                    {diffMinutes(new Date(event.startDate), new Date(event.endDate))} mins)
+                  </Text>
+                </View>
+
+                {event.location ? (
+                  <View style={[styles.cardRow, { flexDirection: "row", alignItems: "center" }]}>
+                    <MaterialCommunityIcons
+                      name="map-marker"
+                      size={14}
+                      color="#031926"
+                      style={{ marginRight: 8 }}
+                    />
+                    <Text>{event.location}</Text>
+                  </View>
+                ) : null}
+
+                {event.notes ? (
+                  <View style={[styles.cardRow, { flexDirection: "row", alignItems: "center" }]}>
+                    <MaterialCommunityIcons
+                      name="note-text-outline"
+                      size={14}
+                      color="#031926"
+                      style={{ marginRight: 8 }}
+                    />
+                    <Text>{event.notes}</Text>
+                  </View>
+                ) : null}
 
                 <View style={styles.actionRow}>
                   <TouchableOpacity onPress={() => askDelete(event)} style={[styles.actionBtn, styles.deleteBtn]}>
