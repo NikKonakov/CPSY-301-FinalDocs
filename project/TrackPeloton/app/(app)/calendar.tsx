@@ -130,6 +130,7 @@ export default function CalendarScreen() {
         selected: true,
         selectedColor: "#468189",
         selectedTextColor: "#ffffff",
+        dots: [], // clear dots for selected date
       };
     }
     setMarked(newMarked);
@@ -336,11 +337,11 @@ export default function CalendarScreen() {
             {eventsForDay.map((event) => (
               // combine id and startDate to ensure a unique key for each rendered event
               <View key={`${event.id}-${event.startDate}`} style={styles.dayCard}>
-                <View style={[styles.cardRow, { flexDirection: "row", alignItems: "center" }]}>
+                <View style={[styles.cardRow, styles.rowFix]}>
                   <MaterialCommunityIcons
                     name="clock-time-four-outline"
                     size={14}
-                    style={{ marginRight: 8 }}
+                    style={styles.iconFix}
                   />
                   <Text>
                     {new Date(event.startDate).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} -
@@ -350,26 +351,26 @@ export default function CalendarScreen() {
                 </View>
 
                 {event.location ? (
-                  <View style={[styles.cardRow, { flexDirection: "row", alignItems: "center" }]}>
+                  <View style={[styles.cardRow, styles.rowFix]}>
                     <MaterialCommunityIcons
                       name="map-marker"
                       size={14}
                       color="#031926"
-                      style={{ marginRight: 8 }}
+                      style={styles.iconFix}
                     />
-                    <Text>{event.location}</Text>
+                    <Text style={[styles.textFix, styles.textPadRight40]}>{event.location}</Text>
                   </View>
                 ) : null}
 
                 {event.notes ? (
-                  <View style={[styles.cardRow, { flexDirection: "row", alignItems: "center" }]}>
+                  <View style={[styles.cardRow, styles.rowFix]}>
                     <MaterialCommunityIcons
                       name="note-text-outline"
                       size={14}
                       color="#031926"
-                      style={{ marginRight: 8 }}
+                      style={styles.iconFix}
                     />
-                    <Text>{event.notes}</Text>
+                    <Text style={[styles.textFix, styles.textPadRight40]}>{event.notes}</Text>
                   </View>
                 ) : null}
 
@@ -428,12 +429,21 @@ export default function CalendarScreen() {
             current={draftDate}
             onDayPress={(d: CalendarDate) => setDraftDate(d.dateString)}
             markedDates={{
-              [draftDate]: { selected: true, selectedColor: "#468189", selectedTextColor: "#ffffff" },
+              [TODAY]: {
+                selected: true,
+                selectedColor: "#468189",
+                selectedTextColor: "#ffffff",
+              },
+              [draftDate]: {
+                selected: true,
+                selectedColor: "#a9cacf",
+                selectedTextColor: "#031926",
+              },
             }}
             enableSwipeMonths
             theme={{
               selectedDayBackgroundColor: "#468189",
-              selectedDayTextColor: "#031926",
+              selectedDayTextColor: "#ffffff",
               arrowColor: "#468189",
             }}
           />
