@@ -1,16 +1,16 @@
+import { FontAwesome } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { initializeApp } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import firebaseConfig from "../../../firebase/firebaseConfig";
-import { FontAwesome } from "@expo/vector-icons";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import firebaseConfig from "../../../firebase/firebaseConfig";
 import { getAvatarColor } from "../messenger";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-
 type AvatarProps = { name: string; actualName?: string };
+
 function Avatar({ name, actualName }: AvatarProps) {
   const displayName = actualName || name;
   const color = getAvatarColor(displayName);
@@ -18,7 +18,7 @@ function Avatar({ name, actualName }: AvatarProps) {
     ? displayName.trim()[0].toUpperCase()
     : '?';
   return (
-    <View style={[styles.avatar, { backgroundColor: color, justifyContent: 'center', alignItems: 'center' }]}>
+    <View style={[styles.avatar, { backgroundColor: color, justifyContent: 'center', alignItems: 'center' }]}> 
       <Text style={styles.avatarText}>{initial}</Text>
     </View>
   );
@@ -44,6 +44,7 @@ export default function ChatScreen() {
       console.error("Error deleting chat:", error);
     }
   };
+  
   const { id, name } = useLocalSearchParams();
   const [input, setInput] = useState("");
   const [infoVisible, setInfoVisible] = useState(false);
@@ -86,7 +87,7 @@ export default function ChatScreen() {
       {/* Header with group avatar, name, and member count */}
       <View style={styles.header}>
         {/* Top left avatar: messenger color and profile icon */}
-        <View style={[styles.groupAvatar, { backgroundColor: getAvatarColor(name as string), justifyContent: 'center', alignItems: 'center' }]}>
+        <View style={[styles.groupAvatar, { backgroundColor: getAvatarColor(name as string), justifyContent: 'center', alignItems: 'center' }]}> 
           {/* Profile icon - true white using FontAwesome */}
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
             {/* Use FontAwesome user icon for white profile */}
@@ -138,7 +139,7 @@ export default function ChatScreen() {
               <TouchableOpacity style={popupStyles.option}>
                 <Text style={popupStyles.optionText}>Search in conversation</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[popupStyles.option, { backgroundColor: '#fee2e2' }]} onPress={deleteChat}>
+              <TouchableOpacity style={[popupStyles.option, { backgroundColor: '#fee2e2' }]} onPress={deleteChat}> 
                 <Text style={[popupStyles.optionText, { color: '#dc2626', fontWeight: 'bold' }]}>Delete chat</Text>
               </TouchableOpacity>
             </View>
@@ -171,7 +172,7 @@ export default function ChatScreen() {
                     <Text style={styles.messageMeta}>{msg.time || ""}</Text>
                   </View>
                   {isSelf && (
-                    <View style={[styles.avatar, { backgroundColor: '#4B7B7C', justifyContent: 'center', alignItems: 'center' }]}>
+                    <View style={[styles.avatar, { backgroundColor: '#4B7B7C', justifyContent: 'center', alignItems: 'center' }]}> 
                       <Text style={[styles.avatarText, { color: '#fff' }]}>Y</Text>
                     </View>
                   )}
