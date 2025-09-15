@@ -10,10 +10,8 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 
-//TODO: Add scrollable view component to this screen
-
 export default function HomeScreen() {
-  useEffect(() => {}, [])
+  useEffect(() => {}, []);
   let signOutFunc = useSession().signOut;
   let mockUser: User = {
     user: {
@@ -64,7 +62,7 @@ export default function HomeScreen() {
       {/* Cards Row */}
       <SessionCardMapperByDate
         childrenProps={{
-          sessionCards: sessionCards, // your array of SessionCardProps
+          sessionCards: sessionCardsData, // your array of SessionCardProps
           title: "Upcoming Sessions",
         }}
       />
