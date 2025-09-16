@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { initializeApp } from "firebase/app";
 import { addDoc, collection, getFirestore, onSnapshot, orderBy, query } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import firebaseConfig from "../../firebase/firebaseConfig";
 
 // Initialize Firebase app
@@ -26,7 +26,7 @@ export function getRandomPastelColor() {
 function Avatar({ name }: { name: string }) {
   const color = getAvatarColor(name);
   return (
-    <View style={[styles.avatar, { backgroundColor: color, justifyContent: 'center', alignItems: 'center' }]}> 
+    <View className="w-11 h-11 rounded-full justify-center items-center" style={{ backgroundColor: color }}>
       <FontAwesome name="user" size={24} color="#fff" />
     </View>
   );
@@ -146,47 +146,46 @@ export default function Messenger() {
   }, []);
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-gray-50 mt-12">
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerText}>Messenger</Text>
+      <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-gray-200">
+        <Text className="text-xl font-bold text-gray-900">Messenger</Text>
         {/* Always show edit button */}
         <TouchableOpacity onPress={() => setShowInput(true)}>
-          <FontAwesome name="edit" size={22} color={activeColor} />
+          <FontAwesome name="edit" size={22} color="#4B7B7C" />
         </TouchableOpacity>
       </View>
       {/* Conversation List */}
       {loading ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color={activeColor} />
+        <View className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" color="#4B7B7C" />
         </View>
       ) : conversations.length === 0 ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: '#9ca3af', fontSize: 16 }}>No messages</Text>
+        <View className="flex-1 justify-center items-center">
+          <Text className="text-base text-gray-400">No messages</Text>
         </View>
       ) : (
-        <ScrollView style={styles.scrollView}>
+        <ScrollView className="flex-1">
           {conversations.map((conv) => (
             <TouchableOpacity
               key={conv.id}
-              style={styles.row}
+              className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
               onPress={() => router.push({ pathname: '/chat/[chatId]', params: { chatId: conv.id, name: conv.name } })}
             >
               <Avatar name={conv.name} />
-              <View style={styles.rowTextContainer}>
-                <Text style={styles.name}>{conv.name}</Text>
-                <Text
-                  style={styles.lastMessage}
-                  numberOfLines={1}
-                >
+              <View className="flex-1 ml-4">
+                <Text className="font-semibold text-base text-gray-900 mb-0.5">{conv.name}</Text>
+                <Text className="text-sm text-gray-500" numberOfLines={1}>
                   {conv.lastMessage}
                 </Text>
               </View>
-              <View style={styles.rowRight}>
-                <Text style={styles.time}>{conv.createdAt ? new Date(conv.createdAt.seconds ? conv.createdAt.seconds * 1000 : conv.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
+              <View className="items-end ml-3">
+                <Text className="text-xs text-gray-400 mb-1">
+                  {conv.createdAt ? new Date(conv.createdAt.seconds ? conv.createdAt.seconds * 1000 : conv.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                </Text>
                 {conv.unreadCount > 0 && (
-                  <View style={styles.unreadCountContainer}>
-                    <Text style={styles.unreadCountText}>{conv.unreadCount}</Text>
+                  <View className="min-w-[18px] px-1.5 h-[18px] rounded-full bg-blue-600 items-center justify-center mt-0.5">
+                    <Text className="text-white font-bold text-xs">{conv.unreadCount}</Text>
                   </View>
                 )}
               </View>
@@ -197,20 +196,20 @@ export default function Messenger() {
 
       {/* New Chat Popup */}
       {showInput && (
-        <View style={styles.inputOverlay}>
-          <View style={styles.inputContainer}>
+        <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
+          <View className="bg-white rounded-xl p-6 w-72 items-center shadow">
             <TextInput
               value={chatName}
               onChangeText={setChatName}
               placeholder="Search for people"
-              style={styles.textInput}
+              className="border border-gray-300 rounded-lg p-2.5 w-full bg-gray-100 mb-3"
               autoFocus
             />
-            <TouchableOpacity onPress={handleAddChat} style={styles.addButton}>
-              <Text style={{ color: "#fff", fontWeight: "bold" }}>Add</Text>
+            <TouchableOpacity onPress={handleAddChat} className="bg-blue-600 py-2 px-8 rounded-lg mb-2">
+              <Text className="text-white font-bold">Add</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setShowInput(false)} style={styles.cancelButton}>
-              <Text style={{ color: "#2563eb" }}>Cancel</Text>
+            <TouchableOpacity onPress={() => setShowInput(false)} className="py-1.5 px-6">
+              <Text className="text-blue-600">Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -218,134 +217,3 @@ export default function Messenger() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  inputOverlay: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    top: 0,
-    backgroundColor: "rgba(0,0,0,0.18)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  infoOverlay: {
-    backgroundColor: "rgba(0,0,0,0.18)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  inputContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 24,
-    width: 300,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderColor: "#d1d5db",
-    borderRadius: 8,
-    padding: 10,
-    width: "100%",
-    backgroundColor: "#f1f5f9",
-    marginBottom: 12,
-  },
-  addButton: {
-    backgroundColor: "#2563eb",
-    paddingVertical: 10,
-    paddingHorizontal: 32,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  cancelButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 24,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#f9fafb",
-    marginTop: 50, // Added margin to move content down
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e5e7eb",
-  },
-  headerText: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#222",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#f3f4f6",
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 20,
-  },
-  rowTextContainer: {
-    flex: 1,
-    marginLeft: 16,
-  },
-  name: {
-    fontWeight: "600",
-    fontSize: 16,
-    color: "#222",
-    marginBottom: 2,
-  },
-  lastMessage: {
-    color: "#6b7280",
-    fontSize: 14,
-  },
-  rowRight: {
-    alignItems: "flex-end",
-    marginLeft: 12,
-  },
-  time: {
-    fontSize: 12,
-    color: "#9ca3af",
-    marginBottom: 6,
-  },
-  unreadCountContainer: {
-    minWidth: 18,
-    paddingHorizontal: 6,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#2563eb",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
-  },
-  unreadCountText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 12,
-  },
-});

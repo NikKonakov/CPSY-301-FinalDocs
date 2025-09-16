@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { initializeApp } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { getAvatarColor } from "../(app)/messenger";
 import firebaseConfig from "../../firebase/firebaseConfig";
 
@@ -18,15 +18,17 @@ function Avatar({ name, actualName }: AvatarProps) {
     ? displayName.trim()[0].toUpperCase()
     : '?';
   return (
-    <View style={[styles.avatar, { backgroundColor: color, justifyContent: 'center', alignItems: 'center' }]}> 
-      <Text style={styles.avatarText}>{initial}</Text>
+    <View
+      className="w-8 h-8 rounded-full items-center justify-center mx-1 border-2 border-white"
+      style={{ backgroundColor: color }}
+    >
+      <Text className="text-white font-bold text-base">{initial}</Text>
     </View>
   );
 }
 
 export default function ChatScreen() {
   const router = require('expo-router').useRouter();
-  // Use chatId instead of id
   const { chatId, name } = useLocalSearchParams();
   const [input, setInput] = useState("");
   const [infoVisible, setInfoVisible] = useState(false);
@@ -98,69 +100,47 @@ export default function ChatScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header with group avatar, name, and member count - moved to top */}
-      <View style={styles.header}>
-        {/* Back button to the left of avatar */}
-        <TouchableOpacity onPress={() => router.back()} style={{ marginRight: 10 }}>
+    <View className="flex-1 bg-gray-50">
+      {/* Header */}
+      <View className="flex-row items-center py-4 px-5 bg-white border-b border-gray-200 mt-12">
+        <TouchableOpacity onPress={() => router.back()} className="mr-2">
           <FontAwesome name="arrow-left" size={22} color="#4B7B7C" />
         </TouchableOpacity>
-        {/* Avatar */}
-        <View style={[styles.groupAvatar, { backgroundColor: getAvatarColor(name as string), justifyContent: 'center', alignItems: 'center' }]}> 
-          <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-            <FontAwesome name="user" size={28} color="#fff" />
-          </View>
+        <View
+          className="w-10 h-10 rounded-full items-center justify-center"
+          style={{ backgroundColor: getAvatarColor(name as string) }}
+        >
+          <FontAwesome name="user" size={28} color="#fff" />
         </View>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.headerText}>{name ? name : "Team"}</Text>
-          <Text style={styles.headerSubText}>{members} member{members > 1 ? "s" : ""}</Text>
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold text-gray-900">{name ? name : "Team"}</Text>
+          <Text className="text-xs text-gray-500 mt-0.5">{members} member{members > 1 ? "s" : ""}</Text>
         </View>
         <TouchableOpacity onPress={() => setInfoVisible(true)}>
-          <View style={{
-            width: 32,
-            height: 32,
-            borderRadius: 16,
-            backgroundColor: '#e5e7eb',
-            alignItems: 'center',
-            justifyContent: 'center',
-            shadowColor: '#000',
-            shadowOpacity: 0.08,
-            shadowRadius: 2,
-          }}>
-            <Text style={{
-              color: '#4B7B7C',
-              fontWeight: 'bold',
-              fontSize: 18,
-            }}>i</Text>
+          <View className="w-8 h-8 rounded-full bg-gray-200 items-center justify-center">
+            <Text className="text-teal-700 font-bold text-lg">i</Text>
           </View>
         </TouchableOpacity>
       </View>
       {/* Info Popup */}
       {infoVisible && (
-        <View
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}
-          pointerEvents="box-none"
-        >
-          <TouchableOpacity
-            style={{ flex: 1 }}
-            activeOpacity={1}
-            onPress={() => setInfoVisible(false)}
-          >
-            <View style={{ flex: 1 }} />
+        <View className="absolute top-0 left-0 right-0 bottom-0 z-20" pointerEvents="box-none">
+          <TouchableOpacity className="flex-1" activeOpacity={1} onPress={() => setInfoVisible(false)}>
+            <View className="flex-1" />
           </TouchableOpacity>
-          <View style={{ position: 'absolute', top: 60, right: 24 }}>
-            <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 18, minWidth: 260, maxWidth: 320, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 8, elevation: 8 }}>
-              <TouchableOpacity style={popupStyles.option} onPress={() => {}}>
-                <Text style={popupStyles.optionText}>Create group chat with {name}</Text>
+          <View className="absolute top-16 right-6">
+            <View className="bg-white rounded-xl p-4 min-w-[260px] max-w-xs items-center shadow-lg">
+              <TouchableOpacity className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center" onPress={() => {}}>
+                <Text className="text-base text-gray-900">Create group chat with {name}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={popupStyles.option} onPress={() => {}}>
-                <Text style={popupStyles.optionText}>View shared media</Text>
+              <TouchableOpacity className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center" onPress={() => {}}>
+                <Text className="text-base text-gray-900">View shared media</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={popupStyles.option} onPress={() => {}}>
-                <Text style={popupStyles.optionText}>Search in conversation</Text>
+              <TouchableOpacity className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center" onPress={() => {}}>
+                <Text className="text-base text-gray-900">Search in conversation</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[popupStyles.option, { backgroundColor: '#fee2e2' }]} onPress={deleteChat}> 
-                <Text style={[popupStyles.optionText, { color: '#dc2626', fontWeight: 'bold' }]}>Delete chat</Text>
+              <TouchableOpacity className="w-full py-2 px-3 rounded-lg bg-red-100 items-center" onPress={deleteChat}>
+                <Text className="text-base text-red-700 font-bold">Delete chat</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -168,18 +148,18 @@ export default function ChatScreen() {
       )}
       {/* Messages */}
       {loading ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#4B7B7C" />
         </View>
       ) : error ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <Text style={{ color: '#dc2626', fontSize: 16 }}>{error}</Text>
+        <View className="flex-1 items-center justify-center">
+          <Text className="text-red-600 text-base">{error}</Text>
         </View>
       ) : (
-        <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: 80 }}>
+        <ScrollView className="flex-1 px-4 pt-3" contentContainerStyle={{ paddingBottom: 80 }}>
           {messages.length === 0 ? (
-            <View style={{ alignItems: 'center', marginTop: 40 }}>
-              <Text style={{ color: '#9ca3af', fontSize: 16 }}>No messages yet</Text>
+            <View className="items-center mt-10">
+              <Text className="text-gray-400 text-base">No messages yet</Text>
             </View>
           ) : (
             messages.map((msg) => {
@@ -187,17 +167,22 @@ export default function ChatScreen() {
               return (
                 <View
                   key={msg.id}
-                  style={[styles.messageRow, isSelf ? styles.messageRowSelf : styles.messageRowOther]}
+                  className={`mb-4 flex-row items-end ${isSelf ? 'justify-end' : 'justify-start'}`}
                 >
                   {!isSelf && <Avatar name={msg.sender} />}
-                  <View style={[styles.bubble, isSelf ? styles.bubbleSelf : styles.bubbleOther]}>
-                    {!isSelf && <Text style={styles.senderName}>{msg.sender}</Text>}
-                    <Text style={[styles.messageText, isSelf ? styles.messageTextSelf : styles.messageTextOther]}>{msg.text || "No message"}</Text>
-                    <Text style={styles.messageMeta}>{msg.time || ""}</Text>
+                  <View
+                    className={`max-w-[70%] py-2 px-3 rounded-2xl shadow-sm mb-0.5 ${isSelf ? 'bg-teal-700 ml-2 rounded-tr-none' : 'bg-blue-100 mr-2 rounded-tl-none'}`}
+                  >
+                    {!isSelf && <Text className="text-xs font-bold text-gray-500 mb-0.5">{msg.sender}</Text>}
+                    <Text className={isSelf ? 'text-white text-base' : 'text-gray-900 text-base'}>{msg.text || "No message"}</Text>
+                    <Text className="text-xs text-gray-400 mt-1 text-right">{msg.time || ""}</Text>
                   </View>
                   {isSelf && (
-                    <View style={[styles.avatar, { backgroundColor: '#4B7B7C', justifyContent: 'center', alignItems: 'center' }]}> 
-                      <Text style={[styles.avatarText, { color: '#fff' }]}>Y</Text>
+                    <View
+                      className="w-8 h-8 rounded-full items-center justify-center mx-1 border-2 border-white"
+                      style={{ backgroundColor: '#4B7B7C' }}
+                    >
+                      <Text className="text-white font-bold text-base">Y</Text>
                     </View>
                   )}
                 </View>
@@ -207,189 +192,17 @@ export default function ChatScreen() {
         </ScrollView>
       )}
       {/* Input */}
-      <View style={styles.inputBar}>
+      <View className="flex-row items-center bg-white px-4 py-2 border-t border-gray-200 mb-4">
         <TextInput
-          style={styles.input}
+          className="flex-1 border border-gray-200 rounded-full px-3 py-2 bg-gray-100 text-base mr-2"
           placeholder="Type a message..."
           value={input}
           onChangeText={setInput}
         />
-        <TouchableOpacity style={styles.sendButton} onPress={sendMessage}>
-          <Text style={styles.sendButtonText}>Send</Text>
+        <TouchableOpacity className="bg-teal-700 rounded-full px-4 py-2" onPress={sendMessage}>
+          <Text className="text-white font-bold text-base">Send</Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 }
-
-const popupStyles = StyleSheet.create({
-  option: {
-    width: '100%',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: '#f3f4f6',
-    marginBottom: 8,
-    alignItems: 'center',
-  },
-  optionText: {
-    fontSize: 15,
-    color: '#222',
-  },
-});
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-    marginTop: 50, // <-- Added to move header down
-  },
-  groupAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#a5b4fc',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  groupAvatarText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 22,
-  },
-  headerText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#222',
-  },
-  headerSubText: {
-    fontSize: 13,
-    color: '#6b7280',
-    marginTop: 2,
-  },
-  headerIcon: {
-    fontSize: 22,
-    color: '#4B7B7C',
-    marginLeft: 12,
-  },
-  scrollView: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-  },
-  messageRow: {
-    marginBottom: 18,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-  },
-  messageRowSelf: {
-    justifyContent: 'flex-end',
-  },
-  messageRowOther: {
-    justifyContent: 'flex-start',
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 4,
-    borderWidth: 2,
-    borderColor: '#fff',
-  },
-  avatarText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
-  bubble: {
-    maxWidth: '70%',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-    marginBottom: 2,
-  },
-  bubbleSelf: {
-    borderTopRightRadius: 0,
-    marginLeft: 8,
-    backgroundColor: '#4B7B7C',
-  },
-  bubbleOther: {
-    borderTopLeftRadius: 0,
-    marginRight: 8,
-    backgroundColor: '#E3F2FD',
-  },
-  senderName: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: '#6b7280',
-    marginBottom: 2,
-  },
-  messageText: {
-    fontSize: 15,
-  },
-  messageTextSelf: {
-    color: '#fff',
-  },
-  messageTextCoach: {
-    color: '#222',
-  },
-  messageTextOther: {
-    color: '#222',
-  },
-  messageMeta: {
-    fontSize: 11,
-    color: '#9ca3af',
-    marginTop: 4,
-    textAlign: 'right',
-  },
-  inputBar: {
-    position: 'relative',
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
-    marginBottom: 16,
-  },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: '#f3f4f6',
-    fontSize: 15,
-    marginRight: 8,
-  },
-  sendButton: {
-    backgroundColor: '#4B7B7C',
-    borderRadius: 20,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-  },
-  sendButtonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
-});
