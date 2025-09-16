@@ -10,6 +10,7 @@ import firebaseConfig from "../../firebase/firebaseConfig";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+// Returns a pastel color based on the hash of the name.
 export function getAvatarColor(name: string) {
     const normalized = (typeof name === 'string' ? name : '').trim().toLowerCase();
     let hash = 0;
@@ -18,11 +19,13 @@ export function getAvatarColor(name: string) {
     return `hsl(${hue}, 70%, 85%)`;
 }
 
+// Generates a random pastel color.
 export function getRandomPastelColor() {
     const hue = Math.floor(Math.random() * 360);
     return `hsl(${hue}, 70%, 85%)`;
 }
 
+// Avatar component for displaying user icon with a colored background.
 function Avatar({ name }: { name: string }) {
   const color = getAvatarColor(name);
   return (
@@ -32,6 +35,7 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
+// Messenger main component for chat list and chat creation.
 export default function Messenger() {
   const router = useRouter();
   const currentRoute = "/(app)/messenger";
@@ -44,11 +48,14 @@ export default function Messenger() {
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Sanitizes chat name to prevent injection and limit length.
   const sanitizeChatName = (input: string) => {
-    // Allow only letters, numbers, spaces, and basic punctuation
-    return input.replace(/[^\w\s.,!?@#-]/gi, "");
+    // Allow only letters, numbers, spaces, and basic punctuation, max 32 chars
+    const safeInput = input.replace(/[^a-zA-Z0-9\s.,!?@#-]/g, "");
+    return safeInput.substring(0, 32);
   };
 
+  // Handles adding a new chat or redirecting to an existing one.
   const handleAddChat = async () => {
     // Sanitize user input before using it
     const trimmedName = sanitizeChatName(chatName.trim());

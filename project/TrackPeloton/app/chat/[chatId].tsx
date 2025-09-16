@@ -11,6 +11,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 type AvatarProps = { name: string; actualName?: string };
 
+// Avatar component for displaying sender's initial with colored background.
 function Avatar({ name, actualName }: AvatarProps) {
   const displayName = actualName || name;
   const color = getAvatarColor(displayName);
@@ -27,6 +28,7 @@ function Avatar({ name, actualName }: AvatarProps) {
   );
 }
 
+// ChatScreen main component for displaying and managing chat messages.
 export default function ChatScreen() {
   const router = require('expo-router').useRouter();
   const { chatId, name } = useLocalSearchParams();
@@ -37,7 +39,7 @@ export default function ChatScreen() {
   const [error, setError] = useState<string | null>(null);
   const members = 2;
 
-  // Delete chat and its messages
+  // Delete chat and its messages.
   const deleteChat = async () => {
     if (!chatId) return;
     try {
@@ -54,7 +56,7 @@ export default function ChatScreen() {
     }
   };
   
-  // Listen for Firestore updates for this chat
+  // Listen for Firestore updates for this chat.
   useEffect(() => {
     if (!chatId) {
       setLoading(false); // Fallback if no id
@@ -84,6 +86,7 @@ export default function ChatScreen() {
     };
   }, [chatId]);
 
+  // Send a new message to Firestore.
   const sendMessage = async () => {
     if (input.trim() === "" || !chatId) return;
     try {
