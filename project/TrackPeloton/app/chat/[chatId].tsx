@@ -4,8 +4,8 @@ import { initializeApp } from "firebase/app";
 import { addDoc, collection, deleteDoc, doc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import firebaseConfig from "../../../firebase/firebaseConfig";
-import { getAvatarColor } from "../messenger";
+import { getAvatarColor } from "../(app)/messenger";
+import firebaseConfig from "../../firebase/firebaseConfig";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -26,18 +26,25 @@ function Avatar({ name, actualName }: AvatarProps) {
 
 export default function ChatScreen() {
   const router = require('expo-router').useRouter();
+  // Use chatId instead of id
+  const { chatId, name } = useLocalSearchParams();
+  const [input, setInput] = useState("");
+  const [infoVisible, setInfoVisible] = useState(false);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const members = 2;
+
   // Delete chat and its messages
   const deleteChat = async () => {
-    if (!id) return;
+    if (!chatId) return;
     try {
-      // Delete all messages in the subcollection
-      const messagesRef = collection(db, "conversations", String(id), "messages");
+      const messagesRef = collection(db, "conversations", String(chatId), "messages");
       const messagesSnap = await getDocs(messagesRef);
       for (const msgDoc of messagesSnap.docs) {
         await deleteDoc(msgDoc.ref);
       }
-      // Delete the conversation document
-      await deleteDoc(doc(db, "conversations", String(id)));
+      await deleteDoc(doc(db, "conversations", String(chatId)));
       setInfoVisible(false);
       router.replace({ pathname: '/(app)/messenger', params: { fromDelete: '1' } });
     } catch (error) {
@@ -45,32 +52,40 @@ export default function ChatScreen() {
     }
   };
   
-  const { id, name } = useLocalSearchParams();
-  const [input, setInput] = useState("");
-  const [infoVisible, setInfoVisible] = useState(false);
-  const [messages, setMessages] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const members = 2;
-
   // Listen for Firestore updates for this chat
   useEffect(() => {
-    if (!id) return;
+    if (!chatId) {
+      setLoading(false); // Fallback if no id
+      return;
+    }
     const q = query(
-      collection(db, "conversations", String(id), "messages"),
+      collection(db, "conversations", String(chatId), "messages"),
       orderBy("createdAt", "asc")
     );
     const unsubscribe = onSnapshot(q, (snapshot) => {
+      // Debug: log raw docs
+      console.log("Firestore snapshot docs:", snapshot.docs.map(d => d.data()));
       const msgs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       setMessages(msgs);
       setLoading(false);
+      setError(null); // Clear error on success
+    }, (error) => {
+      console.error("Firestore error:", error);
+      setLoading(false); // Ensure loading is false on error
+      setError("Failed to load messages. Please try again.");
     });
-    return () => unsubscribe();
-  }, [id]);
+    // Fallback timeout in case Firestore hangs
+    const timeout = setTimeout(() => setLoading(false), 5000);
+    return () => {
+      unsubscribe();
+      clearTimeout(timeout);
+    };
+  }, [chatId]);
 
   const sendMessage = async () => {
-    if (input.trim() === "" || !id) return;
+    if (input.trim() === "" || !chatId) return;
     try {
-      await addDoc(collection(db, "conversations", String(id), "messages"), {
+      await addDoc(collection(db, "conversations", String(chatId), "messages"), {
         sender: "You",
         text: input,
         createdAt: serverTimestamp(),
@@ -84,13 +99,15 @@ export default function ChatScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header with group avatar, name, and member count */}
+      {/* Header with group avatar, name, and member count - moved to top */}
       <View style={styles.header}>
-        {/* Top left avatar: messenger color and profile icon */}
+        {/* Back button to the left of avatar */}
+        <TouchableOpacity onPress={() => router.back()} style={{ marginRight: 10 }}>
+          <FontAwesome name="arrow-left" size={22} color="#4B7B7C" />
+        </TouchableOpacity>
+        {/* Avatar */}
         <View style={[styles.groupAvatar, { backgroundColor: getAvatarColor(name as string), justifyContent: 'center', alignItems: 'center' }]}> 
-          {/* Profile icon - true white using FontAwesome */}
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-            {/* Use FontAwesome user icon for white profile */}
             <FontAwesome name="user" size={28} color="#fff" />
           </View>
         </View>
@@ -120,7 +137,10 @@ export default function ChatScreen() {
       </View>
       {/* Info Popup */}
       {infoVisible && (
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}>
+        <View
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}
+          pointerEvents="box-none"
+        >
           <TouchableOpacity
             style={{ flex: 1 }}
             activeOpacity={1}
@@ -130,13 +150,13 @@ export default function ChatScreen() {
           </TouchableOpacity>
           <View style={{ position: 'absolute', top: 60, right: 24 }}>
             <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 18, minWidth: 260, maxWidth: 320, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 8, elevation: 8 }}>
-              <TouchableOpacity style={popupStyles.option}>
+              <TouchableOpacity style={popupStyles.option} onPress={() => {}}>
                 <Text style={popupStyles.optionText}>Create group chat with {name}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={popupStyles.option}>
+              <TouchableOpacity style={popupStyles.option} onPress={() => {}}>
                 <Text style={popupStyles.optionText}>View shared media</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={popupStyles.option}>
+              <TouchableOpacity style={popupStyles.option} onPress={() => {}}>
                 <Text style={popupStyles.optionText}>Search in conversation</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[popupStyles.option, { backgroundColor: '#fee2e2' }]} onPress={deleteChat}> 
@@ -150,6 +170,10 @@ export default function ChatScreen() {
       {loading ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <ActivityIndicator size="large" color="#4B7B7C" />
+        </View>
+      ) : error ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <Text style={{ color: '#dc2626', fontSize: 16 }}>{error}</Text>
         </View>
       ) : (
         <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: 80 }}>
@@ -227,6 +251,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
+    marginTop: 50, // <-- Added to move header down
   },
   groupAvatar: {
     width: 40,
