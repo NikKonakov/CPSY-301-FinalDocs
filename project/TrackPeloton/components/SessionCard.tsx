@@ -1,55 +1,148 @@
 import styles from "@/_utils/css";
+import { timeConverter } from "@/_utils/timeUtils";
+import { FontAwesome6 } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
+import SessionCardEditModal from "./ui/SessionCardEditModal";
 
-/**
- * Example of time:
- * 1200 - 12PM
- * 1330 - 1:30PM
- */
-
-export type TimeIntervalType = {
-  timeStart: Date;
-  timeEnd: Date;
+export type SessionCardTime = {
+  startTime: Date;
+  endTime: Date;
 };
 
-export type TimeCookedIntervalType = {
-  timeStart: Date;
-  timeEnd: Date;
-  interval: number;
+export type SessionCardLocation = {
+  locationName: string;
 };
 
-const SessionCard = (
-  timeInterval: TimeCookedIntervalType,
-  location: string,
-  cNote: string
-) => {
+// export type SessionCardPerms = {
+//   permissionLevel: 0 | 1 | 2 | 3;
+// };
+
+export type SessionCardProps = {
+  cardTitle: string;
+  time: SessionCardTime;
+  location: SessionCardLocation;
+  coachNote: string;
+  timeFormat?: 12 | 24;
+  /**
+   * Permission levels:
+   * 0 - No access (view only)
+   * 1 - View and track only
+   * 2 - View, track, and edit
+   * 3 - Full access (view, track, edit, delete)
+   */
+  //   permissionLevel: SessionCardPerms;
+  permissionLevel: 0 | 1 | 2 | 3;
+  isTracking?: boolean;
+};
+
+const SessionCard = (props: SessionCardProps) => {
+  //`as` keyword used to assert that type of props.time corresponds to SessionCardTime
+  const [cardTitle, setCardTitle] = React.useState<string>(
+    props.cardTitle as string
+  );
+  const [time, setTime] = React.useState<SessionCardTime>(
+    props.time as SessionCardTime
+  );
+  const [location, setLocation] = React.useState<SessionCardLocation>(
+    props.location as SessionCardLocation
+  );
+  const [coachNote, setCoachNote] = React.useState<string>(
+    props.coachNote as string
+  );
+  const [permissionLevel, setPermissionLevel] = React.useState(
+    props.permissionLevel
+  );
+  const [timeFormatAM, setTimeFormat] = React.useState<boolean>(
+    props.timeFormat === 12 ? true : false
+  );
+  const [isModalOpen, setIsModalOpen] = React.useState<boolean>(false);
+  /**
+   * Changes the status of the tracking card.
+   * If true, the card will be highlighted,
+   * else it will be in normal state.
+   */
+  const [trackingStatus, setTrackingStatus] = React.useState(props.isTracking);
   return (
     <>
-      <View style={styles.card}>
+      <View style={trackingStatus ? styles.cardHighlighted : styles.card}>
         <View style={styles.sessionTitleRow}>
-          <Text style={styles.sessionTitleText}>Hill Climb Interval</Text>
+          <FontAwesome6 name="diamond" size={24} color="orange" />
+          <Text style={styles.sessionTitleText}>{cardTitle}</Text>
         </View>
+        {time != null ? (
+          <View style={styles.sessionDetailRow}>
+            <FontAwesome6 name="clock" size={18} color="blue" />
+            <Text style={styles.sessionDetailText}>
+              {timeConverter(time, timeFormatAM)}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.sessionDetailRow}>
-          <Text style={styles.sessionDetailText}>
-            7:30 AM - 9:00 AM (90 mins)
-          </Text>
-        </View>
-        <View style={styles.sessionDetailRow}>
-          <Text style={styles.sessionDetailText}>Tai Mo Shan East Climb</Text>
+          <FontAwesome6 name="location-crosshairs" size={18} color="green" />
+          <Text style={styles.sessionDetailText}>{location.locationName}</Text>
         </View>
         <View style={styles.divider} />
-        <Text style={styles.coachNoteLabel}>Coach’s note</Text>
-        <Text style={styles.coachNote}>
-          Focus on holding 90–95% FTP during uphill intervals.
-        </Text>
+        {coachNote != null ? (
+          <View>
+            <Text style={styles.coachNoteLabel}>Coach’s note</Text>
+            <View style={styles.sessionDetailRow}>
+              <FontAwesome6 name="pencil" size={18} color="red" />
+              <Text style={styles.sessionDetailText}>{coachNote}</Text>
+            </View>
+          </View>
+        ) : null}
         <View style={styles.buttonRow}>
-          <TouchableOpacity style={styles.primaryButton}>
-            <Text style={styles.buttonTextPrimary}>Start Tracking</Text>
+          <TouchableOpacity
+            style={
+              trackingStatus ? styles.primaryButtonActive : styles.primaryButton
+            }
+            onPress={() => {
+              setTrackingStatus(!trackingStatus);
+            }}
+          >
+            <Text
+              style={
+                trackingStatus
+                  ? styles.buttonTextPrimaryActive
+                  : styles.buttonTextPrimary
+              }
+            >
+              {trackingStatus ? "Stop Tracking" : "Start Tracking"}
+            </Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.secondaryButton}>
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={() => {
+              //Open Edit Menu Modal
+              setIsModalOpen(true);
+              //   console.log(
+              //     "Edit button pressed, open modal",
+              //     " Status:",
+              //     isModalOpen
+              //   );
+            }}
+          >
             <Text style={styles.buttonTextSecondary}>Edit Session</Text>
           </TouchableOpacity>
+          {isModalOpen ? (
+            <>
+              <SessionCardEditModal
+                isModalOpen={isModalOpen}
+                setIsModalOpen={setIsModalOpen}
+                time={time}
+                setTime={setTime}
+                location={location}
+                setLocation={setLocation}
+                coachNote={coachNote}
+                setCoachNote={setCoachNote}
+                timeFormatAM={timeFormatAM}
+                setTimeFormat={setTimeFormat}
+                cardTitle={cardTitle}
+                setCardTitle={setCardTitle}
+              ></SessionCardEditModal>
+            </>
+          ) : null}
         </View>
       </View>
     </>

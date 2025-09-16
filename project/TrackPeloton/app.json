@@ -38,6 +38,10 @@
           "backgroundColor": "#ffffff"
         }
       ],
+      ["expo-calendar", {
+        "calendarPermission": "TrackPeleton needs to access your calendar.",
+        "remindersPermission": "TrackPeleton needs to access your reminders."
+      }],
       "expo-web-browser"
     ],
     "experiments": {

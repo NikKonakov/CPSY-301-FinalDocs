@@ -1,4 +1,4 @@
-import { Slot, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import React from "react";
 import { Platform } from "react-native";
 
@@ -6,10 +6,24 @@ import { HapticTab } from "@/components/HapticTab";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { FontAwesome } from "@expo/vector-icons";
-import { useSession } from "@/context/ctx";
+import { Drawer } from "expo-router/drawer";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export default function RootTabbedAppLayout() {
-  return <TabLayout></TabLayout>;
+  return (
+    <GestureHandlerRootView>
+      <TabLayout></TabLayout>
+      {/* <DrawerLayout></DrawerLayout> */}
+    </GestureHandlerRootView>
+  );
+}
+
+function DrawerLayout() {
+  return (
+    <Drawer>
+      <Drawer.Screen name="(app)/_layout" options={{ headerShown: false }} />
+    </Drawer>
+  );
 }
 
 export function TabLayout() {
