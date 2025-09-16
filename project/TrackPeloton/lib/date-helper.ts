@@ -1,39 +1,35 @@
-// convert a Date object to a YYYY-MM-DD string in local time
-export function toLocalYmd(d: Date) {
+// YYYY-MM-DD from a Date in local time
+export function isoDayLocal(d: Date) { // toISOString -> isoDayLocal because of timezone issues (UTC gives +1 day)
   const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0"); // months are 0-based
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  const m = d.getMonth() + 1; // months start at 0
+  const day = d.getDate();
+  return `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-// parse a date string in YYYY-MM-DD format as a Date object in local time
-export function parseYmd(s: string) {
-const [y, m, d] = s.split("-").map(Number);
-return new Date(y, m - 1, d); // months are 0-based
+// build a local date from a YYYY-MM-DD string
+// custom parse to avoid timezone issues of Date.parse
+export function parseYmd(yyyyMmDd: string, h = 0, min = 0, s = 0, ms = 0) {
+  const [y, m, d] = yyyyMmDd.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, h, min, s, ms); //when no month/day, default to Jan 1
+
 }
 
-// get the first day of the month for a given YYYY-MM-DD date string
+// date range for a month
 export function firstDayOfMonth(yyyyMmDd: string) {
-const [y, m] = yyyyMmDd.split("-").map(Number);
-return new Date(y, m - 1, 1);
+  const [y, m] = yyyyMmDd.split("-").map(Number);
+  return new Date(y, m - 1, 1, 0, 0, 0, 0);
 }
 
-// get the last day of the month for a given YYYY-MM-DD date string
 export function lastDayOfMonth(yyyyMmDd: string) {
-const [y, m] = yyyyMmDd.split("-").map(Number);
-return new Date(y, m, 0, 23, 59, 59, 999); // day 0 of next month is last day of current month
+  const [y, m] = yyyyMmDd.split("-").map(Number);
+  return new Date(y, m, 0, 23, 59, 59, 999);
 }
 
-// start time of day (00:00:00.000) for a given YYYY-MM-DD date string
+// boundary times for a single day
 export function startOfDayYmd(yyyyMmDd: string) {
-const d = parseYmd(yyyyMmDd);
-d.setHours(0, 0, 0, 0);
-return d;
+  return parseYmd(yyyyMmDd, 0, 0, 0, 0);
 }
 
-// end time of day (23:59:59.999) for a given YYYY-MM-DD date string
 export function endOfDayYmd(yyyyMmDd: string) {
-const d = parseYmd(yyyyMmDd);
-d.setHours(23, 59, 59, 999);
-return d;
+  return parseYmd(yyyyMmDd, 23, 59, 59, 999);
 }

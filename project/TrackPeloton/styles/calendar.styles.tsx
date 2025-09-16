@@ -19,9 +19,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardTitle: { fontWeight: "700", marginBottom: 6 },
-  cardRow: { marginTop: 2 },
+  cardRow: { color: "#333", marginTop: 2 },
   actionRow: { flexDirection: "row", gap: 8, marginTop: 12 },
-  actionBtn: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 8 },
+  actionBtn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 },
   deleteBtn: { backgroundColor: "#468189" },
   editBtn: { backgroundColor: "#FFF9D0" },
   actionText: { fontWeight: "600" },
@@ -104,18 +104,7 @@ const styles = StyleSheet.create({
   backgroundColor: "#EFEFEF",
   marginVertical: 10,
   },
-
-  rowFix: { flexDirection: "row", alignItems: "flex-start" },
-  iconFix: { marginRight: 8, marginTop: 2 },
-  textFix: {
-    flex: 1,
-    paddingRight: 12,
-    lineHeight: 18,
-    includeFontPadding: false,
-  },
-
-  textPadRight40: { paddingRight: 10 },
-
+  
 });
 
 export default styles
