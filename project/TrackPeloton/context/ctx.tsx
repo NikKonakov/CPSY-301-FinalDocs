@@ -14,22 +14,28 @@ import {
   useEffect,
   useState,
 } from "react";
+import { Platform } from "react-native";
 import { useStorageState } from "./useStorageState";
 
-GoogleSignin.configure({
-  webClientId:
-    "43200367894-np93n4o4muur3lgtt70kat994seipf0i.apps.googleusercontent.com", // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
-  scopes: [], // what API you want to access on behalf of the user, default is email and profile
-  offlineAccess: true, // if you want to access Google API on behalf of the user FROM YOUR SERVER
-  hostedDomain: "", // specifies a hosted domain restriction
-  forceCodeForRefreshToken: false, // [Android] related to `serverAuthCode`, read the docs link below *.
-  accountName: "", // [Android] specifies an account name on the device that should be used
-  iosClientId:
-    "43200367894-ttrgq867kobkkguf2j60kmg98ted1ehp.apps.googleusercontent.com ", // [iOS] if you want to specify the client ID of type iOS (otherwise, it is taken from GoogleService-Info.plist)
-  googleServicePlistPath: "", // [iOS] if you renamed your GoogleService-Info file, new name here, e.g. "GoogleService-Info-Staging"
-  openIdRealm: "", // [iOS] The OpenID2 realm of the home web server. This allows Google to include the user's OpenID Identifier in the OpenID Connect ID token.
-  profileImageSize: 120, // [iOS] The desired height (and width) of the profile image. Defaults to 120px
-});
+GoogleSignin.configure(
+  Platform.select({
+    ios: {
+      iosClientId:
+        "43200367894-ttrgq867kobkkguf2j60kmg98ted1ehp.apps.googleusercontent.com",
+      scopes: [],
+      profileImageSize: 120,
+    },
+    android: {
+      // Set your Android webClientId here if/when you add Android OAuth client
+      scopes: [],
+      profileImageSize: 120,
+    },
+    default: {
+      scopes: [],
+      profileImageSize: 120,
+    },
+  })
+);
 
 type AuthContextType = {
   signIn: () => void;
@@ -62,7 +68,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (trigger > 0) {
       const handleGoogleSignIn = async () => {
         try {
-          await GoogleSignin.hasPlayServices();
+          if (Platform.OS === "android") {
+            await GoogleSignin.hasPlayServices();
+          }
           const response = await GoogleSignin.signIn();
           if (isSuccessResponse(response)) {
             // 1) Tokens (library gives you both)

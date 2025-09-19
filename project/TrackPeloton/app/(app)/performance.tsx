@@ -1,20 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, Button, PermissionsAndroid, FlatList } from 'react-native';
+// @ts-nocheck
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, Button, PermissionsAndroid, FlatList, Platform, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { BleManager, Device } from 'react-native-ble-plx';
 
 /**
- * @returns React component for the main app screen, integrating Bluetooth functionality.
+ * React component for the main app screen, integrating Bluetooth functionality.
  */
-const bluetoothtrack = () => {
-  // Authentication state
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  // User data
-  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
-
+const Performance = () => {
   // Bluetooth state management
-  const [bleManager, setBleManager] = useState(new BleManager());
+  const bleManagerRef = useRef(new BleManager());
   const [devices, setDevices] = useState<Device[]>([]);
+  const [connectedDevice, setConnectedDevice] = useState<Device | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  
+  // Data from connected device
+  const [deviceData, setDeviceData] = useState({
+    heartRate: 0,
+    cadence: 0,
+    power: 0,
+    speed: 0,
+    distance: 0,
+    calories: 0,
+    battery: 0,
+    signalStrength: 0,
+  });
 
   /**
    * useEffect hook to request Bluetooth permissions on component mount.
@@ -26,22 +35,32 @@ const bluetoothtrack = () => {
      */
     const requestBluetoothPermissions = async () => {
       try {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-          {
-            title: 'Bluetooth Permission',
-            message:
-              'This app needs access to your location ' +
-              'to use Bluetooth',
-            buttonNeutral: 'Ask Me Later',
-            buttonNegative: 'Cancel',
-            buttonPositive: 'OK',
+        if (Platform.OS === 'android') {
+          const permissionsToRequest: string[] = [
+            // @ts-ignore: PermissionsAndroid may not have this property in older RN types
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+          ];
+
+          // Android 12+ additional Bluetooth permissions
+          if (Platform.Version >= 31) {
+            // @ts-ignore newer permissions might not be in older RN types
+            permissionsToRequest.push(
+              PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+              PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT
+            );
           }
-        );
-        if (granted === PermissionsAndroid.RESULTS.GRANTED) {
-          console.log('Bluetooth permission granted');
-        } else {
-          console.log('Bluetooth permission denied');
+
+          const granted = await PermissionsAndroid.requestMultiple(permissionsToRequest);
+
+          const allGranted = Object.values(granted).every(
+            (value) => value === PermissionsAndroid.RESULTS.GRANTED
+          );
+
+          if (allGranted) {
+            console.log('Bluetooth permissions granted');
+          } else {
+            console.log('Bluetooth permissions denied');
+          }
         }
       } catch (err) {
         console.warn(err);
@@ -50,9 +69,12 @@ const bluetoothtrack = () => {
 
     requestBluetoothPermissions();
 
-    // Cleanup function to destroy BleManager
+    // Cleanup function to stop scanning and destroy BleManager
     return () => {
-      bleManager.destroy();
+      try {
+        bleManagerRef.current.stopDeviceScan();
+      } catch {}
+      bleManagerRef.current.destroy();
     };
   }, []);
 
@@ -60,15 +82,37 @@ const bluetoothtrack = () => {
    * Scans for nearby Bluetooth devices and updates the devices state.
    */
   const scanForDevices = () => {
-    bleManager.startDeviceScan(null, null, (error, device) => {
+    if (isScanning) {
+      // Show confirmation dialog if already scanning
+      Alert.alert(
+        'Stop Scanning',
+        'Are you sure you want to stop scanning for devices?',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Stop',
+            style: 'destructive',
+            onPress: stopScan,
+          },
+        ]
+      );
+      return;
+    }
+
+    setDevices([]);
+    setIsScanning(true);
+    bleManagerRef.current.startDeviceScan(null, null, (error: Error | null, device: Device | null) => {
       if (error) {
         console.log(error);
         return;
       }
       if (device) {
         console.log(device.name, device.id);
-        setDevices((prevDevices) => {
-          const deviceExists = prevDevices.some((d) => d.id === device.id);
+        setDevices((prevDevices: Device[]) => {
+          const deviceExists = prevDevices.some((d: Device) => d.id === device.id);
           if (!deviceExists) {
             return [...prevDevices, device];
           }
@@ -76,44 +120,346 @@ const bluetoothtrack = () => {
         });
       }
     });
+    // Auto-stop scan after 10 seconds
+    setTimeout(() => {
+      try {
+        bleManagerRef.current.stopDeviceScan();
+        setIsScanning(false);
+      } catch {}
+    }, 10000);
   };
 
-  /**
-   * Mock login function to simulate user login.
-   */
-  const handleLogin = () => {
-    setIsLoggedIn(true);
+  const stopScan = () => {
+    try {
+      bleManagerRef.current.stopDeviceScan();
+      setIsScanning(false);
+    } catch {}
   };
 
-  /**
-   * Mock logout function to simulate user logout.
-   */
-  const handleLogout = () => {
-    setIsLoggedIn(false);
-    setUser(null);
+  const connectToDevice = async (device: Device) => {
+    try {
+      console.log('Connecting to device:', device.name, device.id);
+      await device.connect();
+      setConnectedDevice(device);
+      console.log('Connected to device:', device.name);
+      
+      // Start monitoring device characteristics
+      startDeviceMonitoring(device);
+    } catch (error) {
+      console.error('Failed to connect to device:', error);
+    }
+  };
+
+  const disconnectDevice = async () => {
+    if (connectedDevice) {
+      try {
+        await connectedDevice.cancelConnection();
+        setConnectedDevice(null);
+        setDeviceData({
+          heartRate: 0,
+          cadence: 0,
+          power: 0,
+          speed: 0,
+          distance: 0,
+          calories: 0,
+          battery: 0,
+          signalStrength: 0,
+        });
+        console.log('Disconnected from device');
+      } catch (error) {
+        console.error('Failed to disconnect:', error);
+      }
+    }
+  };
+
+  const startDeviceMonitoring = async (device: Device) => {
+    try {
+      // Discover services and characteristics
+      const services = await device.discoverAllServicesAndCharacteristics();
+      
+      // Mock data simulation - replace with actual characteristic reading
+      const interval = setInterval(() => {
+        if (connectedDevice) {
+          setDeviceData(prev => ({
+            heartRate: Math.floor(Math.random() * 40) + 120, // 120-160 bpm
+            cadence: Math.floor(Math.random() * 20) + 80, // 80-100 rpm
+            power: Math.floor(Math.random() * 100) + 150, // 150-250 watts
+            speed: Math.floor(Math.random() * 10) + 20, // 20-30 km/h
+            distance: prev.distance + 0.1, // Increment distance
+            calories: prev.calories + Math.floor(Math.random() * 3) + 1, // Increment calories
+            battery: Math.floor(Math.random() * 20) + 80, // 80-100%
+            signalStrength: Math.floor(Math.random() * 20) + 80, // 80-100%
+          }));
+        } else {
+          clearInterval(interval);
+        }
+      }, 1000);
+    } catch (error) {
+      console.error('Failed to start monitoring:', error);
+    }
   };
 
   return (
-    <View>
-      {isLoggedIn ? (
-        <View>
-          <Text>Welcome, {user?.name}!</Text>
-          <Button title="Logout" onPress={handleLogout} />
-          <Button title="Scan for Devices" onPress={scanForDevices} />
+    <View style={styles.container}>
+      <View style={styles.content}>
+        <Text style={styles.welcomeText}>Live Data Tracking</Text>
+
+        {/* Connection Status */}
+        {connectedDevice ? (
+          <View style={styles.connectionStatus}>
+            <Text style={styles.connectedText}>
+              Connected to: {connectedDevice.name}
+            </Text>
+            <TouchableOpacity style={styles.disconnectButton} onPress={disconnectDevice}>
+              <Text style={styles.disconnectButtonText}>Disconnect</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity 
+              style={[styles.button, isScanning && styles.scanningButton]} 
+              onPress={scanForDevices}
+            >
+              <Text style={styles.buttonText}>
+                {isScanning ? 'Stop Scanning' : 'Scan for Devices'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Data Display Blocks */}
+        {connectedDevice && (
+          <View style={styles.dataContainer}>
+            <Text style={styles.dataTitle}>Live Data</Text>
+            
+            <View style={styles.dataGrid}>
+              <View style={styles.dataBlock}>
+                <Text style={styles.dataLabel}>Heart Rate</Text>
+                <Text style={styles.dataValue}>{deviceData.heartRate}</Text>
+                <Text style={styles.dataUnit}>BPM</Text>
+              </View>
+              
+              <View style={styles.dataBlock}>
+                <Text style={styles.dataLabel}>Cadence</Text>
+                <Text style={styles.dataValue}>{deviceData.cadence}</Text>
+                <Text style={styles.dataUnit}>RPM</Text>
+              </View>
+              
+              <View style={styles.dataBlock}>
+                <Text style={styles.dataLabel}>Power</Text>
+                <Text style={styles.dataValue}>{deviceData.power}</Text>
+                <Text style={styles.dataUnit}>W</Text>
+              </View>
+              
+              <View style={styles.dataBlock}>
+                <Text style={styles.dataLabel}>Speed</Text>
+                <Text style={styles.dataValue}>{deviceData.speed}</Text>
+                <Text style={styles.dataUnit}>km/h</Text>
+              </View>
+              
+              <View style={styles.dataBlock}>
+                <Text style={styles.dataLabel}>Distance</Text>
+                <Text style={styles.dataValue}>{deviceData.distance.toFixed(1)}</Text>
+                <Text style={styles.dataUnit}>km</Text>
+              </View>
+              
+              <View style={styles.dataBlock}>
+                <Text style={styles.dataLabel}>Signal</Text>
+                <Text style={styles.dataValue}>{deviceData.signalStrength}</Text>
+                <Text style={styles.dataUnit}>%</Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Device List */}
+        {!connectedDevice && (
           <FlatList
             data={devices}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => <Text>{item.name}</Text>}
+            keyExtractor={(item: Device) => item.id}
+            renderItem={({ item }: { item: Device }) => (
+              <View style={styles.deviceItem}>
+                <Text style={styles.deviceName}>
+                  {item.name ?? 'Unknown device'}
+                </Text>
+                <TouchableOpacity
+                  style={styles.connectButton}
+                  onPress={() => connectToDevice(item)}
+                >
+                  <Text style={styles.connectButtonText}>Connect</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            style={styles.deviceList}
+            ListEmptyComponent={
+              <Text style={styles.emptyText}>
+                {isScanning ? 'Scanning for devices...' : 'No devices found. Tap "Scan for Devices" to start.'}
+              </Text>
+            }
           />
-        </View>
-      ) : (
-        <View>
-          <Text>Please log in to continue</Text>
-          <Button title="Log In" onPress={handleLogin} />
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 };
 
-export default bluetoothtrack;
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+    padding: 20,
+  },
+  content: {
+    flex: 1,
+  },
+  welcomeText: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 20,
+    color: '#333',
+    marginTop: 50,
+  },
+  connectionStatus: {
+    backgroundColor: '#E8F5E8',
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  connectedText: {
+    fontSize: 16,
+    color: '#2E7D32',
+    fontWeight: '600',
+    flex: 1,
+  },
+  disconnectButton: {
+    backgroundColor: '#FF5722',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 15,
+  },
+  disconnectButtonText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  buttonContainer: {
+    alignItems: 'center',
+  },
+  button: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 30,
+    paddingVertical: 15,
+    borderRadius: 25,
+    marginVertical: 8,
+    minWidth: 200,
+    alignItems: 'center',
+    marginTop: 250,
+  },
+  scanningButton: {
+    backgroundColor: '#FF9500',
+  },
+  buttonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  dataContainer: {
+    flex: 1,
+    marginTop: 10,
+  },
+  dataTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 20,
+    color: '#333',
+  },
+  dataGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  dataBlock: {
+    backgroundColor: 'white',
+    width: '48%',
+    padding: 15,
+    marginBottom: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  dataLabel: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 5,
+    fontWeight: '500',
+  },
+  dataValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 2,
+  },
+  dataUnit: {
+    fontSize: 12,
+    color: '#999',
+    fontWeight: '500',
+  },
+  deviceList: {
+    flex: 1,
+    marginTop: 10,
+  },
+  deviceItem: {
+    backgroundColor: 'white',
+    padding: 15,
+    marginVertical: 5,
+    borderRadius: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  deviceName: {
+    fontSize: 16,
+    color: '#333',
+    flex: 1,
+  },
+  connectButton: {
+    backgroundColor: '#34C759',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 15,
+    marginLeft: 10,
+  },
+  connectButtonText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#666',
+    fontSize: 16,
+    marginTop: 5,
+  },
+});
+
+export default Performance;

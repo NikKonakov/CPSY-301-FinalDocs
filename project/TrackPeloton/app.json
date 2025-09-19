@@ -10,7 +10,8 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.trackpeloton.app"
+      "bundleIdentifier": "com.Trackpeloton.app",
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "googleServicesFile": "./google-services.json",
@@ -29,10 +30,10 @@
     "plugins": [
       "expo-router",
       [
-       "@react-native-google-signin/google-signin",
-       {
-        "iosUrlScheme": "com.googleusercontent.apps.43200367894-ttrgq867kobkkguf2j60kmg98ted1ehp"
-       }
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.43200367894-e9po6vsb6kdpmjq12euf8teu4rfd8pn5"
+        }
       ],
       [
         "expo-splash-screen",
