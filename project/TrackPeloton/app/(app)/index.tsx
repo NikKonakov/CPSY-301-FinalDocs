@@ -63,6 +63,7 @@ export default function HomeScreen() {
       </View>
       {/* Cards Row */}
       <SessionCardMapperByDate
+      style={styles.SessionCard}
         childrenProps={{
           sessionCards: sessionCards, // your array of SessionCardProps
           title: "Upcoming Sessions",
@@ -82,3 +83,4 @@ export default function HomeScreen() {
     </View>
   );
 }
+

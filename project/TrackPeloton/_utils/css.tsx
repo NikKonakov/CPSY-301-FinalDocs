@@ -174,14 +174,14 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   headerText: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "700",
     color: appColorPallette.mainColorPallete[900],
   },
   userImage: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 65,
+    height: 65,
+    borderRadius: 30,
   },
   card: {
     backgroundColor: appColorPallette.mainColorPallete[100],
