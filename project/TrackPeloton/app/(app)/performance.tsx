@@ -12,7 +12,7 @@ const Performance = () => {
   const [devices, setDevices] = useState<Device[]>([]);
   const [connectedDevice, setConnectedDevice] = useState<Device | null>(null);
   const [isScanning, setIsScanning] = useState(false);
-  
+
   // Data from connected device
   const [deviceData, setDeviceData] = useState({
     heartRate: 0,
@@ -102,31 +102,38 @@ const Performance = () => {
       return;
     }
 
+    console.log('Starting device scan...');
     setDevices([]);
     setIsScanning(true);
+    
     bleManagerRef.current.startDeviceScan(null, null, (error: Error | null, device: Device | null) => {
       if (error) {
-        console.log(error);
+        console.log('Scan error:', error);
         return;
       }
       if (device) {
-        console.log(device.name, device.id);
+        console.log('Found device:', device.name, device.id);
         setDevices((prevDevices: Device[]) => {
           const deviceExists = prevDevices.some((d: Device) => d.id === device.id);
           if (!deviceExists) {
+            console.log('Adding new device to list:', device.name);
             return [...prevDevices, device];
           }
           return prevDevices;
         });
       }
     });
-    // Auto-stop scan after 10 seconds
+    
+    // Auto-stop scan after 30 seconds
     setTimeout(() => {
       try {
+        console.log('Auto-stopping scan after 15 seconds');
         bleManagerRef.current.stopDeviceScan();
         setIsScanning(false);
-      } catch {}
-    }, 10000);
+      } catch (error) {
+        console.log('Error stopping scan:', error);
+      }
+    }, 30000);
   };
 
   const stopScan = () => {
@@ -142,7 +149,7 @@ const Performance = () => {
       await device.connect();
       setConnectedDevice(device);
       console.log('Connected to device:', device.name);
-      
+
       // Start monitoring device characteristics
       startDeviceMonitoring(device);
     } catch (error) {
@@ -176,7 +183,7 @@ const Performance = () => {
     try {
       // Discover services and characteristics
       const services = await device.discoverAllServicesAndCharacteristics();
-      
+
       // Mock data simulation - replace with actual characteristic reading
       const interval = setInterval(() => {
         if (connectedDevice) {
@@ -216,87 +223,112 @@ const Performance = () => {
           </View>
         ) : (
           <View style={styles.buttonContainer}>
-            <TouchableOpacity 
-              style={[styles.button, isScanning && styles.scanningButton]} 
+            <TouchableOpacity
+              style={[styles.button, isScanning && styles.scanningButton]}
               onPress={scanForDevices}
             >
               <Text style={styles.buttonText}>
                 {isScanning ? 'Stop Scanning' : 'Scan for Devices'}
               </Text>
             </TouchableOpacity>
+
+            <Text style={styles.emptyText}>
+              {isScanning ? 'Scanning for devices...' : 'No devices found. Tap "Scan for Devices" to start.'}
+            </Text>
           </View>
         )}
 
         {/* Data Display Blocks */}
-        {connectedDevice && (
-          <View style={styles.dataContainer}>
-            <Text style={styles.dataTitle}>Live Data</Text>
-            
-            <View style={styles.dataGrid}>
-              <View style={styles.dataBlock}>
-                <Text style={styles.dataLabel}>Heart Rate</Text>
-                <Text style={styles.dataValue}>{deviceData.heartRate}</Text>
-                <Text style={styles.dataUnit}>BPM</Text>
-              </View>
-              
-              <View style={styles.dataBlock}>
-                <Text style={styles.dataLabel}>Cadence</Text>
-                <Text style={styles.dataValue}>{deviceData.cadence}</Text>
-                <Text style={styles.dataUnit}>RPM</Text>
-              </View>
-              
-              <View style={styles.dataBlock}>
-                <Text style={styles.dataLabel}>Power</Text>
-                <Text style={styles.dataValue}>{deviceData.power}</Text>
-                <Text style={styles.dataUnit}>W</Text>
-              </View>
-              
-              <View style={styles.dataBlock}>
-                <Text style={styles.dataLabel}>Speed</Text>
-                <Text style={styles.dataValue}>{deviceData.speed}</Text>
-                <Text style={styles.dataUnit}>km/h</Text>
-              </View>
-              
-              <View style={styles.dataBlock}>
-                <Text style={styles.dataLabel}>Distance</Text>
-                <Text style={styles.dataValue}>{deviceData.distance.toFixed(1)}</Text>
-                <Text style={styles.dataUnit}>km</Text>
-              </View>
-              
-              <View style={styles.dataBlock}>
-                <Text style={styles.dataLabel}>Signal</Text>
-                <Text style={styles.dataValue}>{deviceData.signalStrength}</Text>
-                <Text style={styles.dataUnit}>%</Text>
-              </View>
+        <View style={styles.dataContainer}>
+          <Text style={styles.dataTitle}>
+            {connectedDevice ? 'Live Data' : 'Performance Metrics'}
+          </Text>
+
+          <View style={styles.dataGrid}>
+            <View style={[styles.dataBlock, !connectedDevice && styles.disconnectedBlock]}>
+              <Text style={styles.dataLabel}>Heart Rate</Text>
+              <Text style={[styles.dataValue, !connectedDevice && styles.disconnectedValue]}>
+                {connectedDevice ? deviceData.heartRate : '--'}
+              </Text>
+              <Text style={styles.dataUnit}>BPM</Text>
+            </View>
+
+            <View style={[styles.dataBlock, !connectedDevice && styles.disconnectedBlock]}>
+              <Text style={styles.dataLabel}>Cadence</Text>
+              <Text style={[styles.dataValue, !connectedDevice && styles.disconnectedValue]}>
+                {connectedDevice ? deviceData.cadence : '--'}
+              </Text>
+              <Text style={styles.dataUnit}>RPM</Text>
+            </View>
+
+            <View style={[styles.dataBlock, !connectedDevice && styles.disconnectedBlock]}>
+              <Text style={styles.dataLabel}>Power</Text>
+              <Text style={[styles.dataValue, !connectedDevice && styles.disconnectedValue]}>
+                {connectedDevice ? deviceData.power : '--'}
+              </Text>
+              <Text style={styles.dataUnit}>W</Text>
+            </View>
+
+            <View style={[styles.dataBlock, !connectedDevice && styles.disconnectedBlock]}>
+              <Text style={styles.dataLabel}>Speed</Text>
+              <Text style={[styles.dataValue, !connectedDevice && styles.disconnectedValue]}>
+                {connectedDevice ? deviceData.speed : '--'}
+              </Text>
+              <Text style={styles.dataUnit}>km/h</Text>
+            </View>
+
+            <View style={[styles.dataBlock, !connectedDevice && styles.disconnectedBlock]}>
+              <Text style={styles.dataLabel}>Distance</Text>
+              <Text style={[styles.dataValue, !connectedDevice && styles.disconnectedValue]}>
+                {connectedDevice ? deviceData.distance.toFixed(1) : '--'}
+              </Text>
+              <Text style={styles.dataUnit}>km</Text>
+            </View>
+
+            <View style={[styles.dataBlock, !connectedDevice && styles.disconnectedBlock]}>
+              <Text style={styles.dataLabel}>Signal</Text>
+              <Text style={[styles.dataValue, !connectedDevice && styles.disconnectedValue]}>
+                {connectedDevice ? deviceData.signalStrength : '--'}
+              </Text>
             </View>
           </View>
-        )}
+        </View>
 
         {/* Device List */}
         {!connectedDevice && (
-          <FlatList
-            data={devices}
-            keyExtractor={(item: Device) => item.id}
-            renderItem={({ item }: { item: Device }) => (
-              <View style={styles.deviceItem}>
-                <Text style={styles.deviceName}>
-                  {item.name ?? 'Unknown device'}
+          <View style={styles.deviceListContainer}>
+            <Text style={styles.deviceListTitle}>
+              {isScanning ? 'Available Devices' : 'Discovered Devices'}
+            </Text>
+
+            {devices.length > 0 ? (
+              <FlatList
+                data={devices}
+                keyExtractor={(item: Device) => item.id}
+                renderItem={({ item }: { item: Device }) => (
+                  <View style={styles.deviceItem}>
+                    <Text style={styles.deviceName}>
+                      {item.name ?? 'Unknown device'}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.connectButton}
+                      onPress={() => connectToDevice(item)}
+                    >
+                      <Text style={styles.connectButtonText}>Connect</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+                style={styles.deviceList}
+                showsVerticalScrollIndicator={false}
+              />
+            ) : (
+              <View style={styles.noDevicesContainer}>
+                <Text style={styles.noDevicesText}>
+                  {isScanning ? 'Searching for devices...' : 'No devices found yet'}
                 </Text>
-                <TouchableOpacity
-                  style={styles.connectButton}
-                  onPress={() => connectToDevice(item)}
-                >
-                  <Text style={styles.connectButtonText}>Connect</Text>
-                </TouchableOpacity>
               </View>
             )}
-            style={styles.deviceList}
-            ListEmptyComponent={
-              <Text style={styles.emptyText}>
-                {isScanning ? 'Scanning for devices...' : 'No devices found. Tap "Scan for Devices" to start.'}
-              </Text>
-            }
-          />
+          </View>
         )}
       </View>
     </View>
@@ -324,7 +356,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F5E8',
     padding: 15,
     borderRadius: 10,
-    marginBottom: 20,
+    marginBottom: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -348,16 +380,16 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     alignItems: 'center',
+    marginTop: 50,
+    marginBottom: 10,
   },
   button: {
     backgroundColor: '#007AFF',
     paddingHorizontal: 30,
     paddingVertical: 15,
     borderRadius: 25,
-    marginVertical: 8,
     minWidth: 200,
     alignItems: 'center',
-    marginTop: 250,
   },
   scanningButton: {
     backgroundColor: '#FF9500',
@@ -369,7 +401,7 @@ const styles = StyleSheet.create({
   },
   dataContainer: {
     flex: 1,
-    marginTop: 10,
+    marginTop: 160,
   },
   dataTitle: {
     fontSize: 22,
@@ -416,9 +448,39 @@ const styles = StyleSheet.create({
     color: '#999',
     fontWeight: '500',
   },
+  disconnectedBlock: {
+    opacity: 0.6,
+    backgroundColor: '#f8f8f8',
+  },
+  disconnectedValue: {
+    color: '#999',
+  },
+  deviceListContainer: {
+    marginTop: 20,
+    flex: 1,
+  },
+  deviceListTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 15,
+    textAlign: 'center',
+  },
   deviceList: {
     flex: 1,
+    maxHeight: 200,
+  },
+  noDevicesContainer: {
+    padding: 20,
+    alignItems: 'center',
+    backgroundColor: '#f8f8f8',
+    borderRadius: 10,
     marginTop: 10,
+  },
+  noDevicesText: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
   },
   deviceItem: {
     backgroundColor: 'white',
@@ -457,8 +519,8 @@ const styles = StyleSheet.create({
   emptyText: {
     textAlign: 'center',
     color: '#666',
-    fontSize: 16,
-    marginTop: 5,
+    fontSize: 15,
+    marginTop: 20,
   },
 });
 
