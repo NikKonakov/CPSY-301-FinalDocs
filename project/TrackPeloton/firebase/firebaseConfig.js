@@ -26,15 +26,5 @@ export const firebaseConfig = {
   measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-
-export const db = getFirestore(app);
-export const auth = getAuth(app);
-
-export const collection = _collection;
-export const addDoc = _addDoc;
-export const getDocs = _getDocs;
-export const query = _query;
-export const where = _where;
-export const Timestamp = _Timestamp;
-export const serverTimestamp = _serverTimestamp;
+// Initialize Firebase
+export const APP = initializeApp(firebaseConfig);
