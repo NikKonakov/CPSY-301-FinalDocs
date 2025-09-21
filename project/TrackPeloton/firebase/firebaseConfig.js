@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
+import { getApp } from "@react-native-firebase/app";
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
@@ -16,5 +16,8 @@ export const firebaseConfig = {
   measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// Initialize Firebase
+// Initialize Firebase JS
 export const APP = initializeApp(firebaseConfig);
+
+// Initialize Firebase RN
+export const FIREBASE_RN_APP = getApp();

@@ -109,7 +109,6 @@ export interface PersonalBest {
   improvementPercentage?: number; // % improvement from previous
 }
 
-
 export interface FirebaseReturnedDocument {
   id: string;
 }

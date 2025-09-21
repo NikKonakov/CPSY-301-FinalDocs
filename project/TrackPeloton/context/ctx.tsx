@@ -122,7 +122,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     <AuthContext.Provider
       value={{
         signIn: () => {
-          setTrigger(trigger+1)
+          setTrigger(trigger + 1);
         },
         signOut: async () => {
           await GoogleSignin.signOut();

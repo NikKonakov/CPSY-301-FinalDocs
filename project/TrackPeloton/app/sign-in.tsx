@@ -1,5 +1,5 @@
-import "@/_utils/global.css";
 import { useSession } from "@/context/ctx";
+import "@/global.css";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import * as WebBrowser from "expo-web-browser";
 import { verifyInstallation } from "nativewind";

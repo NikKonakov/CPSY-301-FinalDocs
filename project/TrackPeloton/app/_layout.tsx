@@ -1,7 +1,9 @@
+import { PortalHost } from "@rn-primitives/portal";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
+import "../global.css";
 // If using Expo Router, import your CSS file in the app/_layout.tsx file
 
 import { SessionProvider, useSession } from "@/context/ctx";
@@ -20,6 +22,7 @@ export default function RootLayout() {
 
   return (
     <SessionProvider>
+      <PortalHost />
       <RootLayoutNavigator />
       <StatusBar style="auto" />
     </SessionProvider>

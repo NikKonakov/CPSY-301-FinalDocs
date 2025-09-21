@@ -1,30 +1,42 @@
-import React, { useState, useEffect } from "react";
-import { Text, View, Alert, Modal, TextInput, TouchableOpacity, ScrollView } from "react-native";
-import { Calendar as MyCalendar } from "react-native-calendars";
-import * as DeviceCalendar from "expo-calendar";
-import styles from "../../styles/calendar.styles";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker"; // Android-only pickers
+import * as DeviceCalendar from "expo-calendar";
+import { useEffect, useState } from "react";
 import {
-  isoDayLocal,
-  parseYmd,
-  firstDayOfMonth,
-  lastDayOfMonth,
-  startOfDayYmd,
+  Alert,
+  Modal,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { Calendar as MyCalendar } from "react-native-calendars";
+import {
   endOfDayYmd,
+  firstDayOfMonth,
+  isoDayLocal,
+  lastDayOfMonth,
+  parseYmd,
+  startOfDayYmd,
 } from "../../lib/date-helper";
 import {
+  createWeeklySeries,
+  getRecurringEventBounds,
+  type SeriesScope,
+} from "../../lib/recurrence";
+import {
+  addDays,
+  combineDateAndTime12h,
+  DOTS,
+  formatTime12h,
   isTime12h,
   normalizeTime12h,
-  combineDateAndTime12h,
-  formatTime12h,
   weekdayName,
-  withEnd,
-  addDays,
   weeksToDays,
-  DOTS,
+  withEnd,
 } from "../../lib/time-helper";
-import { getRecurringEventBounds, createWeeklySeries, type SeriesScope } from "../../lib/recurrence";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import styles from "../../styles/calendar.styles";
 
 // Reference: https://docs.expo.dev/versions/latest/sdk/calendar/
 
@@ -82,25 +94,28 @@ export default function CalendarScreen() {
 
   // Delete scope modal
   const [deleteScopeOpen, setDeleteScopeOpen] = useState(false);
-  const [pendingDeleteEvent, setPendingDeleteEvent] = useState<DeviceCalendar.Event | null>(null);
+  const [pendingDeleteEvent, setPendingDeleteEvent] =
+    useState<DeviceCalendar.Event | null>(null);
 
   // Edit scope modal
   const [editScopeOpen, setEditScopeOpen] = useState(false);
 
   // calendar initial load
   useEffect(() => {
-    async function initCalendar(){
+    async function initCalendar() {
       const available = await DeviceCalendar.isAvailableAsync();
       if (!available) {
         Alert.alert("Calendar not available on this device.");
         return;
-    }
+      }
       const { status } = await DeviceCalendar.requestCalendarPermissionsAsync();
       if (status !== "granted") {
         Alert.alert("Calendar permission was not granted.");
         return;
       }
-      const calendars = await DeviceCalendar.getCalendarsAsync(DeviceCalendar.EntityTypes.EVENT);
+      const calendars = await DeviceCalendar.getCalendarsAsync(
+        DeviceCalendar.EntityTypes.EVENT
+      );
       if (!calendars || calendars.length === 0) {
         Alert.alert("No calendars found", "Add a calendar to your device.");
         return;
@@ -134,8 +149,12 @@ export default function CalendarScreen() {
     }
 
     const next: Record<string, any> = {};
-    counts.forEach((count, day) => { // count: number of events on that day
-      const dots = Array.from({ length: Math.min(count, DOTS.length) }, (_, i) => DOTS[i]); // length of array is smaller of count or DOTS.length. Now 3 colors max
+    counts.forEach((count, day) => {
+      // count: number of events on that day
+      const dots = Array.from(
+        { length: Math.min(count, DOTS.length) },
+        (_, i) => DOTS[i]
+      ); // length of array is smaller of count or DOTS.length. Now 3 colors max
       next[day] = { marked: true, dots };
     });
 
@@ -157,14 +176,23 @@ export default function CalendarScreen() {
     const s = startOfDayYmd(yyyyMmDd);
     const e = endOfDayYmd(yyyyMmDd);
     const events = await DeviceCalendar.getEventsAsync([calId], s, e);
-    events.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    events.sort(
+      (a, b) =>
+        new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+    );
     setEventsForDay(events);
   }
 
   // change month in calendar view
   async function onMonthChange(m: CalendarDate) {
     setVisibleMonth(m.dateString);
-    if (calendarId) await refreshMonthDots(calendarId, m.dateString, selectedDate, hasSelection);
+    if (calendarId)
+      await refreshMonthDots(
+        calendarId,
+        m.dateString,
+        selectedDate,
+        hasSelection
+      );
   }
 
   // select a day in calendar view
@@ -217,7 +245,11 @@ export default function CalendarScreen() {
     setRepeatOn(!!event.recurrenceRule);
     setRepeatEveryWeeks(String(event.recurrenceRule?.interval ?? 1));
     setRepeatUntil(
-      isoDayLocal(event.recurrenceRule?.endDate ? new Date(event.recurrenceRule.endDate) : new Date(event.endDate))
+      isoDayLocal(
+        event.recurrenceRule?.endDate
+          ? new Date(event.recurrenceRule.endDate)
+          : new Date(event.endDate)
+      )
     ); // if no endDate, default to event endDate
 
     setOpen(true); // open edit event modal
@@ -225,7 +257,10 @@ export default function CalendarScreen() {
 
   // ---- Android pickers ----
   function openTimePicker(field: "start" | "end") {
-    const initial = timeStringToDate(draftDate, field === "start" ? startTime : endTime);
+    const initial = timeStringToDate(
+      draftDate,
+      field === "start" ? startTime : endTime
+    );
     DateTimePickerAndroid.open({
       value: initial,
       mode: "time",
@@ -319,7 +354,7 @@ export default function CalendarScreen() {
       setOpen(false); // close modal after save
       await refreshDayList(calendarId!, selectedDate); // refresh event list for selected day
       await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true); // refresh dots and highlight selected day
-      
+
       // show saved banner for 1.5s
       setSavedBanner(true);
       setTimeout(() => setSavedBanner(false), 1500);
@@ -334,26 +369,47 @@ export default function CalendarScreen() {
     if (!calendarId || !editingEventId) return;
 
     // normalize input, h:mm AM/PM
-    const editedStart = combineDateAndTime12h(draftDate, normalizeTime12h(startTime));
-    const editedEnd = combineDateAndTime12h(draftDate, normalizeTime12h(endTime));
+    const editedStart = combineDateAndTime12h(
+      draftDate,
+      normalizeTime12h(startTime)
+    );
+    const editedEnd = combineDateAndTime12h(
+      draftDate,
+      normalizeTime12h(endTime)
+    );
 
     try {
-      const original = eventsForDay.find((e) => e.id === editingEventId) as DeviceCalendar.Event | undefined; // find original event from list if available
-      const instStart = editingEventStart || new Date(original?.startDate || editedStart);
-      const instEndOriginal = original?.endDate ? new Date(original.endDate) : editedEnd;
+      const original = eventsForDay.find((e) => e.id === editingEventId) as
+        | DeviceCalendar.Event
+        | undefined; // find original event from list if available
+      const instStart =
+        editingEventStart || new Date(original?.startDate || editedStart);
+      const instEndOriginal = original?.endDate
+        ? new Date(original.endDate)
+        : editedEnd;
       const originalDurationMins = diffMinutes(instStart, instEndOriginal); // calculate original duration in minutes
 
       // get recurring event bounds from original or editing info
-      const defaultEvent = original || ({ id: editingEventId, startDate: instStart, endDate: instEndOriginal, recurrenceRule: { interval: editingInterval } } as any);
-      const { firstStart, interval, until } = await getRecurringEventBounds(calendarId, defaultEvent as DeviceCalendar.Event);
+      const defaultEvent =
+        original ||
+        ({
+          id: editingEventId,
+          startDate: instStart,
+          endDate: instEndOriginal,
+          recurrenceRule: { interval: editingInterval },
+        } as any);
+      const { firstStart, interval, until } = await getRecurringEventBounds(
+        calendarId,
+        defaultEvent as DeviceCalendar.Event
+      );
       const defaultInterval = editingInterval || interval || 1;
 
       // delete the original event (single or series)
       await DeviceCalendar.deleteEventAsync(editingEventId);
 
       const baseTitle = title || original?.title || ""; // use edited title, or original, or empty
-      const baseLoc = (location || original?.location || "");
-      const baseNotes = (notes || original?.notes || "");
+      const baseLoc = location || original?.location || "";
+      const baseNotes = notes || original?.notes || "";
 
       if (scope === "ONE") {
         // rebuild the past series (firstStart to day before this event)
@@ -453,7 +509,10 @@ export default function CalendarScreen() {
       const start = combineDateAndTime12h(draftDate, normalizeTime12h(start12));
       let end = combineDateAndTime12h(draftDate, normalizeTime12h(end12));
 
-      const totalMin = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
+      const totalMin = Math.max(
+        0,
+        Math.round((end.getTime() - start.getTime()) / 60000)
+      );
       const h = Math.floor(totalMin / 60);
       const m = totalMin % 60;
 
@@ -465,10 +524,10 @@ export default function CalendarScreen() {
     }
   }
 
-
   // ---- delete modal ----
   function askDelete(event: DeviceCalendar.Event) {
-    if (!event.recurrenceRule) { // single event, delete directly
+    if (!event.recurrenceRule) {
+      // single event, delete directly
       deleteWithScope(event, "ALL");
     } else {
       setPendingDeleteEvent(event);
@@ -476,10 +535,14 @@ export default function CalendarScreen() {
     }
   }
 
-  async function deleteWithScope(event: DeviceCalendar.Event, scope: SeriesScope) {
+  async function deleteWithScope(
+    event: DeviceCalendar.Event,
+    scope: SeriesScope
+  ) {
     if (!calendarId) return;
     try {
-      if (!event.recurrenceRule || scope === "ALL") { // if no occurrence or deleting all, delete directly
+      if (!event.recurrenceRule || scope === "ALL") {
+        // if no occurrence or deleting all, delete directly
         await DeviceCalendar.deleteEventAsync(event.id);
       } else {
         try {
@@ -493,7 +556,10 @@ export default function CalendarScreen() {
           const instStart = new Date(event.startDate);
           const instEnd = new Date(event.endDate);
           const originalDurationMins = diffMinutes(instStart, instEnd);
-          const { firstStart, until } = await getRecurringEventBounds(calendarId, event);
+          const { firstStart, until } = await getRecurringEventBounds(
+            calendarId,
+            event
+          );
 
           await DeviceCalendar.deleteEventAsync(event.id);
 
@@ -595,31 +661,64 @@ export default function CalendarScreen() {
       <View style={{ marginTop: 12 }}>
         {/* header: date + session count */}
         <Text style={styles.dayHeader}>
-          {parseYmd(selectedDate).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
-          {eventsForDay.length ? ` • ${eventsForDay.length} session${eventsForDay.length > 1 ? "s" : ""}` : ""}
+          {parseYmd(selectedDate).toLocaleDateString(undefined, {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })}
+          {eventsForDay.length
+            ? ` • ${eventsForDay.length} session${eventsForDay.length > 1 ? "s" : ""}`
+            : ""}
         </Text>
 
         {eventsForDay.length ? (
           // list of sessions for the day
-          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ paddingBottom: 8 }}>
+          <ScrollView
+            style={{ maxHeight: 360 }}
+            contentContainerStyle={{ paddingBottom: 8 }}
+          >
             {eventsForDay.map((event) => (
               //  id + startDate to make key unique even if same event is shown multiple times due to recurrence
-              <View key={`${event.id}-${event.startDate}`} style={styles.dayCard}>
-                <Text style={styles.cardTitle}>{event.title || "Untitled"}</Text>
+              <View
+                key={`${event.id}-${event.startDate}`}
+                style={styles.dayCard}
+              >
+                <Text style={styles.cardTitle}>
+                  {event.title || "Untitled"}
+                </Text>
                 <Text style={styles.cardRow}>
                   {/* temporary emojis for now. Will update the icons later */}
-                  🔵 {formatTime12h(event.startDate)} - {formatTime12h(event.endDate)} (
-                  {diffMinutes(new Date(event.startDate), new Date(event.endDate))} mins)
+                  🔵 {formatTime12h(event.startDate)} -{" "}
+                  {formatTime12h(event.endDate)} (
+                  {diffMinutes(
+                    new Date(event.startDate),
+                    new Date(event.endDate)
+                  )}{" "}
+                  mins)
                 </Text>
-                {!!event.location && <Text style={styles.cardRow}>📍 {event.location}</Text>}
-                {!!event.notes && <Text style={styles.cardRow}>📝 {event.notes}</Text>}
+                {!!event.location && (
+                  <Text style={styles.cardRow}>📍 {event.location}</Text>
+                )}
+                {!!event.notes && (
+                  <Text style={styles.cardRow}>📝 {event.notes}</Text>
+                )}
 
                 <View style={styles.actionRow}>
-                  <TouchableOpacity onPress={() => askDelete(event)} style={[styles.actionBtn, styles.deleteBtn]}>
-                    <Text style={[styles.actionText, { color: "#ffffff" }]}>Delete Session</Text>
+                  <TouchableOpacity
+                    onPress={() => askDelete(event)}
+                    style={[styles.actionBtn, styles.deleteBtn]}
+                  >
+                    <Text style={[styles.actionText, { color: "#ffffff" }]}>
+                      Delete Session
+                    </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => openEdit(event)} style={[styles.actionBtn, styles.editBtn]}>
-                    <Text style={[styles.actionText, { color: "#468189" }]}>Edit Session</Text>
+                  <TouchableOpacity
+                    onPress={() => openEdit(event)}
+                    style={[styles.actionBtn, styles.editBtn]}
+                  >
+                    <Text style={[styles.actionText, { color: "#468189" }]}>
+                      Edit Session
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -631,7 +730,6 @@ export default function CalendarScreen() {
           </View>
         )}
       </View>
-
 
       {/* add/edit modal */}
       <Modal visible={open} animationType="slide">
@@ -669,7 +767,11 @@ export default function CalendarScreen() {
             current={draftDate}
             onDayPress={(d: CalendarDate) => setDraftDate(d.dateString)}
             markedDates={{
-              [draftDate]: { selected: true, selectedColor: "#468189", selectedTextColor: "#ffffff" },
+              [draftDate]: {
+                selected: true,
+                selectedColor: "#468189",
+                selectedTextColor: "#ffffff",
+              },
             }}
             enableSwipeMonths
             theme={{
@@ -681,7 +783,13 @@ export default function CalendarScreen() {
 
           {/* details */}
           <View style={styles.fieldBlock}>
-            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                marginBottom: 6,
+              }}
+            >
               <MaterialCommunityIcons
                 name="calendar-month-outline"
                 size={20}
@@ -698,7 +806,7 @@ export default function CalendarScreen() {
             </View>
 
             <View style={{ flexDirection: "row", marginBottom: 4 }}>
-              <Text style={[styles.timeHalf, { marginLeft: 4, }]}>
+              <Text style={[styles.timeHalf, { marginLeft: 4 }]}>
                 Start Time
               </Text>
               <View style={{ width: 12 }} />
@@ -707,20 +815,26 @@ export default function CalendarScreen() {
               </Text>
             </View>
 
-
             {/* Start time row (picker) */}
             <View style={styles.inputRow}>
-
-              <TouchableOpacity onPress={() => openTimePicker("start")} style={[styles.input, { }]}>
+              <TouchableOpacity
+                onPress={() => openTimePicker("start")}
+                style={[styles.input, {}]}
+              >
                 <Text>{startTime}</Text>
               </TouchableOpacity>
               <Text style={styles.timeDash}> — </Text>
-              <TouchableOpacity onPress={() => openTimePicker("end")} style={[styles.input, {  }]}>
+              <TouchableOpacity
+                onPress={() => openTimePicker("end")}
+                style={[styles.input, {}]}
+              >
                 <Text>{endTime}</Text>
               </TouchableOpacity>
             </View>
-            <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4,  }}>Duration: {getDuration(startTime,endTime)}</Text>
-            
+            <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4 }}>
+              Duration: {getDuration(startTime, endTime)}
+            </Text>
+
             {/* Repeat toggle */}
             <View style={[styles.inputRow, { alignItems: "center" }]}>
               <TouchableOpacity
@@ -731,7 +845,7 @@ export default function CalendarScreen() {
                 style={[
                   styles.repeatToggle,
                   repeatOn ? styles.repeatToggleOn : styles.repeatToggleOff,
-                  { flexDirection: "row", alignItems: "center", gap: 2 }
+                  { flexDirection: "row", alignItems: "center", gap: 2 },
                 ]}
               >
                 <MaterialCommunityIcons
@@ -740,16 +854,26 @@ export default function CalendarScreen() {
                   color={repeatOn ? "#ffffff" : "#031926"}
                   style={{ marginRight: 2 }}
                 />
-                <Text style={repeatOn ? styles.repeatToggleTextOn : styles.repeatToggleTextOff}>
+                <Text
+                  style={
+                    repeatOn
+                      ? styles.repeatToggleTextOn
+                      : styles.repeatToggleTextOff
+                  }
+                >
                   Repeat
                 </Text>
               </TouchableOpacity>
             </View>
 
-
             {repeatOn && (
               <>
-                <View style={[styles.inputRow, { alignItems: "center", marginTop: 10 }]}>
+                <View
+                  style={[
+                    styles.inputRow,
+                    { alignItems: "center", marginTop: 10 },
+                  ]}
+                >
                   <View style={styles.repeatHalf}>
                     <Text style={styles.unitText}>Every</Text>
                     <TextInput
@@ -759,7 +883,12 @@ export default function CalendarScreen() {
                       value={repeatEveryWeeks}
                       onChangeText={(v) =>
                         setRepeatEveryWeeks(
-                          String(Math.max(1, Math.min(52, parseInt(v || "1", 10) || 1)))
+                          String(
+                            Math.max(
+                              1,
+                              Math.min(52, parseInt(v || "1", 10) || 1)
+                            )
+                          )
                         )
                       }
                       style={[styles.miniInput, { marginHorizontal: 8 }]}
@@ -772,7 +901,7 @@ export default function CalendarScreen() {
                     <Text style={styles.unitText}>Until</Text>
                     <TouchableOpacity
                       onPress={openDatePickerForUntil}
-                      style={[styles.input,{ marginLeft: 8 }]}
+                      style={[styles.input, { marginLeft: 8 }]}
                       disabled={isEditing && editingHasRecurrence}
                     >
                       <Text>{repeatUntil}</Text>
@@ -786,8 +915,19 @@ export default function CalendarScreen() {
 
             {/* Add location */}
             <View style={[styles.inputRow, { marginTop: 15 }]}>
-              <View style={{ width: 110, flexDirection: "row", alignItems: "center" }}>
-                <MaterialCommunityIcons name="map-marker" size={18} color="#031926" style={{ marginRight: 3 }} />
+              <View
+                style={{
+                  width: 110,
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="map-marker"
+                  size={18}
+                  color="#031926"
+                  style={{ marginRight: 3 }}
+                />
                 <Text style={{ color: "#031926" }}>Add location</Text>
               </View>
 
@@ -801,8 +941,19 @@ export default function CalendarScreen() {
 
             {/* Add note */}
             <View style={styles.inputRow}>
-              <View style={{ width: 110, flexDirection: "row", alignItems: "center" }}>
-                <MaterialCommunityIcons name="note-text-outline" size={18} color="#031926" style={{ marginRight: 4 }} />
+              <View
+                style={{
+                  width: 110,
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="note-text-outline"
+                  size={18}
+                  color="#031926"
+                  style={{ marginRight: 4 }}
+                />
                 <Text style={{ color: "#031926" }}>Add note</Text>
               </View>
 
@@ -814,7 +965,6 @@ export default function CalendarScreen() {
                 multiline
               />
             </View>
-
           </View>
         </View>
       </Modal>
@@ -824,25 +974,36 @@ export default function CalendarScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.scopeCard}>
             <Text style={styles.scopeTitle}>Delete recurring event</Text>
-            <Text style={styles.scopeSub}>Which events do you want to delete?</Text>
+            <Text style={styles.scopeSub}>
+              Which events do you want to delete?
+            </Text>
             <View style={{ height: 10 }} />
             <TouchableOpacity
               style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() => pendingDeleteEvent && deleteWithScope(pendingDeleteEvent, "ONE")}
+              onPress={() =>
+                pendingDeleteEvent && deleteWithScope(pendingDeleteEvent, "ONE")
+              }
             >
               <Text style={styles.scopeBtnText}>This only</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() => pendingDeleteEvent && deleteWithScope(pendingDeleteEvent, "THIS_AND_FUTURE")}
+              onPress={() =>
+                pendingDeleteEvent &&
+                deleteWithScope(pendingDeleteEvent, "THIS_AND_FUTURE")
+              }
             >
               <Text style={styles.scopeBtnText}>This and following</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() => pendingDeleteEvent && deleteWithScope(pendingDeleteEvent, "ALL")}
+              onPress={() =>
+                pendingDeleteEvent && deleteWithScope(pendingDeleteEvent, "ALL")
+              }
             >
-              <Text style={[styles.scopeBtnText, { color: "#d32f2f" }]}>All events</Text>
+              <Text style={[styles.scopeBtnText, { color: "#d32f2f" }]}>
+                All events
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.scopeBtn, { backgroundColor: "#f3f3f3" }]}
@@ -880,7 +1041,9 @@ export default function CalendarScreen() {
               style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
               onPress={() => editWithScope("ALL")}
             >
-              <Text style={[styles.scopeBtnText, { color: "#d32f2f" }]}>All events</Text>
+              <Text style={[styles.scopeBtnText, { color: "#d32f2f" }]}>
+                All events
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.scopeBtn, { backgroundColor: "#f3f3f3" }]}
@@ -894,10 +1057,11 @@ export default function CalendarScreen() {
 
       {savedBanner && (
         <View style={styles.savedAlert}>
-          <Text style={{ color: "#ffffff", fontWeight: "600" }}>The session has been saved</Text>
+          <Text style={{ color: "#ffffff", fontWeight: "600" }}>
+            The session has been saved
+          </Text>
         </View>
       )}
     </View>
   );
 }
-
