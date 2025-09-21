@@ -24,6 +24,7 @@ import {
   serverTimestamp,
   deleteDoc,
   doc,
+  updateDoc,
 } from "firebase/firestore";
 import { db, auth } from "@/firebase/firebaseConfig";
 
@@ -152,6 +153,13 @@ export default function CalendarScreen() {
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [loadingTeams, setLoadingTeams] = useState(false);
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
+  const [sessionTeams, setSessionTeams] = useState<Record<string, string>>({});
+
+  const nameById = React.useMemo(
+  () => Object.fromEntries(coachTeams.map(t => [t.id, t.name])),
+  [coachTeams]
+  );
+
 
   // Calendar state
   const [calendarId, setCalendarId] = useState<string | null>(null);
@@ -174,10 +182,10 @@ export default function CalendarScreen() {
   const [notes, setNotes] = useState("");
   const [savedBanner, setSavedBanner] = useState(false);
 
-  // Compute duration against the same draft date to avoid cross-day artifacts
+
   const startComposed = composeDraftDateTime(draftDate, startTime);
   const endComposed = composeDraftDateTime(draftDate, endTime);
-  // Optional guard: if end <= start, treat as next-day session
+
   const _end = endComposed <= startComposed ? new Date(endComposed.getTime() + 24 * 60 * 60 * 1000) : endComposed;
 
 
@@ -209,7 +217,6 @@ export default function CalendarScreen() {
     initCalendar();
   }, []);
 
-  // Load teams when modal opens (keeps startup fast; avoids blocking UI)
   useEffect(() => {
     if (!open) return;
     (async () => {
@@ -250,7 +257,6 @@ export default function CalendarScreen() {
     }
   }
 
-  // Month dots from Firestore teamSessions (non-blocking; ignore errors)
   async function refreshMonthDots(
     calId: string,
     yyyyMmDd: string,
@@ -261,7 +267,6 @@ export default function CalendarScreen() {
       const start = firstDayOfMonth(yyyyMmDd);
       const end = lastDayOfMonth(yyyyMmDd);
 
-      // If your teamSessions.startAt is a Firestore Timestamp, compare with Timestamp
       const sessionsRef = collection(db, "teamSessions");
       const qSessions = query(
         sessionsRef,
@@ -282,7 +287,6 @@ export default function CalendarScreen() {
       });
 
       const newMarked: Record<string, any> = {};
-      let idxHint = 0;
       dayDots.forEach((teamsSet, day) => {
         const dots = Array.from(teamsSet.keys())
           .slice(0, 5)
@@ -303,7 +307,6 @@ export default function CalendarScreen() {
       setMarked(newMarked);
     } catch (e: any) {
       console.log("[refreshMonthDots] skip dots:", e?.code, e?.message);
-      // Do not throw; keep the rest of the UI working
     }
   }
 
@@ -314,6 +317,27 @@ export default function CalendarScreen() {
     const events = await DeviceCalendar.getEventsAsync([calId], s, e);
     events.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
     setEventsForDay(events);
+
+    const sessionsRef = collection(db, "teamSessions");
+    const q = query(
+      sessionsRef,
+      where("startAt", ">=", Timestamp.fromDate(s)),
+      where("startAt", "<=", Timestamp.fromDate(e))
+    );
+    const snap = await getDocs(q);
+
+      const mapping: Record<string, string> = {};
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as any;
+        if (data.eventId && data.teamId) {
+          const teamName =
+            nameById[data.teamId] ??
+            data.teamName ??
+            data.teamId;
+          mapping[data.eventId] = teamName;
+        }
+      });
+    setSessionTeams(mapping);
   }
 
   async function onMonthChange(m: CalendarDate) {
@@ -352,11 +376,20 @@ export default function CalendarScreen() {
     setEndTime(new Date(event.endDate));
     setLocation(event.location || "");
     setNotes(event.notes || "");
+    (async () => {
+    const sessionsRef = collection(db, "teamSessions");
+    const q = query(sessionsRef, where("eventId", "==", event.id));
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      const data = snap.docs[0].data() as any;
+      setSelectedTeamId(data.teamId || null);
+    }
+  })();
     setOpen(true);
   }
 
   function composeDraftDateTime(yyyyMmDd: string, t: Date) {
-  const d = parseYmd(yyyyMmDd);        // date: yyyy-MM-dd 00:00 local
+  const d = parseYmd(yyyyMmDd); // date: yyyy-MM-dd 00:00 local
   d.setHours(t.getHours(), t.getMinutes(), 0, 0); // copy time-of-day
   return d;
 }
@@ -398,6 +431,22 @@ export default function CalendarScreen() {
         location: location || undefined,
         notes: notes || undefined,
       });
+      const sessionsRef = collection(db, "teamSessions");
+      const q = query(sessionsRef, where("eventId", "==", editingEventId));
+      const snap = await getDocs(q);
+      await Promise.all(
+        snap.docs.map((d) =>
+          updateDoc(doc(db, "teamSessions", d.id), {
+            teamId: selectedTeamId,
+            title,
+            startAt: Timestamp.fromDate(start),
+            endAt: Timestamp.fromDate(end),
+            location: location || "",
+            coachNote: notes || "",
+            updatedAt: serverTimestamp(),
+          })
+        )
+      );
     } else {
       const eventId = await DeviceCalendar.createEventAsync(calendarId, {
         title,
@@ -412,6 +461,7 @@ export default function CalendarScreen() {
       }
       await addDoc(collection(db, "teamSessions"), {
         teamId: selectedTeamId,
+        teamName: coachTeams.find(t => t.id === selectedTeamId)?.name ?? "Unknown",
         title,
         startAt: Timestamp.fromDate(start),
         endAt: Timestamp.fromDate(end),
@@ -524,6 +574,11 @@ async function askDelete(event: DeviceCalendar.Event) {
                   <Text style={[styles.textFix, { fontWeight: "600" }]}>
                     {event.title || "Session"}
                   </Text>
+                </View>
+
+                <View style={[styles.cardRow, styles.rowFix]}>
+                  <MaterialCommunityIcons name="account-group" size={14} color="#031926" style={styles.iconFix} />
+                  <Text style={styles.textFix}>{sessionTeams[event.id] || "No Team"}</Text>
                 </View>
 
                 <View style={[styles.cardRow, styles.rowFix]}>
@@ -661,9 +716,6 @@ async function askDelete(event: DeviceCalendar.Event) {
               teams={coachTeams}
               value={selectedTeamId}
               onChange={(id) => setSelectedTeamId(id)}
-              // If you later add loading/error states for teams, wire them here:
-              // loading={loadingTeams}
-              // error={teamLoadError}
             />
 
             <View style={[styles.sectionDivider, { marginTop: 14 }]} />
