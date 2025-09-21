@@ -1,6 +1,16 @@
 // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
+import { initializeApp, getApps, getApp } from "firebase/app";
+import {
+  getFirestore,
+  collection as _collection,
+  addDoc as _addDoc,
+  getDocs as _getDocs,
+  query as _query,
+  where as _where,
+  Timestamp as _Timestamp,
+  serverTimestamp as _serverTimestamp,
+} from "firebase/firestore";
+import { getAuth } from "firebase/auth";
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
@@ -16,5 +26,15 @@ export const firebaseConfig = {
   measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// Initialize Firebase
-export const APP = initializeApp(firebaseConfig);
+export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+
+export const db = getFirestore(app);
+export const auth = getAuth(app);
+
+export const collection = _collection;
+export const addDoc = _addDoc;
+export const getDocs = _getDocs;
+export const query = _query;
+export const where = _where;
+export const Timestamp = _Timestamp;
+export const serverTimestamp = _serverTimestamp;
