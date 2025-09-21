@@ -38,10 +38,8 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
   return (
     //Better to use flatList to parse long list of data.
     //Since Scrollview loads all the data at the same time
-    <View>
-      {pTitle != null ? (
-        <Text style={[styles.cardTitleText]}>{pTitle}</Text>
-      ) : null}
+    <View className=" border p-2 rounded-3xl border-green-950 bg-slate-300">
+      {pTitle != null ? <Text className=" text-2xl flex text-center mb-4">{pTitle}</Text> : null}
       <ScrollView style={styles.scrollViewBox}>
         {listOfCards.map((card, index) => (
           <SessionCard

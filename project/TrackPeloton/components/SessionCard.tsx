@@ -3,6 +3,7 @@ import { timeConverter } from "@/_utils/timeUtils";
 import { FontAwesome6 } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
+import { Float } from "react-native/Libraries/Types/CodegenTypes";
 import SessionCardEditModal from "./ui/SessionCardEditModal";
 
 export type SessionCardTime = {
@@ -12,6 +13,8 @@ export type SessionCardTime = {
 
 export type SessionCardLocation = {
   locationName: string;
+  latitude: Float;
+  longitude: Float;
 };
 
 // export type SessionCardPerms = {

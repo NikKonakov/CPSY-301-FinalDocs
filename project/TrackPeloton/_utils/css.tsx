@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     shadowColor: "black",
     shadowOpacity: 10,
     shadowRadius: 20,
-    height: "60%",
+    height: "80%",
   },
 });
 

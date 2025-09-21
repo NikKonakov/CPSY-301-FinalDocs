@@ -47,16 +47,28 @@ export default function HomeScreen() {
   return (
     <View style={styles.topContainer}>
       {/* Greeting Row */}
-      <View style={styles.greetingRow}>
-        <View>
+      <View className=" flex flex-row justify-between mb-4">
+        <View className=" w-1/2">
           <SmartMessageDisplayer name={userData.user.name} />
-          <Text style={styles.headerText}>{greeting}</Text>
+          {/* Random greeting for */}
+          <Text className=" text-2xl">{greeting}</Text>
         </View>
         {userData.user.photo && (
-          <Image
-            source={{ uri: userData.user.photo }}
-            style={styles.userImage}
-          />
+          <TouchableOpacity
+            onPress={() => {
+              console.log("Pressed LogOut Button");
+              signOutFunc();
+            }}
+          >
+            <Image
+              style={{
+                width: 64, // or your desired width
+                height: 64, // or your desired height
+                borderRadius: 32, // for rounded corners
+              }}
+              source={{ uri: userData.user.photo }}
+            />
+          </TouchableOpacity>
         )}
       </View>
       {/* Cards Row */}
@@ -67,7 +79,7 @@ export default function HomeScreen() {
         }}
       />
       {/* Sign Out Button */}
-      <View style={styles.bottomContainer}>
+      {/* <View style={styles.bottomContainer}>
         <TouchableOpacity
           style={styles.secondaryButton}
           onPress={() => {
@@ -76,7 +88,7 @@ export default function HomeScreen() {
         >
           <Text style={styles.buttonTextSecondary}>Sign Out</Text>
         </TouchableOpacity>
-      </View>
+      </View> */}
     </View>
   );
 }

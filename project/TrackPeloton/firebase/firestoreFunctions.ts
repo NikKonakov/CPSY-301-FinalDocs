@@ -1,16 +1,21 @@
-import { SessionCardLocation, SessionCardTime } from "@/components/SessionCard";
 import { initializeApp } from "firebase/app";
-import { collection, getFirestore } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  getFirestore,
+  onSnapshot,
+  query,
+  QueryConstraint,
+  setDoc,
+  UpdateData,
+  updateDoc,
+} from "firebase/firestore";
 import { firebaseConfig } from "./firebaseConfig";
-
-interface IConvertDataToDBFormat {
-  (
-    title: string,
-    location: SessionCardLocation,
-    time: SessionCardTime,
-    coachNote: string
-  ): FirestoreEventData;
-}
+import { FirebaseReturnedDocument } from "./firebaseFileTypes";
 
 export type FirestoreEventData = {
   coachNote: string;
@@ -36,15 +41,234 @@ const app = initializeApp(firebaseConfig);
 // Initialize Cloud Firestore and get a reference to the service
 const db = getFirestore(app);
 
-const eventCollectionRef = collection(db, "events");
+// const parseToDB = (pSessionCard: SessionCardProps): FirestoreEventData => {
+//   return {
+//     coachNote: pSessionCard.coachNote,
+//     eventTitle: pSessionCard.cardTitle,
+//     location: [
+//       String(pSessionCard.location.locationName),
+//       String(pSessionCard.location.latitude),
+//       String(pSessionCard.location.longitude),
+//     ],
+//     time: [pSessionCard.time.startTime, pSessionCard.time.endTime],
+//   };
+// };
 
-const convertToDBFormat: IConvertDataToDBFormat = (
-  title: string,
-  location: SessionCardLocation,
-  time: SessionCardTime,
-  coachNote: string
+// const parseToApp = (pDBData: FirestoreEventData): SessionCardProps => {
+//   return {
+//     coachNote: pDBData.coachNote,
+//     cardTitle: pDBData.eventTitle,
+//     location: {
+//       locationName: pDBData.location[0],
+//       latitude: Number(pDBData.location[1]),
+//       longitude: Number(pDBData.location[2]),
+//     },
+//     time: {
+//       startTime: pDBData.time[0],
+//       endTime: pDBData.time[1],
+//     },
+//     permissionLevel: 3,
+//   };
+// };
+
+//FETCHING GENERIC FUNCTIONS
+
+const getDocument = async <T>(
+  docId: string,
+  pCollection: string,
+  isTest: boolean = false
+): Promise<(T & FirebaseReturnedDocument) | null> => {
+  const docRef = doc(db, pCollection, docId);
+  const docSnap = await getDoc(docRef);
+
+  if (docSnap.exists()) {
+    if (isTest) {
+      console.log(
+        `Fetched from collection ${pCollection} with ID: ${docId}`,
+        docSnap.data()
+      );
+    }
+    //Casting docSnap to T
+    return { ...(docSnap.data() as T), id: docSnap.id };
+  } else {
+    if (isTest) {
+      let msg = `FAILED to Fetch from collection ${pCollection} with ID: ${docId}`;
+      console.error(msg);
+      alert(msg);
+    }
+    return null;
+  }
+};
+/**
+ *
+ * Example for queryConstraints
+ * 	where("status", "==", "active")
+ * 	where("age", ">=", 18)
+ * 	where("category", "in", ["soccer", "basketball"])
+ * 	orderBy("startTime", "asc") // ascending
+ * 	orderBy("startTime", "desc") // descending
+ * 	limit(5)
+ *
+ * @param pCollection
+ * @param queryConstraints
+ * @param isTest
+ * @returns
+ */
+const getDocuments = async <T extends FirebaseReturnedDocument>(
+  pCollection: string,
+  queryConstraints: QueryConstraint[] = [],
+  isTest: boolean = false
+): Promise<(T & FirebaseReturnedDocument)[]> => {
+  const collectionReference = collection(db, pCollection);
+  //Check if queryConstraints value has anything in it. By default its empty
+  const q =
+    queryConstraints.length > 0
+      ? query(collectionReference, ...queryConstraints)
+      : collectionReference;
+  const snapshot = await getDocs(q);
+  const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
+
+  snapshot.forEach((doc) => {
+    returnedCollection.push({
+      ...(doc.data() as T),
+      id: doc.id,
+    });
+  });
+  if (isTest) {
+    console.log(`Collection Snapstop`, snapshot);
+    console.log(`Returned everything from ${pCollection} `, returnedCollection);
+  }
+  return returnedCollection;
+};
+
+//Real Time updates for a collection
+/**
+ * It is a function that allows to listen any firestore collections, when they update.
+ * To start listening, initialize arrow function in your code with callback.
+ * To stop listening just call initialized function.
+ * @param callback Any function that would be executed after the data has been returned
+ * @param pCollection Firebase collection
+ */
+const listenToCollection = <T extends FirebaseReturnedDocument[]>(
+  callback: Function,
+  pCollection: string
 ) => {
-  return {eventTitle: title,
-    location: [location.locationName, location]
-  };
+  const unsubscribe = onSnapshot(collection(db, pCollection), (snapshot) => {
+    const returnedCollection: FirebaseReturnedDocument[] = [];
+    snapshot.forEach((returnedDoc) => {
+      returnedCollection.push({ ...returnedDoc.data(), id: returnedDoc.id });
+    });
+    callback(returnedCollection);
+  });
+  //Closes listening channel
+  return unsubscribe;
+};
+
+//ADDER GENERICS
+
+//Have to tell TS that T has to be object.
+const addDocument = async <T extends object>(
+  object: T,
+  pCollection: string,
+  isTest: boolean = false
+): Promise<string> => {
+  const docRef = await addDoc(collection(db, pCollection), object);
+
+  if (isTest) {
+    console.log(
+      `FB_ADD_DOC:A new document has been to collection ${pCollection} with ID:${docRef.id}`
+    );
+  }
+  return docRef.id;
+};
+
+//SETTER GENERICS
+
+const setDocument = async <T>(
+  object: T & FirebaseReturnedDocument,
+  pCollection: string,
+  isTest: boolean = false
+) => {
+  let originalFetch;
+  let newFetch;
+  if (isTest) {
+    console.log(
+      `FB_SET_DOC:Set Document function has been fired with ID: ${object.id}`
+    );
+    console.log(`FB_SET_DOC:Fetching Old Document`);
+    originalFetch = await getDocument(object.id, pCollection, isTest);
+  }
+  const docRef = doc(db, pCollection, object.id);
+  await setDoc(docRef, object);
+  if (isTest) {
+    console.log(`FB_SET_DOC:Fetching New Document`);
+    newFetch = await getDocument(object.id, pCollection, isTest);
+    if (originalFetch !== newFetch) {
+      console.log(`FB_SET_DOC:Document value has been changed`);
+    } else {
+      console.log(`FB_SET_DOC:Document has not been changed`);
+    }
+    console.log(`FB_SET_DOC:New Doc`, originalFetch);
+    console.log(`FB_SET_DOC:Old Doc`, newFetch);
+  }
+};
+
+const updateDocument = async <T extends FirebaseReturnedDocument>(
+  object: UpdateData<T> & FirebaseReturnedDocument, //Allows to pass Partial type to firebase! Thanks claude!
+  pCollection: string,
+  isTest: boolean = false
+) => {
+  let originalFetch;
+  let newFetch;
+  if (isTest) {
+    console.log(
+      `FB_UPD_DOC:Set Document function has been fired with ID: ${object.id}`
+    );
+    console.log(`FB_UPD_DOC:Fetching Old Document`);
+    originalFetch = await getDocument(object.id, pCollection, isTest);
+  }
+  const docRef = doc(db, pCollection, object.id);
+  await updateDoc(docRef, object);
+  if (isTest) {
+    console.log(`FB_UPD_DOC:Fetching New Document`);
+    newFetch = await getDocument(object.id, pCollection, isTest);
+    if (originalFetch !== newFetch) {
+      console.log(`FB_UPD_DOC:Document value has been changed`);
+    } else {
+      console.log(`FB_UPD_DOC:Document has not been changed`);
+    }
+    console.log(`FB_UPD_DOC:New Doc`, originalFetch);
+    console.log(`FB_UPD_DOC:Old Doc`, newFetch);
+  }
+};
+
+//DELETE GENERIC
+
+const deleteDocument = async <T>(
+  object: T & FirebaseReturnedDocument,
+  pCollection: string,
+  isTest: boolean = false
+) => {
+  let originalFetch;
+  let newFetch;
+  if (isTest) {
+    console.log(
+      `FB_DEL_DOC:Set Document function has been fired with ID: ${object.id}`
+    );
+    console.log(`FB_DEL_DOC:Fetching Old Document`);
+    originalFetch = await getDocument(object.id, pCollection, isTest);
+  }
+  const docRef = doc(db, pCollection, object.id);
+  await deleteDoc(docRef);
+  if (isTest) {
+    console.log(`FB_DEL_DOC:Fetching New Document`);
+    newFetch = await getDocument(object.id, pCollection, isTest);
+    if (originalFetch !== newFetch) {
+      console.log(`FB_DEL_DOC:Document value has been changed`);
+    } else {
+      console.log(`FB_DEL_DOC:Document has not been changed`);
+    }
+    console.log(`FB_DEL_DOC:New Doc`, originalFetch);
+    console.log(`FB_DEL_DOC:Old Doc`, newFetch);
+  }
 };
