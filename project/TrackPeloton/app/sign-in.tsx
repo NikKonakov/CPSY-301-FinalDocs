@@ -1,10 +1,10 @@
+import "@/_utils/global.css";
 import { useSession } from "@/context/ctx";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import * as WebBrowser from "expo-web-browser";
+import { verifyInstallation } from "nativewind";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import "@/_utils/global.css";
-import { verifyInstallation } from "nativewind";
 
 WebBrowser.maybeCompleteAuthSession();
 

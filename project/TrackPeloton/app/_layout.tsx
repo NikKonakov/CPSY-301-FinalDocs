@@ -35,6 +35,10 @@ function RootLayoutNavigator() {
           name="(app)"
           options={{ headerShown: false }}
         ></Stack.Screen>
+        <Stack.Screen
+          name="chat/[chatId]"
+          options={{ headerShown: false }}
+        ></Stack.Screen>
       </Stack.Protected>
 
       <Stack.Protected guard={!session}>
