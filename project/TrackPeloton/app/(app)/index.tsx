@@ -6,7 +6,7 @@ import { useSession } from "@/context/ctx";
 import { User } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
 import React, { useEffect, useMemo, useState } from "react";
-import { Text, View, ScrollView } from "react-native";
+import { Text, View, ScrollView, SafeAreaView } from "react-native";
 import { router } from "expo-router";
 import { collection, onSnapshot, query, where, orderBy, Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/firebaseConfig";
@@ -156,36 +156,38 @@ export default function HomeScreen() {
 
 
   return (
-    <ScrollView contentContainerStyle={styles.scrollContainer}>
-      <View style={styles.topContainer}>
-          <GreetingRow
-            name={userData.user.name}
-            photo={userData.user.photo}
-            greeting={greeting}
-          />
-
-          <SessionFilters value={filter} onChange={setFilter} count={filteredCards.length} />
-
-            {cardsForUI.length ? (
-            <SessionCardMapperByDate
-              childrenProps={{
-                title: "Upcoming Sessions",
-                sessionCards: cardsForUI,
-                onStartTracking: startTracking,
-                onOpenCalendar: openInCalendar,
-              }}
+    <SafeAreaView style={{flex: 1, backgroundColor: '#fff'}}>
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <View style={styles.topContainer}>
+            <GreetingRow
+              name={userData.user.name}
+              photo={userData.user.photo}
+              greeting={greeting}
             />
-          ) : (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>No sessions found</Text>
-              <Text style={styles.emptyDesc}>Create a session from the Calendar.</Text>
-            </View>
-          )}
-          <FooterButtons
-            onManageTeams={() => router.push("/athlete-manager")}
-            onSignOut={signOutFunc}
-          />
-       </View>
-     </ScrollView>
+
+            <SessionFilters value={filter} onChange={setFilter} count={filteredCards.length} />
+
+              {cardsForUI.length ? (
+              <SessionCardMapperByDate
+                childrenProps={{
+                  title: "Upcoming Sessions",
+                  sessionCards: cardsForUI,
+                  onStartTracking: startTracking,
+                  onOpenCalendar: openInCalendar,
+                }}
+              />
+            ) : (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>No sessions found</Text>
+                <Text style={styles.emptyDesc}>Create a session from the Calendar.</Text>
+              </View>
+            )}
+            <FooterButtons
+              onManageTeams={() => router.push("/athlete-manager")}
+              onSignOut={signOutFunc}
+            />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
    );
  }

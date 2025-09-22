@@ -42,6 +42,12 @@ function RootLayoutNavigator() {
           name="athlete-manager"
           options={{ headerShown: false }}
         />
+
+        {/* chat */}
+        <Stack.Screen
+          name="chat/[chatId]"
+          options={{ headerShown: false }}
+        />
       </Stack.Protected>
 
       <Stack.Protected guard={!session}>
