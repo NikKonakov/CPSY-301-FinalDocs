@@ -62,8 +62,10 @@ function colorForTeam(teamId: string) {
 }
 
 // duration in minutes
-function diffMinutes(a: Date, b: Date) {
-  return Math.max(0, Math.round((b.getTime() - a.getTime()) / ONE_MINUTE));
+function diffMinutes(a: Date, b: Date): number {
+  const diffMs = b.getTime() - a.getTime();
+  if (diffMs <= 0) return 0;
+  return Math.round(diffMs / ONE_MINUTE);
 }
 
 // Chip-based team selector
@@ -734,7 +736,7 @@ export default function CalendarScreen() {
               </TouchableOpacity>
             </View>
             <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4 }}>
-              Duration: {diffMinutes(startComposed, _end)} mins
+              Duration: {diffMinutes(startTime, endTime)} mins
             </Text>
 
             {/* teams */}

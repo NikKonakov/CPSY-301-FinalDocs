@@ -155,12 +155,15 @@ export default function HomeScreen() {
       <View style={styles.topContainer}>
         {/* Greeting Row */}
         <View style={styles.greetingRow}>
-          <View>
+          <View style={styles.greetingLeft}>
             <SmartMessageDisplayer name={userData.user.name} />
             <Text style={styles.headerText}>{greeting}</Text>
           </View>
           {userData.user.photo && (
-            <Image source={{ uri: userData.user.photo }} style={styles.userImage} />
+            <Image
+              source={{ uri: userData.user.photo }}
+              style={[styles.userImage, styles.userImageFixed]}
+            />
           )}
         </View>
 
@@ -291,7 +294,7 @@ export default function HomeScreen() {
             style={[styles.actionFooterBtn, styles.managerBtn]}
             onPress={() => router.push("/athlete-manager")}
           >
-            <Text style={styles.managerBtnText}>Athlete Manager</Text>
+            <Text style={styles.managerBtnText}>Manage Teams</Text>
           </TouchableOpacity>
         </View>
 

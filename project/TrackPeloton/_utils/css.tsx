@@ -165,17 +165,24 @@ const styles = StyleSheet.create({
   },
   greetingRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 16,
   },
+
+  greetingLeft: {
+  flex: 1,
+  minWidth: 0,
+  marginRight: 12,
+  },
+
   greetingText: {
     fontSize: 16,
     color: appColorPallette.mainColorPallete[700],
     fontWeight: "500",
   },
+
   headerText: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: "700",
     color: appColorPallette.mainColorPallete[900],
   },
@@ -183,6 +190,11 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
+  },
+
+  userImageFixed: {
+  flexShrink: 0,
+  marginLeft: 4,
   },
   card: {
     backgroundColor: appColorPallette.mainColorPallete[100],
@@ -569,8 +581,17 @@ disabledBtn: {
 actionText: {
   fontWeight: "700",
   fontSize: 14,
-}
-
+},
+input: {
+  borderWidth: 1,
+  borderColor: "#E5E5EA",
+  backgroundColor: "#FFFFFF",
+  borderRadius: 10,
+  paddingHorizontal: 12,
+  paddingVertical: 10,
+  fontSize: 14,
+  color: "#323232",
+},
 
 },
 
