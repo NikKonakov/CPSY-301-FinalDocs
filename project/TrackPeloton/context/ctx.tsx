@@ -4,14 +4,14 @@ import {
   GOOGLE_CLIENT_IOS_ID,
   GOOGLE_CLIENT_WEB_ID,
 } from "@/constants/constants";
-import { DB } from "@/firebase/firestoreFunctions";
+import { FirebaseBaseUser } from "@/firebase/firebaseFileTypes";
+import { addDocument, DB } from "@/firebase/firestoreFunctions";
 import type { AuthPayload } from "@/types/auth";
 import {
   getAuth,
   GoogleAuthProvider,
   signInWithCredential,
 } from "@react-native-firebase/auth";
-import { collection } from "@react-native-firebase/firestore";
 import {
   GoogleSignin,
   isErrorWithCode,
@@ -66,10 +66,29 @@ export function useSession() {
 
 async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
   const email = authPayload.user?.email as string;
-  const colRef = collection(DB, "users");
-  const q = colRef.where("email", "==", email);
-  const querySnapshot = await q.get();
-  console.log(querySnapshot);
+  const db_collection: string = "authUsers";
+  try {
+    const snapshot = await DB.collection(db_collection)
+      .where("email", "==", email)
+      .limit(1)
+      .get();
+    if (!snapshot.empty) {
+      let oldUser: FirebaseBaseUser = snapshot.docs[0];
+      console.log(oldUser);
+    } else {
+      let newUser: FirebaseBaseUser = {
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        lastSignedIn: new Date(),
+        email: authPayload.user?.email as string,
+        name: authPayload.user?.name as string,
+        role: "athlete",
+      };
+      addDocument<FirebaseBaseUser>(newUser, db_collection);
+    }
+  } catch (e) {
+    console.error(`CTX:=> Error has occured: ${e}`);
+  }
 }
 
 export function SessionProvider({ children }: PropsWithChildren) {
@@ -77,7 +96,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const [trigger, setTrigger] = useState(0);
 
   useEffect(() => {
+    //Simple trigger to execute useEffect out of syncronous founction.
+    //Fires one time, when the app renders firstly
     if (trigger > 0) {
+      //Button on the sing in page.
       const handleGoogleSignIn = async () => {
         try {
           // Android Flow
@@ -142,12 +164,13 @@ export function SessionProvider({ children }: PropsWithChildren) {
       handleGoogleSignIn();
     } else {
       console.warn(
-        "RN_DEV_WARN: ",
+        "RN_DEV_WARN:",
         "ctx's useEffect tried to fetch data from Google"
       );
     }
   }, [trigger]);
 
+  //Subscribe for changes in authentification, like change of roles.
   React.useEffect(() => {}, []);
   return (
     <AuthContext.Provider

@@ -2,7 +2,6 @@ import { useSession } from "@/context/ctx";
 import "@/global.css";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import * as WebBrowser from "expo-web-browser";
-import { verifyInstallation } from "nativewind";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
@@ -14,7 +13,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginPage() {
   const { signIn, session } = useSession();
-  verifyInstallation();
+  // verifyInstallation();
   return (
     <View style={styles.background}>
       <View style={styles.loginBox}>

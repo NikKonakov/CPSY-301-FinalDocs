@@ -8,6 +8,7 @@ import "../global.css";
 
 import { SessionProvider, useSession } from "@/context/ctx";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -31,9 +32,13 @@ export default function RootLayout() {
 
 function RootLayoutNavigator() {
   const { session, isLoading } = useSession();
+  // console.log(
+  //   `ROOT_LAYOUT:=> GoogleSignIn: Prev Sign In => ${GoogleSignin.hasPreviousSignIn()}`
+  // );
+  // console.log(`ROOT_LAYOUT:=> Session ${session}`);
   return (
     <Stack>
-      <Stack.Protected guard={session != null}>
+      <Stack.Protected guard={GoogleSignin.hasPreviousSignIn()}>
         <Stack.Screen
           name="(app)"
           options={{ headerShown: false }}
