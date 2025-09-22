@@ -5,13 +5,14 @@ import {
   GOOGLE_CLIENT_WEB_ID,
 } from "@/constants/constants";
 import { FirebaseBaseUser } from "@/firebase/firebaseFileTypes";
-import { addDocument, DB } from "@/firebase/firestoreFunctions";
+import { addDocument, DB, updateDocument } from "@/firebase/firestoreFunctions";
 import type { AuthPayload } from "@/types/auth";
 import {
   getAuth,
   GoogleAuthProvider,
   signInWithCredential,
 } from "@react-native-firebase/auth";
+import * as RNFB_DB from "@react-native-firebase/firestore";
 import {
   GoogleSignin,
   isErrorWithCode,
@@ -45,6 +46,7 @@ type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
   session: string | null;
+  userData: FirebaseBaseUser | null;
   isLoading: boolean;
 };
 
@@ -53,6 +55,7 @@ const AuthContext = createContext<AuthContextType>({
   signOut: () => null,
   session: null,
   isLoading: false,
+  userData: null,
 });
 
 // This hook can be used to access the user info.
@@ -64,18 +67,47 @@ export function useSession() {
   return userData;
 }
 
+async function firestoreDoQueryByEmail(authPayload: AuthPayload) {
+  const email = authPayload.user?.email as string;
+  const db_collection: string = "authUsers";
+  try {
+    const querySnapshot = await RNFB_DB.getFirestore()
+      .collection(db_collection)
+      .where("email", "==", email)
+      .limit(1)
+      .get();
+    if (!querySnapshot.empty) {
+      querySnapshot.forEach((element) => {
+        return element.id;
+      });
+    }
+  } catch (e) {
+    console.error(`CTX:=> Error has occured: ${e}`);
+  }
+}
+
 async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
   const email = authPayload.user?.email as string;
   const db_collection: string = "authUsers";
   try {
-    const snapshot = await DB.collection(db_collection)
+    const querySnapshot = await RNFB_DB.getFirestore()
+      .collection(db_collection)
       .where("email", "==", email)
       .limit(1)
       .get();
-    if (!snapshot.empty) {
-      let oldUser: FirebaseBaseUser = snapshot.docs[0];
-      console.log(oldUser);
+    if (!querySnapshot.empty) {
+      let oldUser;
+      querySnapshot.forEach((element) => {
+        oldUser = {
+          id: element.id,
+          ...element.data(),
+          lastSignedIn: new Date(),
+        };
+      });
+      //@ts-ignore
+      updateDocument(oldUser, db_collection);
     } else {
+      //@ts-ignore THIS OBJECT SHOULD NOT HAVE ID
       let newUser: FirebaseBaseUser = {
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -84,7 +116,7 @@ async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
         name: authPayload.user?.name as string,
         role: "athlete",
       };
-      addDocument<FirebaseBaseUser>(newUser, db_collection);
+      addDocument(newUser, db_collection);
     }
   } catch (e) {
     console.error(`CTX:=> Error has occured: ${e}`);
@@ -167,11 +199,58 @@ export function SessionProvider({ children }: PropsWithChildren) {
         "RN_DEV_WARN:",
         "ctx's useEffect tried to fetch data from Google"
       );
+      if (GoogleSignin.hasPreviousSignIn()) {
+        const sessionObject = JSON.parse(session as string);
+        manageFirestoreSignInPersistence(sessionObject);
+        // console.log("CTX:=> DID SIGN IN");
+      }
     }
   }, [trigger]);
 
-  //Subscribe for changes in authentification, like change of roles.
-  React.useEffect(() => {}, []);
+  //Subscribe for changes in authorization
+  //Fires only after session is updated
+  React.useEffect(() => {
+    if (session !== null) {
+      const sessionObject: AuthPayload = JSON.parse(session as string);
+      const email = sessionObject.user?.email as string;
+
+      const fetchAndSubscribe = async () => {
+        try {
+          const querySnapshot = await RNFB_DB.collection(DB, "authUsers")
+            .where("email", "==", email)
+            .limit(1)
+            .get();
+
+          if (!querySnapshot.empty) {
+            const docSnap = querySnapshot.docs[0];
+            const docRef = RNFB_DB.doc(DB, "authUsers", docSnap.id);
+
+            const unsubscribe = RNFB_DB.onSnapshot(docRef, (docSnap) => {
+              if (docSnap.exists()) {
+                console.log(docSnap.data()); // correct way to get document data
+              } else {
+                console.log("Document does not exist");
+              }
+            });
+
+            // Cleanup listener
+            return unsubscribe;
+          } else {
+            console.log("No document found for this email");
+          }
+        } catch (e) {
+          console.error(`Error occurred: ${e}`);
+        }
+      };
+
+      const unsubscribePromise = fetchAndSubscribe();
+
+      // Cleanup function
+      return () => {
+        unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
+      };
+    }
+  }, [session]);
   return (
     <AuthContext.Provider
       value={{

@@ -1,5 +1,20 @@
-import firestore, {
+import { db } from '@/firebase/firebaseConfig';
+import { Query } from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
   FirebaseFirestoreTypes,
+  getDoc,
+  getDocs,
+  getFirestore,
+  onSnapshot,
+  query,
+  QueryConstraint,
+  setDoc,
+  UpdateData,
+  updateDoc,
 } from "@react-native-firebase/firestore";
 import { FirebaseReturnedDocument } from "./firebaseFileTypes";
 
@@ -21,8 +36,8 @@ export type FirestoreEventData = {
   time: [Date, Date];
 };
 
-// Initialize Cloud Firestore - RN Firebase handles this automatically
-export const DB = firestore();
+// Initialize Cloud Firestore and get a reference to the service
+export const DB = getFirestore();
 
 // const parseToDB = (pSessionCard: SessionCardProps): FirestoreEventData => {
 //   return {
@@ -56,13 +71,13 @@ export const DB = firestore();
 
 //FETCHING GENERIC FUNCTIONS
 
-const getDocument = async <T>(
+export const getDocument = async <T>(
   docId: string,
   pCollection: string,
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument) | null> => {
-  const docRef = DB.collection(pCollection).doc(docId);
-  const docSnap = await docRef.get();
+  const docRef = doc(DB, pCollection, docId);
+  const docSnap = await getDoc(docRef);
 
   if (docSnap.exists()) {
     if (isTest) {
@@ -82,265 +97,39 @@ const getDocument = async <T>(
     return null;
   }
 };
-
-/**
- * By Claude AI
- * Type definition for query constraint tuples used with buildQuery function.
- *
- * @example
- * ```typescript
- * // WHERE constraint examples
- * const whereConstraints: QueryConstraintTuple[] = [
- *   ['where', 'status', '==', 'active'],
- *   ['where', 'age', '>=', 18],
- *   ['where', 'tags', 'array-contains', 'featured'],
- *   ['where', 'category', 'in', ['tech', 'science', 'health']]
- * ];
- *
- * // ORDER BY constraint examples
- * const orderConstraints: QueryConstraintTuple[] = [
- *   ['orderBy', 'createdAt'],           // defaults to 'asc'
- *   ['orderBy', 'createdAt', 'asc'],    // explicit ascending
- *   ['orderBy', 'updatedAt', 'desc']    // descending
- * ];
- *
- * // LIMIT constraint examples
- * const limitConstraints: QueryConstraintTuple[] = [
- *   ['limit', 10],
- *   ['limit', 100]
- * ];
- *
- * // Combined usage
- * const combinedConstraints: QueryConstraintTuple[] = [
- *   ['where', 'status', '==', 'published'],
- *   ['where', 'authorId', '==', 'user123'],
- *   ['orderBy', 'publishedAt', 'desc'],
- *   ['limit', 20]
- * ];
- * ```
- */
-export type QueryConstraintTuple =
-  | ["where", string, FirebaseFirestoreTypes.WhereFilterOp, any]
-  | ["orderBy", string, ("asc" | "desc")?]
-  | ["limit", number];
-
-/**
- * By Claude AI
- * Builds a Firestore query by applying constraints to a collection reference.
- *
- * @param collectionRef - The Firestore collection reference to query
- * @param queryConstraints - Array of query constraint tuples
- *
- * @returns FirebaseFirestoreTypes.Query - A Firestore query with applied constraints
- *
- * @example
- * ```typescript
- * // Basic usage
- * const usersRef = firestore().collection('users');
- * const query = buildQuery(usersRef, [
- *   ['where', 'status', '==', 'active'],
- *   ['orderBy', 'createdAt', 'desc'],
- *   ['limit', 10]
- * ]);
- *
- * // Complex queries
- * const complexQuery = buildQuery(usersRef, [
- *   ['where', 'age', '>=', 18],
- *   ['where', 'city', 'in', ['New York', 'Los Angeles']],
- *   ['orderBy', 'lastName', 'asc'],
- *   ['orderBy', 'firstName', 'asc'],
- *   ['limit', 25]
- * ]);
- * ```
- *
- * @description
- * **Supported Constraint Types:**
- *
- * 1. **WHERE Constraints:**
- *    - Format: `['where', fieldPath, operator, value]`
- *    - Operators: `'=='`, `'!='`, `'<'`, `'<='`, `'>'`, `'>='`, `'in'`, `'not-in'`, `'array-contains'`, `'array-contains-any'`
- *    - Examples:
- *      ```typescript
- *      ['where', 'status', '==', 'active']
- *      ['where', 'age', '>=', 21]
- *      ['where', 'tags', 'array-contains', 'featured']
- *      ['where', 'category', 'in', ['tech', 'science']]
- *      ```
- *
- * 2. **ORDER BY Constraints:**
- *    - Format: `['orderBy', fieldPath]` or `['orderBy', fieldPath, direction]`
- *    - Direction: `'asc'` (default) or `'desc'`
- *    - Examples:
- *      ```typescript
- *      ['orderBy', 'createdAt']          // ascending by default
- *      ['orderBy', 'createdAt', 'desc']  // descending
- *      ['orderBy', 'name', 'asc']        // explicit ascending
- *      ```
- *
- * 3. **LIMIT Constraints:**
- *    - Format: `['limit', number]`
- *    - Must be a positive integer
- *    - Examples:
- *      ```typescript
- *      ['limit', 10]
- *      ['limit', 100]
- *      ```
- *
- * **Important Firestore Query Rules:**
- * - When using `orderBy` with inequality (`<`, `<=`, `>`, `>=`), the first `orderBy` must be on the same field as the inequality
- * - You can have multiple `where` clauses, but with limitations on different fields
- * - `in` and `array-contains-any` can have at most 10 comparison values
- * - Compound queries may require composite indexes
- *
- * **Error Handling:**
- * - Invalid constraints are logged as warnings and skipped
- * - The function continues processing remaining constraints if one fails
- * - Returns the collection reference if no valid constraints are provided
- *
- * **Performance Tips:**
- * - Use indexes for fields you frequently query or order by
- * - Limit results to reduce bandwidth and improve performance
- * - Consider pagination for large datasets using `startAfter()` (implement separately)
- */
-const buildQuery = (
-  collectionRef: FirebaseFirestoreTypes.CollectionReference,
-  queryConstraints: QueryConstraintTuple[] = []
-): FirebaseFirestoreTypes.Query => {
-  let query: FirebaseFirestoreTypes.Query = collectionRef;
-
-  queryConstraints.forEach((constraint, index) => {
-    try {
-      if (!Array.isArray(constraint) || constraint.length < 2) {
-        console.warn(
-          `Query constraint at index ${index} is not a valid array:`,
-          constraint
-        );
-        return;
-      }
-
-      const [type, ...args] = constraint;
-
-      switch (type) {
-        case "where":
-          if (args.length !== 3) {
-            throw new Error(
-              `'where' constraint requires exactly 3 arguments [field, operator, value], got ${args.length}`
-            );
-          }
-          const [field, operator, value] = args;
-
-          // Validate field name
-          if (typeof field !== "string" || field.trim() === "") {
-            throw new Error(
-              `'where' constraint field must be a non-empty string, got: ${typeof field}`
-            );
-          }
-
-          query = query.where(field, operator, value);
-          break;
-
-        case "orderBy":
-          if (args.length < 1 || args.length > 2) {
-            throw new Error(
-              `'orderBy' constraint requires 1-2 arguments [field] or [field, direction], got ${args.length}`
-            );
-          }
-          const [orderField, direction = "asc"] = args;
-
-          // Validate field name
-          if (typeof orderField !== "string" || orderField.trim() === "") {
-            throw new Error(
-              `'orderBy' constraint field must be a non-empty string, got: ${typeof orderField}`
-            );
-          }
-
-          // Validate direction
-          if (direction !== "asc" && direction !== "desc") {
-            throw new Error(
-              `'orderBy' direction must be 'asc' or 'desc', got: ${direction}`
-            );
-          }
-
-          query = query.orderBy(orderField, direction);
-          break;
-
-        case "limit":
-          if (args.length !== 1) {
-            throw new Error(
-              `'limit' constraint requires exactly 1 argument [number], got ${args.length}`
-            );
-          }
-          const [limitCount] = args;
-
-          if (
-            typeof limitCount !== "number" ||
-            !Number.isInteger(limitCount) ||
-            limitCount <= 0
-          ) {
-            throw new Error(
-              `'limit' value must be a positive integer, got: ${limitCount} (${typeof limitCount})`
-            );
-          }
-
-          query = query.limit(limitCount);
-          break;
-
-        default:
-          console.warn(
-            `Unknown query constraint type '${type}' at index ${index}. Supported types: 'where', 'orderBy', 'limit'`
-          );
-      }
-    } catch (error) {
-      console.error(
-        `Error applying query constraint at index ${index}:`,
-        error
-      );
-      console.error(`Constraint data:`, constraint);
-      // Continue with other constraints instead of failing completely
-    }
-  });
-
-  return query;
-};
-
 /**
  *
- * Example for queryConstraints (migrated format):
- * 	['where', 'status', '==', 'active']
- * 	['where', 'age', '>=', 18]
- * 	['where', 'category', 'in', ['soccer', 'basketball']]
- * 	['orderBy', 'startTime', 'asc'] // ascending
- * 	['orderBy', 'startTime', 'desc'] // descending
- * 	['limit', 5]
+ * Example for queryConstraints
+ * 	where("status", "==", "active")
+ * 	where("age", ">=", 18)
+ * 	where("category", "in", ["soccer", "basketball"])
+ * 	orderBy("startTime", "asc") // ascending
+ * 	orderBy("startTime", "desc") // descending
+ * 	limit(5)
  *
  * @param pCollection
- * @param queryConstraints
+ * @param queryConstraints //TODO: FIX IT!
  * @param isTest
  * @returns
  */
-const getDocuments = async <T extends FirebaseReturnedDocument>(
+export const getDocuments = async <T extends FirebaseReturnedDocument>(
   pCollection: string,
-  queryConstraints: any[] = [],
+  queryConstraints: FirebaseFirestoreTypes.Query = query(collection(DB, pCollection)),
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument)[]> => {
-  const collectionReference = DB.collection(pCollection);
-
-  // Build query with constraints if any exist
-  const query =
-    queryConstraints.length > 0
-      ? buildQuery(collectionReference, queryConstraints)
-      : collectionReference;
-
-  const snapshot = await query.get();
+  const collectionReference = collection(DB, pCollection);
+  // Check if queryConstraints value has anything in it. By default its empty
+  const snapshot = await getDocs(queryConstraints);
   const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
 
-  snapshot.forEach((doc) => {
+
+  //VS Code's type infer
+  snapshot.forEach((doc: { data: () => T; id: any }) => {
     returnedCollection.push({
       ...(doc.data() as T),
       id: doc.id,
     });
   });
-
   if (isTest) {
     console.log(`Collection Snapshot`, snapshot);
     console.log(`Returned everything from ${pCollection} `, returnedCollection);
@@ -356,15 +145,18 @@ const getDocuments = async <T extends FirebaseReturnedDocument>(
  * @param callback Any function that would be executed after the data has been returned
  * @param pCollection Firebase collection
  */
-const listenToCollection = <T extends FirebaseReturnedDocument[]>(
+export const listenToCollection = <T extends FirebaseReturnedDocument[]>(
   callback: Function,
   pCollection: string
 ) => {
-  const unsubscribe = DB.collection(pCollection).onSnapshot((snapshot) => {
+  const unsubscribe = onSnapshot(collection(DB, pCollection), (snapshot) => {
     const returnedCollection: FirebaseReturnedDocument[] = [];
-    snapshot.forEach((returnedDoc) => {
-      returnedCollection.push({ ...returnedDoc.data(), id: returnedDoc.id });
-    });
+    //VS Code's type infer
+    snapshot.forEach(
+      (returnedDoc: { data: () => FirebaseReturnedDocument; id: any }) => {
+        returnedCollection.push({ ...returnedDoc.data(), id: returnedDoc.id });
+      }
+    );
     callback(returnedCollection);
   });
   //Closes listening channel
@@ -374,16 +166,16 @@ const listenToCollection = <T extends FirebaseReturnedDocument[]>(
 //ADDER GENERICS
 
 //Have to tell TS that T has to be object.
-const addDocument = async <T extends object>(
+export const addDocument = async <T extends object>(
   object: T,
   pCollection: string,
   isTest: boolean = false
 ): Promise<string> => {
-  const docRef = await DB.collection(pCollection).add(object);
+  const docRef = await addDoc(collection(DB, pCollection), object);
 
   if (isTest) {
     console.log(
-      `FB_ADD_DOC:A new document has been added to collection ${pCollection} with ID:${docRef.id}`
+      `FB_ADD_DOC:A new document has been to collection ${pCollection} with ID:${docRef.id}`
     );
   }
   return docRef.id;
@@ -391,7 +183,7 @@ const addDocument = async <T extends object>(
 
 //SETTER GENERICS
 
-const setDocument = async <T>(
+export const setDocument = async <T>(
   object: T & FirebaseReturnedDocument,
   pCollection: string,
   isTest: boolean = false
@@ -405,8 +197,8 @@ const setDocument = async <T>(
     console.log(`FB_SET_DOC:Fetching Old Document`);
     originalFetch = await getDocument(object.id, pCollection, isTest);
   }
-  const docRef = DB.collection(pCollection).doc(object.id);
-  await docRef.set(object);
+  const docRef = doc(DB, pCollection, object.id);
+  await setDoc(docRef, object);
   if (isTest) {
     console.log(`FB_SET_DOC:Fetching New Document`);
     newFetch = await getDocument(object.id, pCollection, isTest);
@@ -415,13 +207,13 @@ const setDocument = async <T>(
     } else {
       console.log(`FB_SET_DOC:Document has not been changed`);
     }
-    console.log(`FB_SET_DOC:Old Doc`, originalFetch);
-    console.log(`FB_SET_DOC:New Doc`, newFetch);
+    console.log(`FB_SET_DOC:New Doc`, originalFetch);
+    console.log(`FB_SET_DOC:Old Doc`, newFetch);
   }
 };
 
-const updateDocument = async <T extends FirebaseReturnedDocument>(
-  object: Partial<T> & FirebaseReturnedDocument, // Using Partial<T> instead of UpdateData<T>
+export const updateDocument = async <T extends FirebaseReturnedDocument>(
+  object: UpdateData<T> & FirebaseReturnedDocument, //Allows to pass Partial type to firebase! Thanks claude!
   pCollection: string,
   isTest: boolean = false
 ) => {
@@ -429,17 +221,13 @@ const updateDocument = async <T extends FirebaseReturnedDocument>(
   let newFetch;
   if (isTest) {
     console.log(
-      `FB_UPD_DOC:Update Document function has been fired with ID: ${object.id}`
+      `FB_UPD_DOC:Set Document function has been fired with ID: ${object.id}`
     );
     console.log(`FB_UPD_DOC:Fetching Old Document`);
     originalFetch = await getDocument(object.id, pCollection, isTest);
   }
-  const docRef = DB.collection(pCollection).doc(object.id);
-
-  // Extract id from object for update (RN Firebase doesn't need the id in update data)
-  const { id, ...updateData } = object;
-  await docRef.update(updateData);
-
+  const docRef = doc(DB, pCollection, object.id);
+  await updateDoc(docRef, object);
   if (isTest) {
     console.log(`FB_UPD_DOC:Fetching New Document`);
     newFetch = await getDocument(object.id, pCollection, isTest);
@@ -448,14 +236,14 @@ const updateDocument = async <T extends FirebaseReturnedDocument>(
     } else {
       console.log(`FB_UPD_DOC:Document has not been changed`);
     }
-    console.log(`FB_UPD_DOC:Old Doc`, originalFetch);
-    console.log(`FB_UPD_DOC:New Doc`, newFetch);
+    console.log(`FB_UPD_DOC:New Doc`, originalFetch);
+    console.log(`FB_UPD_DOC:Old Doc`, newFetch);
   }
 };
 
 //DELETE GENERIC
 
-const deleteDocument = async <T>(
+export const deleteDocument = async <T>(
   object: T & FirebaseReturnedDocument,
   pCollection: string,
   isTest: boolean = false
@@ -464,36 +252,22 @@ const deleteDocument = async <T>(
   let newFetch;
   if (isTest) {
     console.log(
-      `FB_DEL_DOC:Delete Document function has been fired with ID: ${object.id}`
+      `FB_DEL_DOC:Set Document function has been fired with ID: ${object.id}`
     );
     console.log(`FB_DEL_DOC:Fetching Old Document`);
     originalFetch = await getDocument(object.id, pCollection, isTest);
   }
-  const docRef = DB.collection(pCollection).doc(object.id);
-  await docRef.delete();
+  const docRef = doc(DB, pCollection, object.id);
+  await deleteDoc(docRef);
   if (isTest) {
-    console.log(
-      `FB_DEL_DOC:Document deleted, attempting to fetch (should return null)`
-    );
+    console.log(`FB_DEL_DOC:Fetching New Document`);
     newFetch = await getDocument(object.id, pCollection, isTest);
     if (originalFetch !== newFetch) {
-      console.log(`FB_DEL_DOC:Document has been successfully deleted`);
+      console.log(`FB_DEL_DOC:Document value has been changed`);
     } else {
-      console.log(`FB_DEL_DOC:Document deletion may have failed`);
+      console.log(`FB_DEL_DOC:Document has not been changed`);
     }
-    console.log(`FB_DEL_DOC:Old Doc`, originalFetch);
-    console.log(`FB_DEL_DOC:New Doc (should be null)`, newFetch);
+    console.log(`FB_DEL_DOC:New Doc`, originalFetch);
+    console.log(`FB_DEL_DOC:Old Doc`, newFetch);
   }
-};
-
-// Export all functions
-export {
-  addDocument,
-  buildQuery,
-  deleteDocument,
-  getDocument,
-  getDocuments,
-  listenToCollection,
-  setDocument,
-  updateDocument,
 };
