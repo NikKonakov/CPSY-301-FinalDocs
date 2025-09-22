@@ -42,9 +42,7 @@ export interface FirebaseEventParticipant {
 }
 
 //Extended athlete type, for coach
-export interface FirebaseCoach
-  extends FirebaseAthlete,
-    FirebaseReturnedDocument {
+export interface FirebaseCoach extends FirebaseAthlete {
   availability: {
     monday: SessionCardTime;
     tuesday: SessionCardTime;
@@ -64,16 +62,22 @@ export interface FirebaseCoach
 }
 
 //Default athlete type
-export interface FirebaseAthlete {
-  email: string;
-  name: string;
+export interface FirebaseAthlete extends FirebaseBaseUser {
   preferences: {
     categories: string[];
     notifications: boolean;
   };
-  role: "athlete" | "coach" | "admin";
   upcomingEvents: string[];
   athleteStats: {};
+}
+
+export interface FirebaseBaseUser extends FirebaseReturnedDocument {
+  role: "athlete" | "coach" | "admin";
+  email: string;
+  name: string;
+  createdAt: Date;
+  updatedAt: Date;
+  lastSignedIn: Date;
 }
 
 //TODO: Implement Performance Metrics for athlete statistics

@@ -22,7 +22,7 @@ export type FirestoreEventData = {
 };
 
 // Initialize Cloud Firestore - RN Firebase handles this automatically
-const DB = firestore();
+export const DB = firestore();
 
 // const parseToDB = (pSessionCard: SessionCardProps): FirestoreEventData => {
 //   return {
@@ -119,7 +119,7 @@ const getDocument = async <T>(
  * ];
  * ```
  */
-type QueryConstraintTuple =
+export type QueryConstraintTuple =
   | ["where", string, FirebaseFirestoreTypes.WhereFilterOp, any]
   | ["orderBy", string, ("asc" | "desc")?]
   | ["limit", number];
