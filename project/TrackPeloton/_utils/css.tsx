@@ -142,6 +142,13 @@ const appColorPallette = {
   },
 };
 
+const uiSizes = {
+  iconTitle: 24,
+  iconMeta: 16,
+  btnMinHeight: 20,
+  btnText: 15,
+};
+
 const styles = StyleSheet.create({
   topContainer: {
     flex: 1,
@@ -227,7 +234,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     color: appColorPallette.mainColorPallete[900],
-    marginLeft: 8,
   },
   sessionDetailRow: {
     flexDirection: "row",
@@ -236,8 +242,8 @@ const styles = StyleSheet.create({
   },
   sessionDetailText: {
     fontSize: 14,
-    color: appColorPallette.mainColorPallete[700],
-    marginLeft: 4,
+    color: appColorPallette.mainColorPallete[800],
+    marginLeft: 8,
   },
   divider: {
     borderBottomWidth: 1,
@@ -247,21 +253,24 @@ const styles = StyleSheet.create({
   coachNoteLabel: {
     fontWeight: "600",
     marginBottom: 4,
-    color: appColorPallette.mainColorPallete[800],
+    color: appColorPallette.mainColorPallete[900],
+    marginTop: 4,
   },
   coachNote: {
     fontSize: 14,
     color: appColorPallette.mainColorPallete[700],
-    marginBottom: 12,
+    marginBottom: 20,
   },
   buttonRow: {
     flexDirection: "row",
     gap: 8,
+    paddingVertical: 4,
   },
   primaryButton: {
     flex: 1,
     backgroundColor: appColorPallette.buttonSecondaryPallete[500],
-    paddingVertical: 12,
+    paddingVertical: 8,
+    justifyContent: "center",     
     borderRadius: 8,
     alignItems: "center",
   },
@@ -269,30 +278,34 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tailwindLikeColorPallette.orange[400],
     paddingVertical: 12,
+    minHeight: 36,
     borderRadius: 8,
     alignItems: "center",
   },
   secondaryButton: {
     flex: 1,
     backgroundColor: appColorPallette.buttonMainPallete[500],
-    paddingVertical: 12,
+    paddingVertical: 8,
+    justifyContent: "center",     
     borderRadius: 8,
     alignItems: "center",
   },
   buttonTextPrimary: {
     color: appColorPallette.mainColorPallete[100],
-    fontWeight: "600",
+    fontWeight: "600",  
     fontSize: 14,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlign: "center",   
   },
-  buttonTextPrimaryActive: {
-    color: tailwindLikeColorPallette.gray[700],
-    fontWeight: "600",
-    fontSize: 14,
-  },
+
   buttonTextSecondary: {
     color: appColorPallette.buttonSecondaryPallete[500],
     fontWeight: "600",
     fontSize: 14,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlign: "center",  
   },
   modalBackground: {
     flex: 1,
@@ -598,4 +611,4 @@ input: {
 );
 
 export default styles;
-export { appColorPallette, tailwindLikeColorPallette };
+export { appColorPallette, tailwindLikeColorPallette, uiSizes };

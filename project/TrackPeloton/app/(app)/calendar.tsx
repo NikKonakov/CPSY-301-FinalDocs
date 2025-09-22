@@ -45,6 +45,8 @@ type CalendarDate = {
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
 
+const ymdFromDate = (d: Date) => d.toISOString().slice(0, 10);
+
 type CoachTeam = { id: string; name: string };
 const TEAM_COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
 
@@ -160,6 +162,9 @@ export default function CalendarScreen() {
     [coachTeams]
   );
 
+
+  const [sessions, setSessions] = useState<any[]>([]);
+
   // Calendar state
   const [calendarId, setCalendarId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(TODAY);
@@ -167,6 +172,8 @@ export default function CalendarScreen() {
   const [visibleMonth, setVisibleMonth] = useState<string>(TODAY);
   const [marked, setMarked] = useState<Record<string, any>>({});
   const [eventsForDay, setEventsForDay] = useState<DeviceCalendar.Event[]>([]);
+
+  const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
 
   // Modal/edit state
   const [open, setOpen] = useState(false);
@@ -186,7 +193,7 @@ export default function CalendarScreen() {
   const _end = endComposed <= startComposed ? new Date(endComposed.getTime() + 24 * 60 * 60 * 1000) : endComposed;
 
 
-  const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
+  const { focusDate } = useLocalSearchParams<{ focusDate?: string }>();
 
 
   // Derive coachUid once (prefer Firebase Auth, fallback to useSession JSON)
@@ -242,26 +249,20 @@ export default function CalendarScreen() {
       }
     })();
   }, [open]);
-
+  
   useEffect(() => {
-  (async () => {
-    if (!calendarId || !focusEventId) return;
-    const sessionsRef = collection(db, "teamSessions");
-    const qx = query(sessionsRef, where("eventId", "==", String(focusEventId)));
-    const snap = await getDocs(qx);
-    if (snap.empty) return;
+    (async () => {
+      if (!calendarId || !focusDate) return;
+      const d = new Date(String(focusDate));
+      if (isNaN(d.getTime())) return;
 
-    const data = snap.docs[0].data() as any;
-    const startAt: Date | undefined = data?.startAt?.toDate?.();
-    if (!startAt) return;
-
-    const ymd = toLocalYmd(startAt);
-    setSelectedDate(ymd);
-    setHasSelection(true);
-    await refreshDayList(calendarId, ymd);
-    await refreshMonthDots(calendarId, ymd, ymd, true);
-  })();
-}, [calendarId, focusEventId]);
+      const ymd = toLocalYmd(d);
+      setSelectedDate(ymd);
+      setHasSelection(true);
+      await refreshDayList(calendarId, ymd);
+      await refreshMonthDots(calendarId, ymd, ymd, true);
+    })();
+  }, [calendarId, focusDate]);
 
   async function loadAllTeams() {
     try {
@@ -286,6 +287,39 @@ export default function CalendarScreen() {
       setLoadingTeams(false);
     }
   }
+
+  useEffect(() => {
+    (async () => {
+      if (!focusEventId) return;
+
+      let startAt: Date | null = null;
+      const inMemory = sessions.find(s => s?.meta?.eventId === String(focusEventId));
+      if (inMemory?.time?.startTime) {
+        startAt = new Date(inMemory.time.startTime);
+      }
+
+      if (!startAt) {
+        const qs = query(collection(db, "teamSessions"), where("eventId", "==", String(focusEventId)));
+        const snap = await getDocs(qs);
+        const doc = snap.docs?.[0];
+        const d = doc?.data() as any;
+        startAt = d?.startAt?.toDate?.() ?? null;
+      }
+
+      if (!startAt) return;
+
+      const ymd = ymdFromDate(startAt);
+      setSelectedDate(ymd);
+      setHasSelection?.(true);
+      if (calendarId) {
+        await refreshDayList(calendarId, ymd);
+      }
+      if (calendarId) {
+        await refreshMonthDots(calendarId, ymd, ymd, true);
+      }
+
+    })();
+  }, [focusEventId, sessions, db, calendarId]);
 
   async function refreshMonthDots(
     calId: string,

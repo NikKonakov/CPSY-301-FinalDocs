@@ -6,11 +6,17 @@ import { useSession } from "@/context/ctx";
 import { User } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
 import React, { useEffect, useMemo, useState } from "react";
-import { Text, TouchableOpacity, View, ScrollView } from "react-native";
+import { Text, View, ScrollView } from "react-native";
 import { router } from "expo-router";
 import { collection, onSnapshot, query, where, orderBy, Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/firebaseConfig";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { sessionCards } from "@/mock/constants";
+import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
+import GreetingRow from "@/components/GreetingRow";
+import SessionFilters from "@/components/SessionFilters";
+import FooterButtons from "@/components/FooterButtons";
+
 
 // --- Date filter helpers ---
 const isToday = (d: Date) => {
@@ -37,7 +43,7 @@ function mapFS(doc: any): SessionCardProps & { meta?: { eventId?: string }, team
   const start = (d.startAt as Timestamp).toDate();
   const end = (d.endAt as Timestamp).toDate();
   return {
-    cardTitle: d.title ?? "Team Session",
+    cardTitle: d.title ?? "TBD",
     time: { startTime: start, endTime: end },
     location: d.location ? { locationName: d.location } : { locationName: "TBD" },
     coachNote: d.coachNote ?? "",
@@ -132,7 +138,6 @@ export default function HomeScreen() {
     router.push({ pathname: "/(app)/calendar", params: { focusEventId: eventId } });
   };
 
-
   const cardsForUI = useMemo(() => {
     return filteredCards.map((c) => {
       const start = c?.time?.startTime ? new Date(c.time.startTime) : null;
@@ -153,161 +158,34 @@ export default function HomeScreen() {
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
       <View style={styles.topContainer}>
-        {/* Greeting Row */}
-        <View style={styles.greetingRow}>
-          <View style={styles.greetingLeft}>
-            <SmartMessageDisplayer name={userData.user.name} />
-            <Text style={styles.headerText}>{greeting}</Text>
-          </View>
-          {userData.user.photo && (
-            <Image
-              source={{ uri: userData.user.photo }}
-              style={[styles.userImage, styles.userImageFixed]}
+          <GreetingRow
+            name={userData.user.name}
+            photo={userData.user.photo}
+            greeting={greeting}
+          />
+
+          <SessionFilters value={filter} onChange={setFilter} count={filteredCards.length} />
+
+            {cardsForUI.length ? (
+            <SessionCardMapperByDate
+              childrenProps={{
+                title: "Upcoming Sessions",
+                sessionCards: cardsForUI,
+                onStartTracking: startTracking,
+                onOpenCalendar: openInCalendar,
+              }}
             />
+          ) : (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No sessions found</Text>
+              <Text style={styles.emptyDesc}>Create a session from the Calendar.</Text>
+            </View>
           )}
-        </View>
-
-        {/* Section header + filter chips */}
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionTitleWrap}>
-            <Text style={styles.sectionTitle}>Upcoming Sessions</Text>
-            {!!filteredCards?.length && (
-              <Text style={styles.sectionCounter}>{filteredCards.length}</Text>
-            )}
-          </View>
-
-        <View style={styles.filterChipsRow}>
-            {(["TODAY", "WEEK"] as const).map((k) => {
-              const selected = filter === k;
-              return (
-                <TouchableOpacity
-                  key={k}
-                  onPress={() => setFilter(k)}
-                  style={[styles.chip, selected && styles.chipSelected]}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                    {k === "WEEK" ? "Next 7 Days" : "Today"}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Cards */}
-        {filteredCards?.length ? (
-          <View style={styles.cardsWrapper}>
-            {cardsForUI.map((c, idx) => {
-              const start = c.time?.startTime ? new Date(c.time.startTime) : null;
-              const end = c.time?.endTime ? new Date(c.time.endTime) : null;
-              const canTrack = !!c.isTracking;
-              return (
-                <View key={`${c.cardTitle}-${idx}`} style={styles.dayCard}>
-                  {/* Title */}
-                  <View style={[styles.cardRow, styles.rowFix]}>
-                    <Text style={[styles.textFix, { fontWeight: "600", fontSize: 18 }]}>
-                      {c.cardTitle || "Session"}
-                    </Text>
-                  </View>
-
-                  {/* Team */}
-                  <View style={[styles.cardRow, styles.rowFix]}>
-                    <MaterialCommunityIcons name="account-group" size={14} color="#031926" style={styles.iconFix} />
-                    <Text style={styles.textFix}>{(c as any).teamName || "TBD"}</Text>
-                  </View>
-
-                  {/* Time */}
-                  {start && end && (
-                    <View style={[styles.cardRow, styles.rowFix]}>
-                      <MaterialCommunityIcons name="clock-time-four-outline" size={14} style={styles.iconFix} />
-                      <Text style={styles.textFix}>
-                        {start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} -{" "}
-                        {end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-                      </Text>
-                    </View>
-                  )}
-
-                  {/* Location (optional) */}
-                  {c.location?.locationName ? (
-                    <View style={[styles.cardRow, styles.rowFix]}>
-                      <MaterialCommunityIcons name="map-marker" size={14} color="#031926" style={styles.iconFix} />
-                      <Text style={[styles.textFix, styles.textPadRight40]}>{c.location.locationName}</Text>
-                    </View>
-                  ) : null}
-
-                  {/* Divider above coach's note */}
-                  {(c.coachNote ?? "").length > 0 && <View style={styles.sectionDivider} />}
-
-                  {/* Coach note (optional) */}
-                  {(c.coachNote ?? "").length > 0 && (
-                    <View style={[styles.cardRow, styles.rowFix]}>
-                      <MaterialCommunityIcons name="note-text-outline" size={14} color="#031926" style={styles.iconFix} />
-                      <Text style={[styles.textFix, styles.textPadRight40]}>{c.coachNote}</Text>
-                    </View>
-                  )}
-
-                  <View style={styles.actionRow}>
-                  {/* Start Tracking */}
-                  <TouchableOpacity
-                    onPress={() => {
-                      if (!c.isTracking) {
-                        return alert("Live tracking is only available within 30 minutes before or after the session start time.");
-                      }
-                      startTracking(c);
-                    }}
-                    style={[
-                      styles.actionBtn,
-                      c.isTracking ? styles.editBtn : styles.disabledBtn
-                    ]}
-                  >
-                    <Text style={[styles.actionText, { color: c.isTracking ? "#ffffff" : "#999999" }]}>
-                      Start Tracking
-                    </Text>
-                  </TouchableOpacity>
-                  
-
-                  {/* Open in Calendar: move to calendar view */}
-                  <TouchableOpacity
-                    onPress={() => openInCalendar(c)}
-                    style={[styles.actionBtn, styles.editBtnOutline]}
-                  >
-                    <Text style={[styles.actionText, { color: "#468189" }]}>
-                      Open in Calendar
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-                </View>
-              );
-            })}
-          </View>
-        ) : (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>No sessions found</Text>
-            <Text style={styles.emptyDesc}>Create a session from the Calendar.</Text>
-          </View>
-        )}
-
-
-        {/* Athlete Manager */}
-        <View style={styles.managerBtnWrap}>
-          <TouchableOpacity
-            style={[styles.actionFooterBtn, styles.managerBtn]}
-            onPress={() => router.push("/athlete-manager")}
-          >
-            <Text style={styles.managerBtnText}>Manage Teams</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Sign Out */}
-        <View style={styles.bottomContainer}>
-          <TouchableOpacity
-            style={[styles.actionFooterBtn, styles.signOutBtn]}
-            onPress={signOutFunc}
-          >
-            <Text style={styles.signOutText}>Sign Out</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </ScrollView>
-  );
-}
+          <FooterButtons
+            onManageTeams={() => router.push("/athlete-manager")}
+            onSignOut={signOutFunc}
+          />
+       </View>
+     </ScrollView>
+   );
+ }
