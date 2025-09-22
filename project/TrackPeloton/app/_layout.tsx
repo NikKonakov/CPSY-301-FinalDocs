@@ -31,10 +31,23 @@ function RootLayoutNavigator() {
   return (
     <Stack>
       <Stack.Protected guard={session != null}>
+        {/* (app) tab*/}
         <Stack.Screen
           name="(app)"
           options={{ headerShown: false }}
-        ></Stack.Screen>
+        />
+
+        {/* athlete-manager */}
+        <Stack.Screen
+          name="athlete-manager"
+          options={{ headerShown: false }}
+        />
+
+        {/* chat */}
+        <Stack.Screen
+          name="chat/[chatId]"
+          options={{ headerShown: false }}
+        />
       </Stack.Protected>
 
       <Stack.Protected guard={!session}>
