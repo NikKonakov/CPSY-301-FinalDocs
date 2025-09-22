@@ -18,6 +18,7 @@ import {
   isErrorWithCode,
   isSuccessResponse,
   statusCodes,
+  User,
 } from "@react-native-google-signin/google-signin";
 import * as React from "react";
 import {
@@ -46,7 +47,7 @@ type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
   session: string | null;
-  userData: FirebaseBaseUser | null;
+  userData: AuthPayload | null;
   isLoading: boolean;
 };
 
@@ -77,6 +78,7 @@ async function firestoreDoQueryByEmail(authPayload: AuthPayload) {
       .limit(1)
       .get();
     if (!querySnapshot.empty) {
+      //@ts-ignore
       querySnapshot.forEach((element) => {
         return element.id;
       });
@@ -97,6 +99,7 @@ async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
       .get();
     if (!querySnapshot.empty) {
       let oldUser;
+      //@ts-ignore
       querySnapshot.forEach((element) => {
         oldUser = {
           id: element.id,
@@ -123,9 +126,20 @@ async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
   }
 }
 
+export function parseUserToPayload(rnUser: User): AuthPayload {
+  let returnedPayload: AuthPayload = {
+    accessToken: rnUser.idToken,
+    expiresAt: null,
+    idToken: rnUser.idToken,
+    user: rnUser.user,
+  };
+  return returnedPayload;
+}
+
 export function SessionProvider({ children }: PropsWithChildren) {
   const [[isLoading, session], setSession] = useStorageState(AUTH_KEY);
   const [trigger, setTrigger] = useState(0);
+  const [userData, setUserData] = useState<AuthPayload | null>(null);
 
   useEffect(() => {
     //Simple trigger to execute useEffect out of syncronous founction.
@@ -159,7 +173,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
             };
 
             // 4) Persist to SecureStore via hook
-            await setSession(JSON.stringify(payload));
+            // await setSession(JSON.stringify(payload));
+
+            setUserData(payload);
 
             // Sign-in the user with the credential
             //To make DB not accessible to anyone, but authorized users.
@@ -200,8 +216,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
         "ctx's useEffect tried to fetch data from Google"
       );
       if (GoogleSignin.hasPreviousSignIn()) {
-        const sessionObject = JSON.parse(session as string);
-        manageFirestoreSignInPersistence(sessionObject);
+        manageFirestoreSignInPersistence(
+          parseUserToPayload(GoogleSignin.getCurrentUser() as User)
+        );
         // console.log("CTX:=> DID SIGN IN");
       }
     }
@@ -210,9 +227,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
   //Subscribe for changes in authorization
   //Fires only after session is updated
   React.useEffect(() => {
-    if (session !== null) {
-      const sessionObject: AuthPayload = JSON.parse(session as string);
-      const email = sessionObject.user?.email as string;
+    if (userData !== null) {
+      const email = userData.user?.email as string;
 
       const fetchAndSubscribe = async () => {
         try {
@@ -227,7 +243,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
             const unsubscribe = RNFB_DB.onSnapshot(docRef, (docSnap) => {
               if (docSnap.exists()) {
-                console.log(docSnap.data()); // correct way to get document data
+                // const rawData = docSnap.data()
+                // rawData.forEach(element => {
+                //   setSession(JSON.stringify(element))
+                // });
+                // console.log(docSnap.data()); // correct way to get document data
               } else {
                 console.log("Document does not exist");
               }
@@ -250,7 +270,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
       };
     }
-  }, [session]);
+  }, [userData]);
   return (
     <AuthContext.Provider
       value={{
@@ -260,9 +280,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
         signOut: async () => {
           await GoogleSignin.signOut();
           await setSession(null);
+          setUserData(null);
         },
         session,
         isLoading,
+        userData,
       }}
     >
       {children}

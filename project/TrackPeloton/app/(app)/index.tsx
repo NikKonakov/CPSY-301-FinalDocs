@@ -5,7 +5,7 @@ import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
 import { useSession } from "@/context/ctx";
 import { sessionCards } from "@/mock/constants";
-import { User } from "@react-native-google-signin/google-signin";
+import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
@@ -27,22 +27,9 @@ export default function HomeScreen() {
     serverAuthCode: null,
   };
 
-  const [userData, setUserData] = useState<User>(mockUser);
+  const [userData, setUserData] = useState<User>(GoogleSignin.getCurrentUser() as User);
   const [greeting] = useState<string>(getRandomGreeting());
-  const jsonString = useSession().session;
   const [sessionCardsData] = useState<SessionCardProps[]>(sessionCards);
-
-  useEffect(() => {
-    if (jsonString != null) {
-      try {
-        setUserData(JSON.parse(jsonString));
-      } catch (e) {
-        console.error("RN_USE-EFFECT_ERROR: ", e);
-      }
-    }
-  }, [jsonString]);
-
-  //Static Components for Demo
 
   return (
     <View style={styles.topContainer}>
