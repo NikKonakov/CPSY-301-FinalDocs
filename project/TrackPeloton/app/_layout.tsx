@@ -1,11 +1,14 @@
+import { PortalHost } from "@rn-primitives/portal";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
+import "../global.css";
 // If using Expo Router, import your CSS file in the app/_layout.tsx file
 
 import { SessionProvider, useSession } from "@/context/ctx";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -20,6 +23,7 @@ export default function RootLayout() {
 
   return (
     <SessionProvider>
+      <PortalHost />
       <RootLayoutNavigator />
       <StatusBar style="auto" />
     </SessionProvider>
@@ -28,10 +32,13 @@ export default function RootLayout() {
 
 function RootLayoutNavigator() {
   const { session, isLoading } = useSession();
+  // console.log(
+  //   `ROOT_LAYOUT:=> GoogleSignIn: Prev Sign In => ${GoogleSignin.hasPreviousSignIn()}`
+  // );
+  // console.log(`ROOT_LAYOUT:=> Session ${session}`);
   return (
     <Stack>
-      <Stack.Protected guard={session != null}>
-        {/* (app) tab*/}
+      <Stack.Protected guard={GoogleSignin.hasPreviousSignIn()}>
         <Stack.Screen
           name="(app)"
           options={{ headerShown: false }}

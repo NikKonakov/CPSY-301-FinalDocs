@@ -1,30 +1,26 @@
+import {
+  addDocument,
+  DB,
+  DB_COLLECTION_TEAMS,
+  DB_COLLECTION_USERS,
+  deleteDocument,
+  updateDocument,
+} from "@/firebase/firestoreFunctions";
+import styles from "@/styles/athlete-manager.style";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { serverTimestamp, writeBatch } from "@react-native-firebase/firestore";
+import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  View,
-  Text,
-  FlatList,
   ActivityIndicator,
-  TouchableOpacity,
-  TextInput,
   Alert,
+  FlatList,
   Modal,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { db } from "@/firebase/firebaseConfig";
-import {
-  collection,
-  getDocs,
-  query,
-  where,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  writeBatch,
-} from "firebase/firestore";
-import styles from "@/styles/athlete-manager.style";
 
 type Athlete = {
   id: string;
@@ -88,8 +84,11 @@ export default function AthleteManagerScreen() {
 
   // ---- Firestore: Teams ----
   async function reloadTeams() {
-    const snap = await getDocs(collection(db, "teams"));
-    const list: Team[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    const snap = await DB_COLLECTION_TEAMS.get();
+    const list: Team[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as any),
+    }));
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
   }
@@ -97,11 +96,21 @@ export default function AthleteManagerScreen() {
   async function createTeam() {
     const name = newTeamName.trim();
     if (!name) return;
-    await addDoc(collection(db, "teams"), {
-      name,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    // await addDoc(collection(db, "teams"), {
+    //   name,
+    //   createdAt: serverTimestamp(),
+    //   updatedAt: serverTimestamp(),
+    // });
+
+    addDocument(
+      {
+        name,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      "teams"
+    );
+
     setNewTeamName("");
     setShowCreateModal(false);
     await reloadTeams();
@@ -115,10 +124,16 @@ export default function AthleteManagerScreen() {
   async function saveEdit(teamId: string) {
     const name = editingName.trim();
     if (!name) return cancelEdit();
-    await updateDoc(doc(db, "teams", teamId), {
-      name,
-      updatedAt: serverTimestamp(),
-    });
+    // await updateDoc(doc(db, "teams", teamId), {
+    //   name,
+    //   updatedAt: serverTimestamp(),
+    // });
+
+    await updateDocument(
+      { name, updateAt: serverTimestamp(), id: teamId },
+      "teams"
+    );
+
     cancelEdit();
     await reloadTeams();
   }
@@ -129,54 +144,85 @@ export default function AthleteManagerScreen() {
   }
 
   async function removeTeam(teamId: string) {
-    Alert.alert("Delete team?", "This will remove the team and unassign its athletes.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            // 1) read all members of the team
-            const membersSnap = await getDocs(
-              query(collection(db, "users"), where("teamId", "==", teamId))
-            );
+    Alert.alert(
+      "Delete team?",
+      "This will remove the team and unassign its athletes.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              // 1) read all members of the team
+              // const membersSnap = await getDocs(
+              //   query(collection(db, "users"), where("teamId", "==", teamId))
+              // );
 
-            // 2) update all members to set teamId to null (unassigned)
-            const batch = writeBatch(db);
-            membersSnap.forEach((d) => {
-              batch.update(doc(db, "users", d.id), {
-                teamId: null,
-                updatedAt: serverTimestamp(),
+              const membersSnap = await DB_COLLECTION_USERS.where(
+                "teamId",
+                "==",
+                teamId
+              ).get();
+
+              // 2) update all members to set teamId to null (unassigned)
+              const batch = writeBatch(DB);
+              membersSnap.forEach((d) => {
+                // batch.update(doc(db, "users", d.id), {
+                //   teamId: null,
+                //   updatedAt: serverTimestamp(),
+                // });
+
+                batch.update(DB_COLLECTION_TEAMS.doc(teamId), {
+                  teamId: null,
+                  updatedAt: serverTimestamp(),
+                });
               });
-            });
-            await batch.commit();
+              await batch.commit();
 
-            // 3) delete the team document
-            await deleteDoc(doc(db, "teams", teamId));
+              // 3) delete the team document
+              // await deleteDoc(doc(db, "teams", teamId));
+              await deleteDocument({ id: teamId }, "teams");
 
-            // 4) update state
-            if (selectedTeamId === teamId) {
-              setSelectedTeamId(null);
-              setShowTeamModal(false);
-              setShowUnassignedPanel(false);
+              // 4) update state
+              if (selectedTeamId === teamId) {
+                setSelectedTeamId(null);
+                setShowTeamModal(false);
+                setShowUnassignedPanel(false);
+              }
+              await Promise.all([reloadTeams(), reloadAllAthletes()]);
+            } catch (e) {
+              console.error("Failed to delete team & unassign members", e);
+              Alert.alert(
+                "Error",
+                "Failed to delete the team. Please try again."
+              );
             }
-            await Promise.all([reloadTeams(), reloadAllAthletes()]);
-          } catch (e) {
-            console.error("Failed to delete team & unassign members", e);
-            Alert.alert("Error", "Failed to delete the team. Please try again.");
-          }
+          },
         },
-      },
-    ]);
+      ]
+    );
   }
 
   // ---- Firestore: Athletes ----
   async function reloadAllAthletes() {
     setLoadingMembers(true);
     try {
-      const qAth = query(collection(db, "users"), where("role", "in", ["athlete", "ATHLETE"]));
-      const snap = await getDocs(qAth);
-      const list: Athlete[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+      // const qAth = query(
+      //   collection(db, "users"),
+      //   where("role", "in", ["athlete", "ATHLETE"])
+      // );
+      // const snap = await getDocs(qAth);
+
+      const snap = await DB_COLLECTION_USERS.where("role", "in", [
+        "athlete",
+        "ATHLETE",
+      ]).get();
+
+      const list: Athlete[] = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as any),
+      }));
       setAllAthletes(list);
     } finally {
       setLoadingMembers(false);
@@ -185,18 +231,32 @@ export default function AthleteManagerScreen() {
 
   async function assignUser(userId: string) {
     if (!selectedTeamId) return;
-    await updateDoc(doc(db, "users", userId), {
-      teamId: selectedTeamId,
-      updatedAt: serverTimestamp(),
-    });
+    // await updateDoc(doc(db, "users", userId), {
+    //   teamId: selectedTeamId,
+    //   updatedAt: serverTimestamp(),
+    // });
+
+    await updateDocument(
+      { id: userId, teamId: selectedTeamId, updatedAt: serverTimestamp() },
+      "users"
+    );
     await reloadAllAthletes();
   }
 
   async function unassignUser(userId: string) {
-    await updateDoc(doc(db, "users", userId), {
-      teamId: null,
-      updatedAt: serverTimestamp(),
-    });
+    // await updateDoc(doc(db, "users", userId), {
+    //   teamId: null,
+    //   updatedAt: serverTimestamp(),
+    // });
+
+    await updateDocument(
+      {
+        id: userId,
+        teamId: null,
+        updatedAt: serverTimestamp(),
+      },
+      "users"
+    );
     await reloadAllAthletes();
   }
 
@@ -226,20 +286,30 @@ export default function AthleteManagerScreen() {
 
   return (
     <View style={styles.page}>
-        {/* Back button row */}
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => router.replace("/")} style={styles.headerBackBtn}>
-            <Text style={styles.headerBackText}> <MaterialCommunityIcons name="arrow-left" size={17} /> Back to Dashboard</Text>
-          </TouchableOpacity>
-        </View>
+      {/* Back button row */}
+      <View style={styles.headerRow}>
+        <TouchableOpacity
+          onPress={() => router.replace("/")}
+          style={styles.headerBackBtn}
+        >
+          <Text style={styles.headerBackText}>
+            {" "}
+            <MaterialCommunityIcons name="arrow-left" size={17} /> Back to
+            Dashboard
+          </Text>
+        </TouchableOpacity>
+      </View>
 
-        {/* Title + Add row */}
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Team List</Text>
-          <TouchableOpacity onPress={() => setShowCreateModal(true)} style={styles.headerAddBtn}>
-            <Text style={styles.headerAddText}>＋</Text>
-          </TouchableOpacity>
-        </View>
+      {/* Title + Add row */}
+      <View style={styles.headerTitleWrap}>
+        <Text style={styles.headerTitle}>Team List</Text>
+        <TouchableOpacity
+          onPress={() => setShowCreateModal(true)}
+          style={styles.headerAddBtn}
+        >
+          <Text style={styles.headerAddText}>＋</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Team list */}
       {teams.length ? (
@@ -255,7 +325,10 @@ export default function AthleteManagerScreen() {
               <View style={[styles.teamCard, active && styles.teamCardActive]}>
                 <View style={styles.teamRow}>
                   {/* Team name or editor */}
-                  <TouchableOpacity onPress={() => setSelectedTeamId(item.id)} style={styles.teamNameTap}>
+                  <TouchableOpacity
+                    onPress={() => setSelectedTeamId(item.id)}
+                    style={styles.teamNameTap}
+                  >
                     {isEditing ? (
                       <TextInput
                         value={editingName}
@@ -272,13 +345,24 @@ export default function AthleteManagerScreen() {
                   {/* Buttons: View team / Edit */}
                   {!isEditing ? (
                     <View style={styles.tinyBtnsRow}>
-                      <TinyBtn label="View team" onPress={() => openTeamModal(item.id)} />
+                      <TinyBtn
+                        label="View team"
+                        onPress={() => openTeamModal(item.id)}
+                      />
                       <TinyBtn label="Edit" onPress={() => startEdit(item)} />
                     </View>
                   ) : (
                     <View style={styles.tinyBtnsRow}>
-                      <TinyBtn label="Save" kind="filled" onPress={() => saveEdit(item.id)} />
-                      <TinyBtn label="Delete" kind="filled" onPress={() => removeTeam(item.id)} />
+                      <TinyBtn
+                        label="Save"
+                        kind="filled"
+                        onPress={() => saveEdit(item.id)}
+                      />
+                      <TinyBtn
+                        label="Delete"
+                        kind="filled"
+                        onPress={() => removeTeam(item.id)}
+                      />
                       <TinyBtn label="Cancel" onPress={cancelEdit} />
                     </View>
                   )}
@@ -291,102 +375,123 @@ export default function AthleteManagerScreen() {
         <Text style={styles.noTeamsText}>No teams</Text>
       )}
 
-        {/* Create Team Modal */}
-        <Modal visible={showCreateModal} animationType="fade" transparent>
-          <View style={styles.modalScrimCenter}>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Create a new team</Text>
-              <TextInput
-                placeholder="Team name"
-                value={newTeamName}
-                onChangeText={setNewTeamName}
-                style={styles.modalInput}
-              />
-              <View style={styles.modalBtnsRow}>
-                <TouchableOpacity onPress={() => setShowCreateModal(false)} style={styles.btnOutline}>
-                  <Text style={styles.btnOutlineText}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={createTeam} style={styles.btnFilled}>
-                  <Text style={styles.btnFilledText}>Create</Text>
-                </TouchableOpacity>
-              </View>
+      {/* Create Team Modal */}
+      <Modal visible={showCreateModal} animationType="fade" transparent>
+        <View style={styles.modalScrimCenter}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Create a new team</Text>
+            <TextInput
+              placeholder="Team name"
+              value={newTeamName}
+              onChangeText={setNewTeamName}
+              style={styles.modalInput}
+            />
+            <View style={styles.modalBtnsRow}>
+              <TouchableOpacity
+                onPress={() => setShowCreateModal(false)}
+                style={styles.btnOutline}
+              >
+                <Text style={styles.btnOutlineText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={createTeam} style={styles.btnFilled}>
+                <Text style={styles.btnFilledText}>Create</Text>
+              </TouchableOpacity>
             </View>
           </View>
-        </Modal>
+        </View>
+      </Modal>
 
-        {/* Team Detail Modal (Assigned / Unassigned) */}
-        <Modal visible={showTeamModal} animationType="slide" transparent>
-          <View style={styles.modalScrimBottom}>
-            <View style={styles.sheetCard}>
-              {/* Modal header */}
-              <View style={styles.sheetHeaderRow}>
-                <Text style={styles.sheetTitle}>
-                  {selectedTeam ? selectedTeam.name : "Team"}
-                </Text>
-                <TouchableOpacity onPress={closeTeamModal} style={styles.sheetCloseBtn}>
-                  <MaterialCommunityIcons name="close" size={24} color="#031926" />
-                </TouchableOpacity>
-              </View>
+      {/* Team Detail Modal (Assigned / Unassigned) */}
+      <Modal visible={showTeamModal} animationType="slide" transparent>
+        <View style={styles.modalScrimBottom}>
+          <View style={styles.sheetCard}>
+            {/* Modal header */}
+            <View style={styles.sheetHeaderRow}>
+              <Text style={styles.sheetTitle}>
+                {selectedTeam ? selectedTeam.name : "Team"}
+              </Text>
+              <TouchableOpacity
+                onPress={closeTeamModal}
+                style={styles.sheetCloseBtn}
+              >
+                <MaterialCommunityIcons
+                  name="close"
+                  size={24}
+                  color="#031926"
+                />
+              </TouchableOpacity>
+            </View>
 
-              {/* Scrollable area */}
-              <View style={styles.sheetBody}>
-                <Text style={styles.sectionTitle}>Athlete List</Text>
-                {loadingMembers ? (
-                  <ActivityIndicator />
-                ) : assigned.length ? (
-                  <FlatList
-                    data={assigned}
-                    keyExtractor={(m) => m.id}
-                    ItemSeparatorComponent={() => <View style={styles.sep8} />}
-                    renderItem={({ item }) => (
-                      <MemberRow item={item}>
-                        <TinyIconBtn icon="minus" onPress={() => unassignUser(item.id)} />
-                      </MemberRow>
-                    )}
-                  />
-                ) : (
-                  <Text style={styles.emptyText}>No athletes in this team.</Text>
-                )}
-
-                {/* Unassigned */}
-                {showUnassignedPanel && (
-                  <View style={styles.unassignedBox}>
-                    <Text style={styles.sectionTitle}>Unassigned Athletes</Text>
-                    {loadingMembers ? (
-                      <ActivityIndicator />
-                    ) : unassigned.length ? (
-                      <FlatList
-                        data={unassigned}
-                        keyExtractor={(m) => m.id}
-                        ItemSeparatorComponent={() => <View style={styles.sep8} />}
-                        renderItem={({ item }) => (
-                          <MemberRow item={item}>
-                            <TinyIconBtn icon="plus" onPress={() => assignUser(item.id)} />
-                          </MemberRow>
-                        )}
+            {/* Scrollable area */}
+            <View style={styles.sheetBody}>
+              <Text style={styles.sectionTitle}>Athlete List</Text>
+              {loadingMembers ? (
+                <ActivityIndicator />
+              ) : assigned.length ? (
+                <FlatList
+                  data={assigned}
+                  keyExtractor={(m) => m.id}
+                  ItemSeparatorComponent={() => <View style={styles.sep8} />}
+                  renderItem={({ item }) => (
+                    <MemberRow item={item}>
+                      <TinyIconBtn
+                        icon="minus"
+                        onPress={() => unassignUser(item.id)}
                       />
-                    ) : (
-                      <Text style={styles.emptyText}>No unassigned athletes.</Text>
-                    )}
-                  </View>
-                )}
-              </View>
+                    </MemberRow>
+                  )}
+                />
+              ) : (
+                <Text style={styles.emptyText}>No athletes in this team.</Text>
+              )}
 
-              {/* Bottom fixed button */}
-              <View style={styles.sheetFooter}>
-                <TouchableOpacity
-                  onPress={() => setShowUnassignedPanel((v) => !v)}
-                  style={styles.tinyBtn}
-                >
-                  <Text style={styles.tinyBtnOutlineText}>
-                    {showUnassignedPanel ? "Hide unassigned athletes" : "Assign athletes"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              {/* Unassigned */}
+              {showUnassignedPanel && (
+                <View style={styles.unassignedBox}>
+                  <Text style={styles.sectionTitle}>Unassigned Athletes</Text>
+                  {loadingMembers ? (
+                    <ActivityIndicator />
+                  ) : unassigned.length ? (
+                    <FlatList
+                      data={unassigned}
+                      keyExtractor={(m) => m.id}
+                      ItemSeparatorComponent={() => (
+                        <View style={styles.sep8} />
+                      )}
+                      renderItem={({ item }) => (
+                        <MemberRow item={item}>
+                          <TinyIconBtn
+                            icon="plus"
+                            onPress={() => assignUser(item.id)}
+                          />
+                        </MemberRow>
+                      )}
+                    />
+                  ) : (
+                    <Text style={styles.emptyText}>
+                      No unassigned athletes.
+                    </Text>
+                  )}
+                </View>
+              )}
+            </View>
+
+            {/* Bottom fixed button */}
+            <View style={styles.sheetFooter}>
+              <TouchableOpacity
+                onPress={() => setShowUnassignedPanel((v) => !v)}
+                style={styles.tinyBtn}
+              >
+                <Text style={styles.tinyBtnOutlineText}>
+                  {showUnassignedPanel
+                    ? "Hide unassigned athletes"
+                    : "Assign athletes"}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
-        </Modal>
-
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -410,7 +515,9 @@ function TinyBtn({
         filled ? styles.tinyBtnFilled : styles.tinyBtnOutline,
       ]}
     >
-      <Text style={filled ? styles.tinyBtnFilledText : styles.tinyBtnOutlineText}>
+      <Text
+        style={filled ? styles.tinyBtnFilledText : styles.tinyBtnOutlineText}
+      >
         {label}
       </Text>
     </TouchableOpacity>
@@ -429,7 +536,11 @@ function TinyIconBtn({
   const colorStyle = icon === "plus" ? styles.iconPlus : styles.iconMinus;
   return (
     <TouchableOpacity onPress={onPress} style={[styles.iconBtn, colorStyle]}>
-      <MaterialCommunityIcons name={iconName} size={16} color={colorStyle.color as string} />
+      <MaterialCommunityIcons
+        name={iconName}
+        size={16}
+        color={colorStyle.color as string}
+      />
     </TouchableOpacity>
   );
 }
@@ -445,14 +556,17 @@ function MemberRow({
   return (
     <View style={styles.memberCard}>
       <View style={styles.memberRow}>
-        <MaterialCommunityIcons name="account" size={18} color="#031926" style={styles.memberIcon} />
+        <MaterialCommunityIcons
+          name="account"
+          size={18}
+          color="#031926"
+          style={styles.memberIcon}
+        />
         <View style={styles.memberTextWrap}>
           <Text style={styles.memberName}>
             {item.displayName || "Unnamed Athlete"}
           </Text>
-          <Text style={styles.memberEmail}>
-            {item.email || "-"}
-          </Text>
+          <Text style={styles.memberEmail}>{item.email || "-"}</Text>
         </View>
         {children}
       </View>
