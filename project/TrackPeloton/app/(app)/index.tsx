@@ -201,6 +201,6 @@ export default function HomeScreen() {
       </ScrollView>
     </SafeAreaView>
   );
-};
+}
 
 export default AppHomePage;
