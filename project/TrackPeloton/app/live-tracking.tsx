@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, PermissionsAndroid, FlatList, Platform, StyleSheet, Alert} from 'react-native';
 import { BleManager, Device, BleError } from 'react-native-ble-plx';
+import {
+  collection,
+  getDocs,
+  addDoc,
+  query,
+  where,
+  Timestamp,
+  serverTimestamp,
+  deleteDoc,
+  doc,
+  updateDoc,
+} from "firebase/firestore";
+import { db, auth } from "@/firebase/firebaseConfig";
 
 /**
  * React component for the main app screen, integrating Bluetooth functionality.
