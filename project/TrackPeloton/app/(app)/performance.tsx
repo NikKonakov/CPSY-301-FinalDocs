@@ -10,5 +10,3 @@ export default class performance extends Component {
     );
   }
 }
-
-
