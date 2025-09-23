@@ -8,7 +8,7 @@ export const getCurrentTimeOfDay = () => {
     return "Day";
   } else if (currentTime >= 18 && currentTime < 21) {
     return "Evening";
-  } else if (currentTime >= 21 && currentTime < 6) {
+  } else {
     return "Night";
   }
 };
