@@ -142,10 +142,17 @@ const appColorPallette = {
   },
 };
 
+const uiSizes = {
+  iconTitle: 24,
+  iconMeta: 16,
+  btnMinHeight: 20,
+  btnText: 15,
+};
+
 const styles = StyleSheet.create({
   topContainer: {
     flex: 1,
-    backgroundColor: appColorPallette.mainColorPallete[500],
+    backgroundColor: "#fff",
     paddingHorizontal: 16,
     paddingTop: 80,
   },
@@ -156,32 +163,45 @@ const styles = StyleSheet.create({
     paddingTop: 40,
   },
   bottomContainer: {
-    flex: 1,
-    backgroundColor: appColorPallette.mainColorPallete[500],
-    paddingHorizontal: 16,
-    paddingTop: 40,
-    paddingBottom: 120,
+    backgroundColor: "transparent",
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: 24,
+    marginTop: 12,
+    alignItems: "center",
   },
   greetingRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 16,
   },
+
+  greetingLeft: {
+  flex: 1,
+  minWidth: 0,
+  marginRight: 12,
+  },
+
   greetingText: {
     fontSize: 16,
     color: appColorPallette.mainColorPallete[700],
     fontWeight: "500",
   },
+
   headerText: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "700",
     color: appColorPallette.mainColorPallete[900],
   },
   userImage: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 65,
+    height: 65,
+    borderRadius: 30,
+  },
+
+  userImageFixed: {
+  flexShrink: 0,
+  marginLeft: 4,
   },
   card: {
     backgroundColor: appColorPallette.mainColorPallete[100],
@@ -214,7 +234,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     color: appColorPallette.mainColorPallete[900],
-    marginLeft: 8,
   },
   sessionDetailRow: {
     flexDirection: "row",
@@ -223,8 +242,8 @@ const styles = StyleSheet.create({
   },
   sessionDetailText: {
     fontSize: 14,
-    color: appColorPallette.mainColorPallete[700],
-    marginLeft: 4,
+    color: appColorPallette.mainColorPallete[800],
+    marginLeft: 8,
   },
   divider: {
     borderBottomWidth: 1,
@@ -234,21 +253,24 @@ const styles = StyleSheet.create({
   coachNoteLabel: {
     fontWeight: "600",
     marginBottom: 4,
-    color: appColorPallette.mainColorPallete[800],
+    color: appColorPallette.mainColorPallete[900],
+    marginTop: 4,
   },
   coachNote: {
     fontSize: 14,
     color: appColorPallette.mainColorPallete[700],
-    marginBottom: 12,
+    marginBottom: 20,
   },
   buttonRow: {
     flexDirection: "row",
     gap: 8,
+    paddingVertical: 4,
   },
   primaryButton: {
     flex: 1,
     backgroundColor: appColorPallette.buttonSecondaryPallete[500],
-    paddingVertical: 12,
+    paddingVertical: 8,
+    justifyContent: "center",     
     borderRadius: 8,
     alignItems: "center",
   },
@@ -256,30 +278,34 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tailwindLikeColorPallette.orange[400],
     paddingVertical: 12,
+    minHeight: 36,
     borderRadius: 8,
     alignItems: "center",
   },
   secondaryButton: {
     flex: 1,
     backgroundColor: appColorPallette.buttonMainPallete[500],
-    paddingVertical: 12,
+    paddingVertical: 8,
+    justifyContent: "center",     
     borderRadius: 8,
     alignItems: "center",
   },
   buttonTextPrimary: {
     color: appColorPallette.mainColorPallete[100],
-    fontWeight: "600",
+    fontWeight: "600",  
     fontSize: 14,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlign: "center",   
   },
-  buttonTextPrimaryActive: {
-    color: tailwindLikeColorPallette.gray[700],
-    fontWeight: "600",
-    fontSize: 14,
-  },
+
   buttonTextSecondary: {
     color: appColorPallette.buttonSecondaryPallete[500],
     fontWeight: "600",
     fontSize: 14,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlign: "center",  
   },
   modalBackground: {
     flex: 1,
@@ -317,17 +343,272 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   scrollViewBox: {
-    borderColor: appColorPallette.mainColorPallete[700],
-    borderWidth: 2,
-    borderRadius: 20,
-    backgroundColor: appColorPallette.mainColorPallete[600],
-    padding: 8,
-    shadowColor: "black",
-    shadowOpacity: 10,
-    shadowRadius: 20,
-    height: "60%",
+    borderWidth: 0,
+    borderColor: "transparent",
+    backgroundColor: "transparent",
+    borderRadius: 0,
+    shadowColor: "transparent",
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+    padding: 0,
+    height: undefined,
   },
-});
+
+  scrollContainer: {
+    flexGrow: 1,
+    paddingBottom: 24,
+    backgroundColor: "transparent",
+  },
+
+  quickActionsRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 8,
+  },
+
+  quickActionBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
+
+  quickActionBtnSecondary: {
+    // subtle secondary look
+    borderColor: "#E6E6E6",
+    backgroundColor: "#FAFAFA",
+  },
+
+  quickActionTextSecondary: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#333333",
+  },
+
+  sectionHeaderRow: {
+    marginTop: 16,
+    marginBottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  sectionTitleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#1C1C1E",
+  },
+
+  sectionCounter: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "#F2F2F7",
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#555",
+  },
+
+  filterChipsRow: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+  },
+
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#468189",
+    backgroundColor: "transparent",
+  },
+
+  chipSelected: {
+    backgroundColor: "#468189",
+  },
+
+  chipText: {
+    fontSize: 12,
+    color: "#468189",
+    fontWeight: "500",
+  },
+
+  chipTextSelected: {
+    color: "#fff",
+    fontWeight: "700",
+  },
+
+  cardsWrapper: {
+    marginTop: 0,
+  },
+
+  emptyBox: {
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    borderRadius: 0,
+    padding: 8,
+    marginTop: 4,
+  },
+
+  emptyTitle: {
+    fontSize: 15,
+    marginBottom: 4,
+    fontWeight: "700",
+    color: "#1C1C1E",
+  },
+
+  emptyDesc: {
+    fontSize: 13,
+    color: "#6B7280",
+  },
+
+  managerBtnWrap: {
+  marginTop: 16,
+  marginBottom: 8,
+  alignItems: "center",
+},
+
+managerBtn: {
+  width: "100%",
+  paddingVertical: 10,
+  borderRadius: 12,
+  alignItems: "center",
+  justifyContent: "center",
+
+  backgroundColor: "#fdf5c3",
+},
+
+managerBtnText: {
+  color: "#031926",
+  fontSize: 14,
+  fontWeight: "600",
+},
+
+dayCard: {
+  backgroundColor: "#ffffff",
+  borderRadius: 12,
+  padding: 16,
+  marginBottom: 12,
+  shadowColor: "#000",
+  shadowOpacity: 0.05,
+  shadowOffset: { width: 0, height: 2 },
+  shadowRadius: 12,
+  elevation: 2,
+},
+
+cardRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  marginBottom: 6,
+},
+
+rowFix: {
+  // tiny vertical spacing like calendar list
+},
+
+iconFix: {
+  marginRight: 6,
+  color: "#031926",
+},
+
+textFix: {
+  color: "#031926",
+  fontSize: 14,
+},
+
+textPadRight40: {
+  paddingRight: 40,
+},
+
+sectionDivider: {
+  borderBottomWidth: 1,
+  borderBottomColor: "#E5E5EA",
+  marginVertical: 8,
+},
+
+actionFooterBtn: {
+  width: "100%",
+  paddingVertical: 14,
+  borderRadius: 12,
+  alignItems: "center",
+  justifyContent: "center",
+},
+actionFooterText: {
+  fontSize: 14,
+  fontWeight: "600",
+  color: "#333333",
+},
+signOutBtn: {
+  backgroundColor: "#468189",
+  width: "100%",
+  paddingVertical: 10,
+  borderRadius: 12,
+  alignItems: "center",
+  justifyContent: "center",
+},
+signOutText: {
+  color: "#fff",
+  fontSize: 14,
+  fontWeight: "600",
+},
+
+actionRow: {
+  flexDirection: "row",
+  gap: 8,
+  marginTop: 10,
+},
+actionBtn: {
+  flex: 1,
+  paddingVertical: 6,
+  borderRadius: 10,
+  alignItems: "center",
+  justifyContent: "center",
+  borderWidth: 1,
+},
+
+editBtn: {
+  backgroundColor: "#468189",
+  borderColor: "#468189",
+},
+
+editBtnOutline: {
+  backgroundColor: "transparent",
+  borderColor: "#468189",
+},
+
+disabledBtn: {
+  backgroundColor: "#F2F2F7",
+  borderColor: "#E5E5EA",
+},
+
+actionText: {
+  fontWeight: "700",
+  fontSize: 14,
+},
+input: {
+  borderWidth: 1,
+  borderColor: "#E5E5EA",
+  backgroundColor: "#FFFFFF",
+  borderRadius: 10,
+  paddingHorizontal: 12,
+  paddingVertical: 10,
+  fontSize: 14,
+  color: "#323232",
+},
+
+},
+
+);
 
 export default styles;
-export { appColorPallette, tailwindLikeColorPallette };
+export { appColorPallette, tailwindLikeColorPallette, uiSizes };

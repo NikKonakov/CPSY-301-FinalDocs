@@ -3,7 +3,9 @@ import { timeConverter } from "@/_utils/timeUtils";
 import { FontAwesome6 } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
+import { Float } from "react-native/Libraries/Types/CodegenTypes";
 import SessionCardEditModal from "./ui/SessionCardEditModal";
+import { router } from "expo-router";
 
 export type SessionCardTime = {
   startTime: Date;
@@ -12,6 +14,8 @@ export type SessionCardTime = {
 
 export type SessionCardLocation = {
   locationName: string;
+  latitude: Float;
+  longitude: Float;
 };
 
 // export type SessionCardPerms = {
@@ -34,6 +38,10 @@ export type SessionCardProps = {
   //   permissionLevel: SessionCardPerms;
   permissionLevel: 0 | 1 | 2 | 3;
   isTracking?: boolean;
+  meta?: { eventId?: string };
+  teamName?: string;
+  onStartTracking?: (card: SessionCardProps) => void; 
+  onOpenCalendar?: (card: SessionCardProps) => void;
 };
 
 const SessionCard = (props: SessionCardProps) => {
@@ -62,24 +70,23 @@ const SessionCard = (props: SessionCardProps) => {
    * If true, the card will be highlighted,
    * else it will be in normal state.
    */
-  const [trackingStatus, setTrackingStatus] = React.useState(props.isTracking);
+
   return (
     <>
-      <View style={trackingStatus ? styles.cardHighlighted : styles.card}>
+      <View style={styles.card}>
         <View style={styles.sessionTitleRow}>
-          <FontAwesome6 name="diamond" size={24} color="orange" />
           <Text style={styles.sessionTitleText}>{cardTitle}</Text>
         </View>
         {time != null ? (
           <View style={styles.sessionDetailRow}>
-            <FontAwesome6 name="clock" size={18} color="blue" />
+            <FontAwesome6 name="clock" size={15} color="#4b7b7c" />
             <Text style={styles.sessionDetailText}>
               {timeConverter(time, timeFormatAM)}
             </Text>
           </View>
         ) : null}
         <View style={styles.sessionDetailRow}>
-          <FontAwesome6 name="location-crosshairs" size={18} color="green" />
+          <FontAwesome6 name="location-crosshairs" size={17} color="#4b7b7c" />
           <Text style={styles.sessionDetailText}>{location.locationName}</Text>
         </View>
         <View style={styles.divider} />
@@ -87,44 +94,25 @@ const SessionCard = (props: SessionCardProps) => {
           <View>
             <Text style={styles.coachNoteLabel}>Coach’s note</Text>
             <View style={styles.sessionDetailRow}>
-              <FontAwesome6 name="pencil" size={18} color="red" />
+              <FontAwesome6 name="pencil" size={15} color="#4b7b7c" />
               <Text style={styles.sessionDetailText}>{coachNote}</Text>
             </View>
           </View>
         ) : null}
         <View style={styles.buttonRow}>
-          <TouchableOpacity
-            style={
-              trackingStatus ? styles.primaryButtonActive : styles.primaryButton
-            }
-            onPress={() => {
-              setTrackingStatus(!trackingStatus);
-            }}
-          >
-            <Text
-              style={
-                trackingStatus
-                  ? styles.buttonTextPrimaryActive
-                  : styles.buttonTextPrimary
-              }
+            <TouchableOpacity
+              style={styles.primaryButton}
+              onPress={() => router.push("/live-tracking")}
             >
-              {trackingStatus ? "Stop Tracking" : "Start Tracking"}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.secondaryButton}
-            onPress={() => {
-              //Open Edit Menu Modal
-              setIsModalOpen(true);
-              //   console.log(
-              //     "Edit button pressed, open modal",
-              //     " Status:",
-              //     isModalOpen
-              //   );
-            }}
-          >
-            <Text style={styles.buttonTextSecondary}>Edit Session</Text>
-          </TouchableOpacity>
+              <Text style={styles.buttonTextPrimary}>Start Tracking</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={() => props.onOpenCalendar?.(props)}
+            >
+              <Text style={styles.buttonTextSecondary}>View in Calendar</Text>
+            </TouchableOpacity>
+
           {isModalOpen ? (
             <>
               <SessionCardEditModal
