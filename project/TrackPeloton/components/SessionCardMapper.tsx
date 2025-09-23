@@ -1,13 +1,15 @@
 import styles from "@/_utils/css";
 import React from "react";
 import { View } from "react-native";
-import { ScrollView, Text } from "react-native-gesture-handler";
+import { ScrollView } from "react-native-gesture-handler";
 import SessionCard, { SessionCardProps } from "./SessionCard";
 
 type SessionCardMapperProps = {
   // parallaxProps: ParallaxScrollViewProps;
   sessionCards: SessionCardProps[];
   title: string | null;
+  onStartTracking?: (card: SessionCardProps) => void;
+  onOpenCalendar?: (card: SessionCardProps) => void;
 };
 
 type SessionCardMapperExtendedProps = {
@@ -22,7 +24,6 @@ type SessionCardMapperExtendedProps = {
 
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
   const [pProps] = React.useState<SessionCardMapperProps>(props);
-  const [pTitle] = React.useState<string | null>(pProps.title);
   //Sort all the cards by starting time in desc order
   const [listOfCards] = React.useState(
     pProps.sessionCards.sort((a, b) => {
@@ -38,10 +39,7 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
   return (
     //Better to use flatList to parse long list of data.
     //Since Scrollview loads all the data at the same time
-    <View className=" border p-2 rounded-3xl border-green-950 bg-slate-300">
-      {pTitle != null ? (
-        <Text className=" text-2xl flex text-center mb-4">{pTitle}</Text>
-      ) : null}
+    <View>
       <ScrollView style={styles.scrollViewBox}>
         {listOfCards.map((card, index) => (
           <SessionCard
@@ -53,6 +51,10 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
             timeFormat={card.timeFormat}
             permissionLevel={card.permissionLevel}
             isTracking={card.isTracking}
+            meta={card.meta}
+            teamName={card.teamName}
+            onStartTracking={pProps.onStartTracking}
+            onOpenCalendar={pProps.onOpenCalendar}
           />
         ))}
         {/* <SessionCard
@@ -92,6 +94,8 @@ export const SessionCardMapperByDate = (
     <SessionCardMapper
       title={pProps.title}
       sessionCards={pProps.sessionCards}
+      onStartTracking={pProps.onStartTracking}
+      onOpenCalendar={pProps.onOpenCalendar}
     ></SessionCardMapper>
   );
 };
