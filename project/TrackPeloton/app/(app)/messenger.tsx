@@ -125,13 +125,17 @@ export default function Messenger() {
         }
         snapshot.docs.forEach((doc) => {
           const colRef = DB.collection(db_collection);
-          const data = { id: doc.id, ...doc.data() };
+          const chatData = { id: doc.id, ...doc.data() };
           const docRef = colRef.doc(doc.id);
-          const lastMsgQuery = colRef.orderBy("createdAt", "desc");
+          const lastMsgQuery = docRef
+            .collection("messages")
+            .orderBy("createdAt", "desc");
           // Listen for last message in real time
-          const unsubMsg = colRef.onSnapshot((msgSnap) => {
+          //@ts-ignore
+          const unsubMsg = lastMsgQuery.onSnapshot((msgSnap) => {
             let lastMessage = "No messages yet";
             let lastMessageTime = null;
+            // console.log(msgSnap.docs);
             if (!msgSnap.empty) {
               const lastMsgDoc = msgSnap.docs[0];
               lastMessage = lastMsgDoc.data().text || lastMessage;
@@ -143,8 +147,8 @@ export default function Messenger() {
                 : new Date();
             }
             // Update or add conversation
-            const idx = convs.findIndex((c) => c.id === data.id);
-            const convObj = { ...data, lastMessage, lastMessageTime };
+            const idx = convs.findIndex((c) => c.id === chatData.id);
+            const convObj = { ...chatData, lastMessage, lastMessageTime };
             if (idx >= 0) {
               convs[idx] = convObj;
             } else {
