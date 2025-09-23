@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.Trackpeloton.app",
+      "bundleIdentifier": "com.trackpeloton.app",
       "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
@@ -29,12 +29,10 @@
     },
     "plugins": [
       "expo-router",
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.43200367894-e9po6vsb6kdpmjq12euf8teu4rfd8pn5"
-        }
-      ],
+      "@react-native-google-signin/google-signin",
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      "@react-native-firebase/crashlytics",
       [
         "expo-splash-screen",
         {
@@ -44,18 +42,14 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-web-browser",
       [
-        "react-native-ble-plx",
+        "expo-calendar",
         {
-          "isIosBackgroundScanningEnabled": true,
-          "modes": [
-            "Peripheral",
-            "Central"
-          ],
-          "bluetoothAlwaysPermission": "Allow $(PRODUCT_NAME) to use Bluetooth"
+          "calendarPermission": "TrackPeleton needs to access your calendar.",
+          "remindersPermission": "TrackPeleton needs to access your reminders."
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

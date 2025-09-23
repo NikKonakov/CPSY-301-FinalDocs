@@ -11,6 +11,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Central Park",
+      latitude: 40.785091,
+      longitude: -73.968285,
     },
     coachNote: "Focus on cadence.",
     timeFormat: 24,
@@ -25,6 +27,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Track Field",
+      latitude: 40.810109,
+      longitude: -73.957070,
     },
     coachNote: "Alternate sprints and recovery.",
     timeFormat: 12,
@@ -39,6 +43,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Bear Mountain",
+      latitude: 41.3129,
+      longitude: -73.9887,
     },
     coachNote: "Push hard on the ascent.",
     timeFormat: 24,
@@ -53,6 +59,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Gym",
+      latitude: 40.750504,
+      longitude: -73.993439,
     },
     coachNote: "Keep heart rate low.",
     timeFormat: 12,
@@ -67,6 +75,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Hudson River Greenway",
+      latitude: 40.771133,
+      longitude: -73.988145,
     },
     coachNote: "Enjoy the sunset.",
     timeFormat: 24,
@@ -81,6 +91,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Local Track",
+      latitude: 40.820045,
+      longitude: -73.949272,
     },
     coachNote: "Max effort sprints.",
     timeFormat: 12,
@@ -95,6 +107,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "City Loop",
+      latitude: 40.730610,
+      longitude: -73.935242,
     },
     coachNote: "Steady pace, hydrate.",
     timeFormat: 24,
@@ -109,6 +123,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Prospect Park",
+      latitude: 40.660204,
+      longitude: -73.968956,
     },
     coachNote: "Work on drafting.",
     timeFormat: 12,
@@ -123,6 +139,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Downtown",
+      latitude: 40.706192,
+      longitude: -74.008874,
     },
     coachNote: "Use lights, stay safe.",
     timeFormat: 24,
@@ -137,6 +155,8 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "Parking Lot",
+      latitude: 40.754932,
+      longitude: -73.984016,
     },
     coachNote: "Focus on cornering.",
     timeFormat: 12,
