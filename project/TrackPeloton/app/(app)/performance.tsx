@@ -1,8 +1,8 @@
+import { noseCreekLoop } from "@/routes/nose_creek_loop_polyline";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { GoogleMaps } from "expo-maps";
-import React, { useMemo } from "react";
+import React from "react";
 import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
-import { noseCreekLoop } from "@/routes/nose_creek_loop_polyline";
 
 export default function Performance() {
   const currentDate = new Date().toLocaleDateString("en-US", {
@@ -12,11 +12,14 @@ export default function Performance() {
     day: "numeric",
   });
 
-  const midIndex = Math.floor(noseCreekLoop.length / 5 * 3.5);
+  const midIndex = Math.floor((noseCreekLoop.length / 5) * 3.5);
   const midPoint = noseCreekLoop[midIndex];
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ flexGrow: 1 }}
+    >
       <Text style={styles.title}>My Performance</Text>
       <Text style={styles.date}>{currentDate}</Text>
 
@@ -24,7 +27,7 @@ export default function Performance() {
         <GoogleMaps.View
           style={{ flex: 1 }}
           cameraPosition={{
-            coordinates:{
+            coordinates: {
               latitude: midPoint.latitude,
               longitude: midPoint.longitude,
             },
@@ -43,14 +46,24 @@ export default function Performance() {
       <View style={styles.statsGrid}>
         <View style={styles.statItemTall}>
           <View style={styles.row}>
-            <Icon name="lightning-bolt" size={22} color="#ff9800" style={styles.icon} />
+            <Icon
+              name="lightning-bolt"
+              size={22}
+              color="#ff9800"
+              style={styles.icon}
+            />
             <View>
               <Text style={styles.statLabel}>Avg Power</Text>
               <Text style={styles.statValue}>189 w</Text>
             </View>
           </View>
           <View style={[styles.row, { marginTop: 10 }]}>
-            <Icon name="map-marker-distance" size={22} color="#2196f3" style={styles.icon} />
+            <Icon
+              name="map-marker-distance"
+              size={22}
+              color="#2196f3"
+              style={styles.icon}
+            />
             <View>
               <Text style={styles.statLabel}>Distance</Text>
               <Text style={styles.statValue}>6 km</Text>
@@ -73,13 +86,23 @@ export default function Performance() {
         </View>
 
         <View style={styles.statItem}>
-          <Icon name="heart-pulse" size={22} color="#e53935" style={styles.icon} />
+          <Icon
+            name="heart-pulse"
+            size={22}
+            color="#e53935"
+            style={styles.icon}
+          />
           <Text style={styles.statLabel}>Avg Heart Rate</Text>
           <Text style={styles.statValue}>138 bpm</Text>
         </View>
 
         <View style={styles.statItem}>
-          <Icon name="speedometer" size={22} color="#4caf50" style={styles.icon} />
+          <Icon
+            name="speedometer"
+            size={22}
+            color="#4caf50"
+            style={styles.icon}
+          />
           <Text style={styles.statLabel}>Avg Speed</Text>
           <Text style={styles.statValue}>14 km/h</Text>
         </View>
