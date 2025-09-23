@@ -71,6 +71,15 @@ export function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="livetracking"
+        options={{
+          title: "Tracking",
+          tabBarIcon: ({ color }) => (
+            <FontAwesome size={28} name="device" color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="performance"
         options={{
           title: "Performance",
