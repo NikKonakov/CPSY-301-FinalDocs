@@ -1,8 +1,7 @@
-import React, { useMemo, useRef } from "react";
-import { ScrollView, StyleSheet, Text, View, Dimensions, Platform } from "react-native";
-import MapView, { PROVIDER_GOOGLE, Polyline, Marker } from "react-native-maps";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-
+import { GoogleMaps } from "expo-maps";
+import React, { useMemo } from "react";
+import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function Performance() {
   const currentDate = new Date().toLocaleDateString("en-US", {
@@ -12,7 +11,7 @@ export default function Performance() {
     day: "numeric",
   });
 
-//mockdata
+  //mockdata
   const mockRoute = useMemo(
     () => [
       { latitude: 50.9782, longitude: -114.1185 },
@@ -32,48 +31,58 @@ export default function Performance() {
     []
   );
 
-  const mapRef = useRef<MapView>(null);
+  // const mapRef = useRef<MapView>(null);
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ flexGrow: 1 }}
+    >
       <Text style={styles.title}>My Performance</Text>
       <Text style={styles.date}>{currentDate}</Text>
 
       <View style={styles.mapContainer}>
-        <MapView
-  ref={mapRef}
-  style={styles.map}
-  provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
-  initialRegion={{
-    latitude: mockRoute[0].latitude,
-    longitude: mockRoute[0].longitude,
-    latitudeDelta: 0.02,
-    longitudeDelta: 0.02,
-  }}
-  scrollEnabled={false}
-  zoomEnabled={false}
-  rotateEnabled={false}
-  pitchEnabled={false}
-  onMapReady={() => {
-    mapRef.current?.fitToCoordinates(mockRoute, {
-      edgePadding: { top: 40, right: 40, bottom: 40, left: 40 },
-      animated: true,
-    });
-  }}
->
-  <Polyline coordinates={mockRoute} strokeColor="#FF4D4D" strokeWidth={5} />
-  <Marker coordinate={mockRoute[0]} title="Start" pinColor="green" />
-  <Marker
-    coordinate={mockRoute[mockRoute.length - 1]}
-    title="End"
-    pinColor="red"
-  />
-</MapView>
+        <GoogleMaps.View style={{ flex: 1 }} />
+        {/* <MapView
+          ref={mapRef}
+          style={styles.map}
+          provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+          initialRegion={{
+            latitude: mockRoute[0].latitude,
+            longitude: mockRoute[0].longitude,
+            latitudeDelta: 0.02,
+            longitudeDelta: 0.02,
+          }}
+          scrollEnabled={false}
+          zoomEnabled={false}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          onMapReady={() => {
+            mapRef.current?.fitToCoordinates(mockRoute, {
+              edgePadding: { top: 40, right: 40, bottom: 40, left: 40 },
+              animated: true,
+            });
+          }}
+          >
+          <Polyline coordinates={mockRoute} strokeColor="#FF4D4D" strokeWidth={5} />
+          <Marker coordinate={mockRoute[0]} title="Start" pinColor="green" />
+          <Marker
+            coordinate={mockRoute[mockRoute.length - 1]}
+            title="End"
+            pinColor="red"
+          />
+        </MapView> */}
       </View>
 
       <View style={styles.statsGrid}>
         <View style={styles.statItemTall}>
           <View style={styles.row}>
-            <Icon name="lightning-bolt" size={22} color="#ff9800" style={styles.icon} />
+            <Icon
+              name="lightning-bolt"
+              size={22}
+              color="#ff9800"
+              style={styles.icon}
+            />
             <View>
               <Text style={styles.statLabel}>Avg Power</Text>
               <Text style={styles.statValue}>198 w</Text>
@@ -108,13 +117,23 @@ export default function Performance() {
         </View>
 
         <View style={styles.statItem}>
-          <Icon name="heart-pulse" size={22} color="#e53935" style={styles.icon} />
+          <Icon
+            name="heart-pulse"
+            size={22}
+            color="#e53935"
+            style={styles.icon}
+          />
           <Text style={styles.statLabel}>Avg Heart Rate</Text>
           <Text style={styles.statValue}>138 bpm</Text>
         </View>
 
         <View style={styles.statItem}>
-          <Icon name="speedometer" size={22} color="#4caf50" style={styles.icon} />
+          <Icon
+            name="speedometer"
+            size={22}
+            color="#4caf50"
+            style={styles.icon}
+          />
           <Text style={styles.statLabel}>Avg Speed</Text>
           <Text style={styles.statValue}>27.6 km/h</Text>
         </View>
@@ -138,7 +157,7 @@ export default function Performance() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff", padding: 16 },
+  container: { flex: 1, backgroundColor: "#fff", padding: 16, marginTop: 40 },
   title: { fontSize: 22, fontWeight: "bold", marginBottom: 4 },
   date: { fontSize: 14, color: "#777", marginBottom: 16 },
   mapContainer: {
