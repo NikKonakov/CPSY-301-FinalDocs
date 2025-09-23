@@ -1,35 +1,41 @@
+import { addDocument, DB } from "@/firebase/firestoreFunctions";
 import { FontAwesome } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { initializeApp } from "firebase/app";
-import { addDoc, collection, getFirestore, onSnapshot, orderBy, query } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
-import firebaseConfig from "../../firebase/firebaseConfig";
-
-// Initialize Firebase app
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+import {
+  ActivityIndicator,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 // Returns a pastel color based on the hash of the name.
 export function getAvatarColor(name: string) {
-    const normalized = (typeof name === 'string' ? name : '').trim().toLowerCase();
-    let hash = 0;
-    for (let i = 0; i < normalized.length; i++) hash += normalized.charCodeAt(i);
-    const hue = hash % 360;
-    return `hsl(${hue}, 70%, 85%)`;
+  const normalized = (typeof name === "string" ? name : "")
+    .trim()
+    .toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < normalized.length; i++) hash += normalized.charCodeAt(i);
+  const hue = hash % 360;
+  return `hsl(${hue}, 70%, 85%)`;
 }
 
 // Generates a random pastel color.
 export function getRandomPastelColor() {
-    const hue = Math.floor(Math.random() * 360);
-    return `hsl(${hue}, 70%, 85%)`;
+  const hue = Math.floor(Math.random() * 360);
+  return `hsl(${hue}, 70%, 85%)`;
 }
 
 // Avatar component for displaying user icon with a colored background.
 function Avatar({ name }: { name: string }) {
   const color = getAvatarColor(name);
   return (
-    <View className="w-11 h-11 rounded-full justify-center items-center" style={{ backgroundColor: color }}>
+    <View
+      className="w-11 h-11 rounded-full justify-center items-center"
+      style={{ backgroundColor: color }}
+    >
       <FontAwesome name="user" size={24} color="#fff" />
     </View>
   );
@@ -62,29 +68,39 @@ export default function Messenger() {
     if (trimmedName) {
       // Check if a chat with this name already exists (case-insensitive)
       const existingChat = conversations.find(
-        conv => conv.name && conv.name.trim() === trimmedName
+        (conv) => conv.name && conv.name.trim() === trimmedName
       );
       if (existingChat) {
         // Redirect to existing chat
         setChatName("");
         setShowInput(false);
-        router.push({ pathname: '/chat/[chatId]', params: { chatId: existingChat.id, name: existingChat.name } });
+        router.push({
+          pathname: "/chat/[chatId]",
+          params: { chatId: existingChat.id, name: existingChat.name },
+        });
         return;
       }
       try {
         const now = new Date();
         const avatarColor = getRandomPastelColor();
-        const docRef = await addDoc(collection(db, "conversations"), {
-          name: trimmedName,
-          lastMessage: "No messages yet",
-          createdAt: now,
-          avatarColor,
-          unreadCount: 0,
-        });
+        const docRef = await addDocument(
+          {
+            name: trimmedName,
+            lastMessage: "No messages yet",
+            createdAt: now,
+            avatarColor,
+            unreadCount: 0,
+          },
+          "conversations"
+        );
         setChatName("");
         setShowInput(false);
         // Navigate to the real chat
-        router.push({ pathname: '/chat/[chatId]', params: { chatId: docRef.id, name: trimmedName } });
+        //TODO: Fix docRef parsing
+        // router.push({
+        //   pathname: "/chat/[chatId]",
+        //   params: { chatId: docRef.id, name: trimmedName },
+        // });
       } catch (error) {
         console.error("Error adding chat:", error);
       }
@@ -93,68 +109,77 @@ export default function Messenger() {
 
   // Listen for Firestore updates
   useEffect(() => {
-    const q = query(collection(db, "conversations"), orderBy("createdAt", "desc"));
+    const db_collection = "conversations";
     let messageUnsubscribers: (() => void)[] = [];
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      // Clean up previous message listeners
-      messageUnsubscribers.forEach(unsub => unsub());
-      messageUnsubscribers = [];
-      const convs: any[] = [];
-      if (snapshot.empty) {
-        setConversations([]);
-        setLoading(false);
-        return;
-      }
-      snapshot.docs.forEach((doc) => {
-        const data = { id: doc.id, ...doc.data() };
-        const messagesRef = collection(db, "conversations", doc.id, "messages");
-        const lastMsgQuery = query(messagesRef, orderBy("createdAt", "desc"));
-        // Listen for last message in real time
-        const unsubMsg = onSnapshot(lastMsgQuery, (msgSnap) => {
-          let lastMessage = "No messages yet";
-          let lastMessageTime = null;
-          if (!msgSnap.empty) {
-            const lastMsgDoc = msgSnap.docs[0];
-            lastMessage = lastMsgDoc.data().text || lastMessage;
-            lastMessageTime = lastMsgDoc.data().createdAt;
-          } else {
-            // If no messages, use createdAt as lastMessageTime, fallback to now if missing
-            lastMessageTime = (doc.data().createdAt) ? doc.data().createdAt : new Date();
-          }
-          // Update or add conversation
-          const idx = convs.findIndex(c => c.id === data.id);
-          const convObj = { ...data, lastMessage, lastMessageTime };
-          if (idx >= 0) {
-            convs[idx] = convObj;
-          } else {
-            convs.push(convObj);
-          }
-          // Sort by most recent activity
-          const sortedConvs = [...convs].sort((a, b) => {
-            const getTime = (conv: any) => {
-              let msgTime = 0;
-              if (conv.lastMessageTime) {
-                if (conv.lastMessageTime.seconds) msgTime = conv.lastMessageTime.seconds * 1000;
-                else if (conv.lastMessageTime instanceof Date) msgTime = conv.lastMessageTime.getTime();
-              }
-              let createdTime = 0;
-              if (conv.createdAt) {
-                if (conv.createdAt.seconds) createdTime = conv.createdAt.seconds * 1000;
-                else if (conv.createdAt instanceof Date) createdTime = conv.createdAt.getTime();
-              }
-              return Math.max(msgTime, createdTime);
-            };
-            return getTime(b) - getTime(a);
-          });
-          setConversations(sortedConvs);
+    const unsubscribe = DB.collection(db_collection)
+      .orderBy("createdAt", "desc")
+      .onSnapshot((snapshot) => {
+        // Clean up previous message listeners
+        messageUnsubscribers.forEach((unsub) => unsub());
+        messageUnsubscribers = [];
+        const convs: any[] = [];
+        if (snapshot.empty) {
+          setConversations([]);
           setLoading(false);
+          return;
+        }
+        snapshot.docs.forEach((doc) => {
+          const colRef = DB.collection(db_collection);
+          const data = { id: doc.id, ...doc.data() };
+          const docRef = colRef.doc(doc.id);
+          const lastMsgQuery = colRef.orderBy("createdAt", "desc");
+          // Listen for last message in real time
+          const unsubMsg = colRef.onSnapshot((msgSnap) => {
+            let lastMessage = "No messages yet";
+            let lastMessageTime = null;
+            if (!msgSnap.empty) {
+              const lastMsgDoc = msgSnap.docs[0];
+              lastMessage = lastMsgDoc.data().text || lastMessage;
+              lastMessageTime = lastMsgDoc.data().createdAt;
+            } else {
+              // If no messages, use createdAt as lastMessageTime, fallback to now if missing
+              lastMessageTime = doc.data().createdAt
+                ? doc.data().createdAt
+                : new Date();
+            }
+            // Update or add conversation
+            const idx = convs.findIndex((c) => c.id === data.id);
+            const convObj = { ...data, lastMessage, lastMessageTime };
+            if (idx >= 0) {
+              convs[idx] = convObj;
+            } else {
+              convs.push(convObj);
+            }
+            // Sort by most recent activity
+            const sortedConvs = [...convs].sort((a, b) => {
+              const getTime = (conv: any) => {
+                let msgTime = 0;
+                if (conv.lastMessageTime) {
+                  if (conv.lastMessageTime.seconds)
+                    msgTime = conv.lastMessageTime.seconds * 1000;
+                  else if (conv.lastMessageTime instanceof Date)
+                    msgTime = conv.lastMessageTime.getTime();
+                }
+                let createdTime = 0;
+                if (conv.createdAt) {
+                  if (conv.createdAt.seconds)
+                    createdTime = conv.createdAt.seconds * 1000;
+                  else if (conv.createdAt instanceof Date)
+                    createdTime = conv.createdAt.getTime();
+                }
+                return Math.max(msgTime, createdTime);
+              };
+              return getTime(b) - getTime(a);
+            });
+            setConversations(sortedConvs);
+            setLoading(false);
+          });
+          messageUnsubscribers.push(unsubMsg);
         });
-        messageUnsubscribers.push(unsubMsg);
       });
-    });
     return () => {
       unsubscribe();
-      messageUnsubscribers.forEach(unsub => unsub());
+      messageUnsubscribers.forEach((unsub) => unsub());
     };
   }, []);
 
@@ -183,22 +208,40 @@ export default function Messenger() {
             <TouchableOpacity
               key={conv.id}
               className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
-              onPress={() => router.push({ pathname: '/chat/[chatId]', params: { chatId: conv.id, name: conv.name } })}
+              onPress={() =>
+                router.push({
+                  pathname: "/chat/[chatId]",
+                  params: { chatId: conv.id, name: conv.name },
+                })
+              }
             >
               <Avatar name={conv.name} />
               <View className="flex-1 ml-4">
-                <Text className="font-semibold text-base text-gray-900 mb-0.5">{conv.name}</Text>
+                <Text className="font-semibold text-base text-gray-900 mb-0.5">
+                  {conv.name}
+                </Text>
                 <Text className="text-sm text-gray-500" numberOfLines={1}>
                   {conv.lastMessage}
                 </Text>
               </View>
               <View className="items-end ml-3">
                 <Text className="text-xs text-gray-400 mb-1">
-                  {conv.createdAt ? new Date(conv.createdAt.seconds ? conv.createdAt.seconds * 1000 : conv.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                  {conv.createdAt
+                    ? new Date(
+                        conv.createdAt.seconds
+                          ? conv.createdAt.seconds * 1000
+                          : conv.createdAt
+                      ).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : ""}
                 </Text>
                 {conv.unreadCount > 0 && (
                   <View className="min-w-[18px] px-1.5 h-[18px] rounded-full bg-blue-600 items-center justify-center mt-0.5">
-                    <Text className="text-white font-bold text-xs">{conv.unreadCount}</Text>
+                    <Text className="text-white font-bold text-xs">
+                      {conv.unreadCount}
+                    </Text>
                   </View>
                 )}
               </View>
@@ -213,15 +256,21 @@ export default function Messenger() {
           <View className="bg-white rounded-xl p-6 w-72 items-center shadow">
             <TextInput
               value={chatName}
-              onChangeText={text => setChatName(sanitizeChatName(text))}
+              onChangeText={(text) => setChatName(sanitizeChatName(text))}
               placeholder="Search for people"
               className="border border-gray-300 rounded-lg p-2.5 w-full bg-gray-100 mb-3"
               autoFocus
             />
-            <TouchableOpacity onPress={handleAddChat} className="bg-blue-600 py-2 px-8 rounded-lg mb-2">
+            <TouchableOpacity
+              onPress={handleAddChat}
+              className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
+            >
               <Text className="text-white font-bold">Add</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setShowInput(false)} className="py-1.5 px-6">
+            <TouchableOpacity
+              onPress={() => setShowInput(false)}
+              className="py-1.5 px-6"
+            >
               <Text className="text-blue-600">Cancel</Text>
             </TouchableOpacity>
           </View>

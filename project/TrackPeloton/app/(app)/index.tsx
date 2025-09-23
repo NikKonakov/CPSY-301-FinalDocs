@@ -1,22 +1,17 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
-import { SessionCardProps } from "@/components/SessionCard";
-import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
-import { useSession } from "@/context/ctx";
-import { User } from "@react-native-google-signin/google-signin";
-import { Image } from "expo-image";
-import React, { useEffect, useMemo, useState } from "react";
-import { Text, View, ScrollView, SafeAreaView } from "react-native";
-import { router } from "expo-router";
-import { collection, onSnapshot, query, where, orderBy, Timestamp } from "firebase/firestore";
-import { db } from "@/firebase/firebaseConfig";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { sessionCards } from "@/mock/constants";
-import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
-import GreetingRow from "@/components/GreetingRow";
-import SessionFilters from "@/components/SessionFilters";
 import FooterButtons from "@/components/FooterButtons";
-
+import GreetingRow from "@/components/GreetingRow";
+import { SessionCardProps } from "@/components/SessionCard";
+import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
+import SessionFilters from "@/components/SessionFilters";
+import { useSession } from "@/context/ctx";
+import { DB } from "@/firebase/firestoreFunctions";
+import { Timestamp } from "@react-native-firebase/firestore";
+import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
+import { router } from "expo-router";
+import React, { useEffect, useMemo, useState } from "react";
+import { SafeAreaView, ScrollView, Text, View } from "react-native";
 
 // --- Date filter helpers ---
 const isToday = (d: Date) => {
@@ -36,16 +31,21 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
-
 // --- Map Firestore doc → SessionCardProps ---
-function mapFS(doc: any): SessionCardProps & { meta?: { eventId?: string }, teamName?: string } {
+function mapFS(
+  doc: any
+): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
   const d = doc.data();
   const start = (d.startAt as Timestamp).toDate();
   const end = (d.endAt as Timestamp).toDate();
+  //TODO Change Location Setter
   return {
     cardTitle: d.title ?? "TBD",
     time: { startTime: start, endTime: end },
-    location: d.location ? { locationName: d.location } : { locationName: "TBD" },
+    //@ts-ignore
+    location: d.location
+      ? { locationName: d.location, latitude: 0, longitude: 0 }
+      : { locationName: String },
     coachNote: d.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 3,
@@ -60,13 +60,22 @@ export default function HomeScreen() {
 
   // Safe mock for initial render
   const mockUser: User = {
-    user: { id: "", name: null, email: "", photo: null, givenName: null, familyName: null },
+    user: {
+      id: "",
+      name: null,
+      email: "",
+      photo: null,
+      givenName: null,
+      familyName: null,
+    },
     scopes: [],
     idToken: null,
     serverAuthCode: null,
   };
 
-  const [userData, setUserData] = useState<User>(GoogleSignin.getCurrentUser() as User);
+  const [userData, setUserData] = useState<User>(
+    GoogleSignin.getCurrentUser() as User
+  );
   const [greeting] = useState<string>(getRandomGreeting());
 
   // Firestore-driven cards
@@ -85,57 +94,54 @@ export default function HomeScreen() {
     return diffMin <= 30;
   };
 
-  // Parse session JSON once available
-  useEffect(() => {
-    if (session != null) {
-      try {
-        setUserData(JSON.parse(session));
-      } catch (e) {
-        console.error("RN_USE-EFFECT_ERROR: ", e);
-      }
-    }
-  }, [session]);
-
   // Subscribe to upcoming sessions created by me
   useEffect(() => {
     if (!userData?.user?.id) return;
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    const q = query(
-        collection(db, "teamSessions"),
-        where("createdBy", "==", userData?.user?.id),
-        where("startAt", ">=", Timestamp.fromDate(startOfToday)), // ← 여기만 바꿈
-        orderBy("startAt", "asc")
-      );
-
-      const unsub = onSnapshot(q, (snap) => {
-        setCards(snap.docs.map(mapFS));
+    const unSub = DB.collection("teamSessions")
+      .where("createdBy", "==", userData?.user?.id)
+      .where("startAt", ">=", Timestamp.fromDate(startOfToday))
+      .orderBy("startAt", "asc")
+      .onSnapshot((snapshot) => {
+        setCards(snapshot.docs.map(mapFS));
       });
-      return () => unsub();
-    }, [userData?.user?.id]);
+
+    return () => unSub();
+  }, [userData?.user?.id]);
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
     if (!cards?.length) return [];
     if (filter === "TODAY") {
-      return cards.filter((c) => c?.time?.startTime && isToday(new Date(c.time.startTime)));
+      return cards.filter(
+        (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
+      );
     }
     // "WEEK"
-    return cards.filter((c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime)));
+    return cards.filter(
+      (c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))
+    );
   }, [cards, filter]);
 
   const startTracking = (card: any) => {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return;
     const eventId = card?.meta?.eventId;
-    router.push({ pathname: "/live-tracking", params: eventId ? { eventId } : {} });
+    router.push({
+      pathname: "/live-tracking",
+      params: eventId ? { eventId } : {},
+    });
   };
 
   const openInCalendar = (card: any) => {
     const eventId = card?.meta?.eventId;
     if (!eventId) return;
-    router.push({ pathname: "/(app)/calendar", params: { focusEventId: eventId } });
+    router.push({
+      pathname: "/(app)/calendar",
+      params: { focusEventId: eventId },
+    });
   };
 
   const cardsForUI = useMemo(() => {
@@ -154,40 +160,45 @@ export default function HomeScreen() {
     });
   }, [filteredCards, now]);
 
-
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: '#fff'}}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
-            <GreetingRow
-              name={userData.user.name}
-              photo={userData.user.photo}
-              greeting={greeting}
-            />
+          <GreetingRow
+            name={userData.user.name}
+            photo={userData.user.photo}
+            greeting={greeting}
+          />
 
-            <SessionFilters value={filter} onChange={setFilter} count={filteredCards.length} />
+          <SessionFilters
+            value={filter}
+            onChange={setFilter}
+            count={filteredCards.length}
+          />
 
-              {cardsForUI.length ? (
-              <SessionCardMapperByDate
-                childrenProps={{
-                  title: "Upcoming Sessions",
-                  sessionCards: cardsForUI,
-                  onStartTracking: startTracking,
-                  onOpenCalendar: openInCalendar,
-                }}
-              />
-            ) : (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>No sessions found</Text>
-                <Text style={styles.emptyDesc}>Create a session from the Calendar.</Text>
-              </View>
-            )}
-            <FooterButtons
-              onManageTeams={() => router.push("/athlete-manager")}
-              onSignOut={signOutFunc}
+          {cardsForUI.length ? (
+            <SessionCardMapperByDate
+              childrenProps={{
+                title: "Upcoming Sessions",
+                sessionCards: cardsForUI,
+                onStartTracking: startTracking,
+                onOpenCalendar: openInCalendar,
+              }}
             />
+          ) : (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No sessions found</Text>
+              <Text style={styles.emptyDesc}>
+                Create a session from the Calendar.
+              </Text>
+            </View>
+          )}
+          <FooterButtons
+            onManageTeams={() => router.push("/athlete-manager")}
+            onSignOut={signOutFunc}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
-   );
- }
+  );
+}

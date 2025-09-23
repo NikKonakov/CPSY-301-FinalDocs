@@ -1,5 +1,4 @@
-import { db } from '@/firebase/firebaseConfig';
-import { Query } from 'firebase/firestore';
+import { SessionCardLocation, SessionCardTime } from "@/components/SessionCard";
 import {
   addDoc,
   collection,
@@ -11,16 +10,11 @@ import {
   getFirestore,
   onSnapshot,
   query,
-  QueryConstraint,
   setDoc,
   UpdateData,
   updateDoc,
 } from "@react-native-firebase/firestore";
 import { FirebaseReturnedDocument } from "./firebaseFileTypes";
-import { SessionCardLocation, SessionCardTime } from "@/components/SessionCard";
-import { collection, addDoc, serverTimestamp, Timestamp } from "firebase/firestore";
-import { firebaseConfig } from "./firebaseConfig";
-import { db } from "./firebaseConfig";
 
 interface IConvertDataToDBFormat {
   (
@@ -51,6 +45,13 @@ export type FirestoreEventData = {
 
 // Initialize Cloud Firestore and get a reference to the service
 export const DB = getFirestore();
+export const DB_COLLECTION_AUTHUSERS = DB.collection("authUsers");
+export const DB_COLLECTION_TEAMS = DB.collection("teams");
+export const DB_COLLECTION_TEAMSESSIONS = DB.collection("teamSessions");
+export const DB_COLLECTION_CONVERSATIONS = DB.collection("conversations");
+export const DB_COLLECTION_EVENTS = DB.collection("events");
+export const DB_COLLECTION_COACHES = DB.collection("coaches");
+export const DB_COLLECTION_USERS = DB.collection("users");
 
 // const parseToDB = (pSessionCard: SessionCardProps): FirestoreEventData => {
 //   return {
@@ -127,14 +128,15 @@ export const getDocument = async <T>(
  */
 export const getDocuments = async <T extends FirebaseReturnedDocument>(
   pCollection: string,
-  queryConstraints: FirebaseFirestoreTypes.Query = query(collection(DB, pCollection)),
+  queryConstraints: FirebaseFirestoreTypes.Query = query(
+    collection(DB, pCollection)
+  ),
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument)[]> => {
   const collectionReference = collection(DB, pCollection);
   // Check if queryConstraints value has anything in it. By default its empty
   const snapshot = await getDocs(queryConstraints);
   const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
-
 
   //VS Code's type infer
   snapshot.forEach((doc: { data: () => T; id: any }) => {
@@ -240,6 +242,8 @@ export const updateDocument = async <T extends FirebaseReturnedDocument>(
     originalFetch = await getDocument(object.id, pCollection, isTest);
   }
   const docRef = doc(DB, pCollection, object.id);
+  //@ts-ignore
+  delete object.id;
   await updateDoc(docRef, object);
   if (isTest) {
     console.log(`FB_UPD_DOC:Fetching New Document`);
@@ -285,10 +289,32 @@ export const deleteDocument = async <T>(
   }
 };
 
-
-
-const eventCollectionRef = collection(db, "events");
-
+export const deleteDocumentWithColRef = async <T>(
+  object: T & FirebaseReturnedDocument,
+  pCollection: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>,
+  isTest: boolean = false
+) => {
+  let originalFetch;
+  let newFetch;
+  if (isTest) {
+    console.log(
+      `FB_DEL_DOC:Set Document function has been fired with ID: ${object.id}`
+    );
+    console.log(`FB_DEL_DOC:Fetching Old Document`);
+    originalFetch = await pCollection.doc(object.id).get();
+  }
+  if (isTest) {
+    console.log(`FB_DEL_DOC:Fetching New Document`);
+    newFetch = await pCollection.doc(object.id).get();
+    if (originalFetch !== newFetch) {
+      console.log(`FB_DEL_DOC:Document value has been changed`);
+    } else {
+      console.log(`FB_DEL_DOC:Document has not been changed`);
+    }
+    console.log(`FB_DEL_DOC:New Doc`, originalFetch);
+    console.log(`FB_DEL_DOC:Old Doc`, newFetch);
+  }
+};
 
 function toDate(x: any): Date {
   return x instanceof Date ? x : new Date(x);
@@ -310,11 +336,10 @@ function normalizeLocationArg(loc: any): [string, string, string] {
     return [String(loc[0] ?? ""), String(loc[1] ?? ""), String(loc[2] ?? "")];
   }
   const name = loc?.locationName ?? loc?.name ?? "";
-  const lat  = loc?.latitude ?? loc?.lat ?? "";
-  const lng  = loc?.longitude ?? loc?.lng ?? "";
+  const lat = loc?.latitude ?? loc?.lat ?? "";
+  const lng = loc?.longitude ?? loc?.lng ?? "";
   return [String(name), String(lat), String(lng)];
 }
-
 
 const convertToDBFormat: IConvertDataToDBFormat = (
   title,
@@ -333,7 +358,6 @@ const convertToDBFormat: IConvertDataToDBFormat = (
   };
 };
 
-
 export async function createTeamSession(input: {
   teamId: string;
   title: string;
@@ -343,14 +367,5 @@ export async function createTeamSession(input: {
   coachNote?: string;
   userId: string; // coach uid
 }) {
-  await addDoc(collection(db, "sessions"), {
-    teamId: input.teamId,
-    title: input.title,
-    startAt: Timestamp.fromDate(input.startAt),
-    endAt: Timestamp.fromDate(input.endAt),
-    location: input.location ?? null,
-    coachNote: input.coachNote ?? null,
-    createdBy: input.userId,
-    createdAt: serverTimestamp(),
-  });
+  addDocument(input, "teams");
 }
