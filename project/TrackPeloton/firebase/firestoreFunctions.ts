@@ -1,9 +1,3 @@
-import {
-  FirebaseBaseDocument,
-  FirebaseReturnedDocument,
-  IConvertDataToDBFormat,
-} from "./../types/db";
-
 import { TeamSession } from "@/types/teams";
 import {
   addDoc,
@@ -23,6 +17,11 @@ import {
   UpdateData,
   updateDoc,
 } from "firebase/firestore";
+import {
+  FirebaseBaseDocument,
+  FirebaseReturnedDocument,
+  IConvertDataToDBFormat,
+} from "./../types/db";
 
 export const DB = getFirestore();
 export const DB_COLLECTION_AUTHUSERS = collection(DB, "authUsers");

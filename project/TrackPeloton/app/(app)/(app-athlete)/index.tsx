@@ -65,24 +65,7 @@ function mapFS(
 export default function HomeScreen() {
   const { signOut: signOutFunc, session } = useSession();
 
-  // Safe mock for initial render
-  const mockUser: User = {
-    user: {
-      id: "",
-      name: null,
-      email: "",
-      photo: null,
-      givenName: null,
-      familyName: null,
-    },
-    scopes: [],
-    idToken: null,
-    serverAuthCode: null,
-  };
-
-  const [userData, setUserData] = useState<User>(
-    GoogleSignin.getCurrentUser() as User
-  );
+  const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
   const [greeting] = useState<string>(getRandomGreeting());
 
   // Firestore-driven cards
@@ -103,8 +86,6 @@ export default function HomeScreen() {
 
   // Subscribe to upcoming sessions created by me
   useEffect(() => {
-    if (!userData?.user?.id) return;
-
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     const teamSessionsQuery = query(

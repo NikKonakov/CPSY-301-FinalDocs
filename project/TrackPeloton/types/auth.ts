@@ -1,4 +1,8 @@
-export type AuthPayload = { //keeps only necessary data
+import { Timestamp } from "firebase/firestore";
+import { FirebaseBaseDocument } from "./db";
+
+export type AuthPayload = {
+  //keeps only necessary data
   idToken?: string | null;
   accessToken?: string | null;
   expiresAt?: number | null; // epoch ms
@@ -9,3 +13,14 @@ export type AuthPayload = { //keeps only necessary data
     photo?: string | null;
   };
 };
+
+export interface FirebaseAuthUser extends FirebaseBaseDocument {
+  email: string;
+  name: string;
+  role: "coach" | "athlete" | "admin";
+  lastSignedIn: Timestamp;
+}
+
+export interface FirebaseAthleteUser extends FirebaseAuthUser {
+  teamId: string | null;
+}

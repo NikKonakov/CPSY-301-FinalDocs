@@ -36,7 +36,7 @@ import { CalendarDate, CoachTeam } from "@/types/calendar";
 import { FirebaseTeamSessionDoc } from "@/types/db";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useLocalSearchParams } from "expo-router";
-import { query, Timestamp, UpdateData, where } from "firebase/firestore";
+import { query, Timestamp, where } from "firebase/firestore";
 
 //TODO: Compress useStates
 //Example:
@@ -565,10 +565,10 @@ export default function CalendarScreen() {
 
         await Promise.all(
           result.map((d) =>
-            updateDocument<UpdateData<FirebaseTeamSessionDoc>>(
+            updateDocument<FirebaseTeamSessionDoc>(
               {
-                id: d.id,
-                teamId: selectedTeamId,
+                id: d.id, // ensure ID is string
+                teamId: selectedTeamId as string, // must be set
                 title,
                 startAt: Timestamp.fromDate(start),
                 endAt: Timestamp.fromDate(end),
@@ -576,6 +576,7 @@ export default function CalendarScreen() {
                 coachNote: notes || "",
                 createdBy: coachUid,
                 updatedAt: Timestamp.now(),
+                createdAt: d.createdAt, // preserve original createdAt
               },
               "teamSessions"
             )

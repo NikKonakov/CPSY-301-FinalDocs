@@ -9,8 +9,12 @@ export interface TeamSession extends FirebaseBaseDocument {
   coachNote?: string;
   userId: string; // coach uid
 }
-export type TeamMember = {
+export interface TeamMember extends FirebaseBaseDocument {
   teamId: string;
   userId: string;
   roleInTeam: "COACH" | "ATHLETE";
-};
+}
+export interface Team extends FirebaseBaseDocument {
+  name: string;
+  coachId: string; // user ID of the coach who created the team
+}

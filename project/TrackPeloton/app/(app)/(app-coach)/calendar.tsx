@@ -1,24 +1,16 @@
-import { DOTS } from "@/_utils/css";
 import {
   endOfDayYmd,
   firstDayOfMonth,
   lastDayOfMonth,
   parseYmd,
   startOfDayYmd,
+  toLocalYmd,
   weekdayName,
 } from "@/_utils/timeUtils";
-import { isoDayLocal } from "@/lib/date-helper";
-import {
-  addDays,
-  combineDateAndTime12h,
-  formatTime12h,
-  isTime12h,
-  normalizeTime12h,
-  weeksToDays,
-  withEnd,
-} from "@/lib/time-helper";
+
+import styles from "@/styles/calendar.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker"; // Android-only pickers
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import * as DeviceCalendar from "expo-calendar";
 import React, { useEffect, useState } from "react";
 import {
@@ -31,33 +23,189 @@ import {
   View,
 } from "react-native";
 import { Calendar as MyCalendar } from "react-native-calendars";
-import styles from "../../../styles/calendar.styles";
 
-// Reference: https://docs.expo.dev/versions/latest/sdk/calendar/
+import { useSession } from "@/context/ctx";
+import {
+  addDocument,
+  DB_COLLECTION_TEAMSESSIONS,
+  deleteDocument,
+  getDocuments,
+  updateDocument,
+} from "@/firebase/firestoreFunctions";
+import { CalendarDate, CoachTeam } from "@/types/calendar";
+import { FirebaseTeamSessionDoc } from "@/types/db";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { useLocalSearchParams } from "expo-router";
+import { query, Timestamp, where } from "firebase/firestore";
 
-type CalendarDate = {
-  dateString: string; //YYYY-MM-DD
-  day: number;
-  month: number;
-  year: number;
-  timestamp: number;
-};
+//TODO: Compress useStates
+//Example:
 
-// ---- local helpers ----
-function diffMinutes(a: Date, b: Date) {
-  return Math.max(0, Math.round((b.getTime() - a.getTime()) / 60000));
+// const [state, setState] = useState({
+//   coachTeams: [] as CoachTeam[],
+//   selectedTeamId: null as string | null,
+//   loadingTeams: false,
+//   teamLoadError: null as string | null,
+//   sessionTeams: {} as Record<string, string>,
+//   sessions: [] as any[],
+//   calendarId: null as string | null,
+//   selectedDate: TODAY,
+//   hasSelection: false,
+//   visibleMonth: TODAY,
+//   marked: {} as Record<string, any>,
+//   eventsForDay: [] as DeviceCalendar.Event[],
+//   open: false,
+//   isEditing: false,
+//   editingEventId: null as string | null,
+//   draftDate: TODAY,
+//   title: "",
+//   startTime: new Date(),
+//   endTime: new Date(Date.now() + ONE_HOUR),
+//   location: "",
+//   notes: "",
+//   savedBanner: false,
+// });
+// Usage example:
+// setState((prev) => ({ ...prev, selectedDate: newDate, open: true }));
+
+// time constants in milliseconds
+const ONE_MINUTE = 60 * 1000;
+const ONE_HOUR = 60 * ONE_MINUTE;
+
+const ymdFromDate = (d: Date) => d.toISOString().slice(0, 10);
+
+const TEAM_COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
+
+function hashTeamId(id: string) {
+  let h = 5381;
+  for (let i = 0; i < id.length; i++) {
+    h = (h << 5) + h + id.charCodeAt(i);
+  }
+  return Math.abs(h);
 }
-function timeStringToDate(dateYmd: string, time12: string) {
-  return combineDateAndTime12h(dateYmd, time12);
-}
-function setTimeFromDateToState(d: Date, setStr: (s: string) => void) {
-  setStr(formatTime12h(d));
+
+function colorForTeam(teamId: string) {
+  const idx = hashTeamId(teamId) % TEAM_COLORS.length;
+  return TEAM_COLORS[idx];
 }
 
-// ----------------- screen -----------------
+// duration in minutes
+function diffMinutes(a: Date, b: Date): number {
+  const diffMs = b.getTime() - a.getTime();
+  if (diffMs <= 0) return 0;
+  return Math.round(diffMs / ONE_MINUTE);
+}
+
+// Chip-based team selector
+function TeamChips({
+  teams,
+  value,
+  onChange,
+  loading,
+  error,
+}: {
+  teams: { id: string; name: string }[];
+  value: string | null;
+  onChange: (next: string) => void;
+  loading?: boolean;
+  error?: string | null;
+}) {
+  return (
+    <View style={{ marginTop: 10 }}>
+      {/* Label + state */}
+      <View
+        style={[styles.inputRow, { alignItems: "center", marginBottom: 6 }]}
+      >
+        <View
+          style={{ width: 110, flexDirection: "row", alignItems: "center" }}
+        >
+          <MaterialCommunityIcons
+            name="account-group"
+            size={18}
+            color="#031926"
+            style={{ marginRight: 4 }}
+          />
+          <Text style={styles.label}>Select Team</Text>
+        </View>
+
+        {loading ? (
+          <Text style={{ color: "#888" }}>Loading…</Text>
+        ) : error ? (
+          <Text style={{ color: "#c00" }}>Failed: {error}</Text>
+        ) : null}
+      </View>
+
+      {/* Chips row */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 2 }}
+      >
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {teams.map((t) => {
+            const active = t.id === value;
+            return (
+              <TouchableOpacity
+                key={t.id}
+                onPress={() => onChange(t.id)}
+                activeOpacity={0.9}
+                style={[
+                  styles.repeatToggle,
+                  active ? styles.repeatToggleOn : styles.repeatToggleOff,
+                  { flexDirection: "row", alignItems: "center" },
+                ]}
+              >
+                {/* Team-colored dot */}
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    marginRight: 6,
+                    backgroundColor: colorForTeam(t.id),
+                  }}
+                />
+                <Text
+                  style={
+                    active
+                      ? styles.repeatToggleTextOn
+                      : styles.repeatToggleTextOff
+                  }
+                >
+                  {t.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+          {teams.length === 0 && !loading && !error && (
+            <View style={[styles.repeatToggle, styles.repeatToggleOff]}>
+              <Text style={styles.repeatToggleTextOff}>No teams</Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function CalendarScreen() {
-  const TODAY = isoDayLocal(new Date());
+  const TODAY = toLocalYmd(new Date());
 
+  // Team state
+  const [coachTeams, setCoachTeams] = useState<CoachTeam[]>([]);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [loadingTeams, setLoadingTeams] = useState(false);
+  const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
+  const [sessionTeams, setSessionTeams] = useState<Record<string, string>>({});
+
+  const nameById = React.useMemo(
+    () => Object.fromEntries(coachTeams.map((t) => [t.id, t.name])),
+    [coachTeams]
+  );
+
+  const [sessions, setSessions] = useState<any[]>([]);
+
+  // Calendar state
   const [calendarId, setCalendarId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(TODAY);
   const [hasSelection, setHasSelection] = useState(false);
@@ -65,37 +213,37 @@ export default function CalendarScreen() {
   const [marked, setMarked] = useState<Record<string, any>>({});
   const [eventsForDay, setEventsForDay] = useState<DeviceCalendar.Event[]>([]);
 
-  // add/edit pop up modal
+  const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
+
+  // Modal/edit state
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
-  const [editingEventStart, setEditingEventStart] = useState<Date | null>(null);
-  const [editingHasRecurrence, setEditingHasRecurrence] = useState(false);
-  const [editingInterval, setEditingInterval] = useState<number>(1);
 
   const [draftDate, setDraftDate] = useState<string>(TODAY);
-
   const [title, setTitle] = useState("");
-  const [startTime, setStartTime] = useState("7:30 AM");
-  const [endTime, setEndTime] = useState("9:00 AM");
+  const [startTime, setStartTime] = useState<Date>(new Date());
+  const [endTime, setEndTime] = useState<Date>(new Date(Date.now() + ONE_HOUR));
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
+  const [savedBanner, setSavedBanner] = useState(false);
 
-  const [repeatOn, setRepeatOn] = useState(false);
-  const [repeatEveryWeeks, setRepeatEveryWeeks] = useState("1"); // default to 1 week
-  const [repeatUntil, setRepeatUntil] = useState(TODAY);
+  const startComposed = composeDraftDateTime(draftDate, startTime);
+  const endComposed = composeDraftDateTime(draftDate, endTime);
+  const _end =
+    endComposed <= startComposed
+      ? new Date(endComposed.getTime() + 24 * 60 * 60 * 1000)
+      : endComposed;
 
-  const [savedBanner, setSavedBanner] = useState(false); // show "Saved" banner for 1.5s
+  const { focusDate } = useLocalSearchParams<{ focusDate?: string }>();
 
-  // Delete scope modal
-  const [deleteScopeOpen, setDeleteScopeOpen] = useState(false);
-  const [pendingDeleteEvent, setPendingDeleteEvent] =
-    useState<DeviceCalendar.Event | null>(null);
+  // Derive coachUid once (prefer Firebase Auth, fallback to useSession JSON)
+  const { session } = useSession() as any;
+  const coachUid = React.useMemo(() => {
+    return GoogleSignin.getCurrentUser()?.user.id;
+  }, []);
 
-  // Edit scope modal
-  const [editScopeOpen, setEditScopeOpen] = useState(false);
-
-  // calendar initial load
+  // Device calendar init
   useEffect(() => {
     async function initCalendar() {
       const available = await DeviceCalendar.isAvailableAsync();
@@ -112,61 +260,167 @@ export default function CalendarScreen() {
         DeviceCalendar.EntityTypes.EVENT
       );
       if (!calendars || calendars.length === 0) {
-        Alert.alert("No calendars found", "Add a calendar to your device.");
+        Alert.alert("No calendars found.");
         return;
       }
-      const writable = calendars.filter((c) => c.allowsModifications); // filter writable only from all calendars
-      const chosen = writable[0]?.id || calendars[0].id; // choose writable but if none, pick first (read-only)
+      const writable = calendars.filter((c) => c.allowsModifications);
+      const chosen = writable[0]?.id || calendars[0].id;
       setCalendarId(chosen);
 
       await refreshMonthDots(chosen, visibleMonth, selectedDate, hasSelection);
       await refreshDayList(chosen, selectedDate);
     }
     initCalendar();
-  }, []); // empty dependency, run once
+  }, []);
 
-  // ---- refresh data ----
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      try {
+        setTeamLoadError(null);
+        setLoadingTeams(true);
+        await loadAllTeams();
+      } catch (e: any) {
+        console.error("[teams] load error", e);
+        setTeamLoadError(e?.message ?? String(e));
+      } finally {
+        setLoadingTeams(false);
+      }
+    })();
+  }, [open]);
+
+  useEffect(() => {
+    (async () => {
+      if (!calendarId || !focusDate) return;
+      const d = new Date(String(focusDate));
+      if (isNaN(d.getTime())) return;
+
+      const ymd = toLocalYmd(d);
+      setSelectedDate(ymd);
+      setHasSelection(true);
+      await refreshDayList(calendarId, ymd);
+      await refreshMonthDots(calendarId, ymd, ymd, true);
+    })();
+  }, [calendarId, focusDate]);
+
+  async function loadAllTeams() {
+    try {
+      setLoadingTeams(true);
+      // Use generic getDocuments for teams
+      const result = await getDocuments<CoachTeam>("teams");
+      setCoachTeams(result);
+      setSelectedTeamId((prev) => prev ?? result[0]?.id ?? null);
+      setTeamLoadError(null);
+    } catch (e: any) {
+      console.error("[teams] load error", e);
+      const msg =
+        e?.code === "permission-denied" ||
+        /Missing or insufficient permissions/i.test(e?.message)
+          ? "You’re signed in, but don’t have permission to read teams. Check Firestore rules."
+          : (e?.message ?? String(e));
+      setTeamLoadError(msg);
+      setCoachTeams([]);
+    } finally {
+      setLoadingTeams(false);
+    }
+  }
+
+  useEffect(() => {
+    (async () => {
+      if (!focusEventId) return;
+
+      let startAt: Date | null = null;
+      const inMemory = sessions.find(
+        (s) => s?.meta?.eventId === String(focusEventId)
+      );
+      if (inMemory?.time?.startTime) {
+        startAt = new Date(inMemory.time.startTime);
+      }
+
+      if (!startAt) {
+        // Use generic getDocuments for Firestore query
+        const result = await getDocuments<any>(
+          "teamSessions",
+          query(
+            DB_COLLECTION_TEAMSESSIONS,
+            where("eventId", "==", String(focusEventId))
+          )
+        );
+        const d = result?.[0];
+        startAt = d?.startAt?.toDate?.() ?? null;
+      }
+
+      if (!startAt) return;
+
+      const ymd = ymdFromDate(startAt);
+      setSelectedDate(ymd);
+      setHasSelection?.(true);
+      if (calendarId) {
+        await refreshDayList(calendarId, ymd);
+      }
+      if (calendarId) {
+        await refreshMonthDots(calendarId, ymd, ymd, true);
+      }
+    })();
+  }, [focusEventId, sessions, calendarId]);
+
   async function refreshMonthDots(
     calId: string,
     yyyyMmDd: string,
-    selectedOverride?: string,
+    highlightedDate?: string,
     selectedOn?: boolean
   ) {
-    const start = firstDayOfMonth(yyyyMmDd);
-    const end = lastDayOfMonth(yyyyMmDd);
-    const events = await DeviceCalendar.getEventsAsync([calId], start, end);
+    try {
+      const start = firstDayOfMonth(yyyyMmDd);
+      const end = lastDayOfMonth(yyyyMmDd);
 
-    const counts = new Map<string, number>(); // get count of events per day
-    for (const event of events) {
-      if (!event.startDate) continue;
-      const day = isoDayLocal(new Date(event.startDate));
-      counts.set(day, (counts.get(day) ?? 0) + 1);
+      // Use generic getDocuments for Firestore query
+      const result = await getDocuments<any>(
+        "teamSessions",
+        query(
+          DB_COLLECTION_TEAMSESSIONS,
+          where("startAt", ">=", Timestamp.fromDate(start)),
+          where("startAt", "<=", Timestamp.fromDate(end))
+        )
+      );
+
+      const dayDots = new Map<string, Map<string, true>>();
+      result.forEach((data) => {
+        const teamId = data?.teamId as string | undefined;
+        const startAt = data?.startAt?.toDate?.() as Date | undefined;
+        if (!teamId || !startAt) return;
+        const day = toLocalYmd(startAt);
+        if (!dayDots.has(day)) dayDots.set(day, new Map());
+        dayDots.get(day)!.set(teamId, true);
+      });
+
+      const newMarked: Record<string, any> = {};
+      dayDots.forEach((teamsSet, day) => {
+        const dots = Array.from(teamsSet.keys())
+          .slice(0, 5)
+          .map((teamId) => ({ key: teamId, color: colorForTeam(teamId) }));
+        newMarked[day] = { marked: dots.length > 0, dots };
+      });
+
+      const on = selectedOn ?? hasSelection;
+      const sel = on
+        ? (highlightedDate ?? selectedDate)
+        : toLocalYmd(new Date());
+      if (sel) {
+        newMarked[sel] = {
+          ...(newMarked[sel] || {}),
+          selected: true,
+          selectedColor: "#468189",
+          selectedTextColor: "#ffffff",
+        };
+      }
+      setMarked(newMarked);
+    } catch (e: any) {
+      console.log("[refreshMonthDots] skip dots:", e?.code, e?.message);
     }
-
-    const next: Record<string, any> = {};
-    counts.forEach((count, day) => {
-      // count: number of events on that day
-      const dots = Array.from(
-        { length: Math.min(count, DOTS.length) },
-        (_, i) => DOTS[i]
-      ); // length of array is smaller of count or DOTS.length. Now 3 colors max
-      next[day] = { marked: true, dots };
-    });
-
-    const on = selectedOn ?? hasSelection;
-    const sel = on ? (selectedOverride ?? selectedDate) : TODAY;
-    if (sel) {
-      next[sel] = {
-        ...(next[sel] || {}),
-        selected: true,
-        selectedColor: "#468189",
-        selectedTextColor: "#ffffff",
-      };
-    }
-    setMarked(next);
   }
 
-  // get events for a specific day
+  // Events for selected day (device calendar)
   async function refreshDayList(calId: string, yyyyMmDd: string) {
     const s = startOfDayYmd(yyyyMmDd);
     const e = endOfDayYmd(yyyyMmDd);
@@ -176,9 +430,27 @@ export default function CalendarScreen() {
         new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
     );
     setEventsForDay(events);
+
+    // Use generic getDocuments for Firestore query
+    const result = await getDocuments<any>(
+      "teamSessions",
+      query(
+        DB_COLLECTION_TEAMSESSIONS,
+        where("startAt", ">=", Timestamp.fromDate(s)),
+        where("startAt", "<=", Timestamp.fromDate(e))
+      )
+    );
+
+    const mapping: Record<string, string> = {};
+    result.forEach((data) => {
+      if (data.eventId && data.teamId) {
+        const teamName = nameById[data.teamId] ?? data.teamName ?? data.teamId;
+        mapping[data.eventId] = teamName;
+      }
+    });
+    setSessionTeams(mapping);
   }
 
-  // change month in calendar view
   async function onMonthChange(m: CalendarDate) {
     setVisibleMonth(m.dateString);
     if (calendarId)
@@ -190,8 +462,6 @@ export default function CalendarScreen() {
       );
   }
 
-  // select a day in calendar view
-  // when clicked, show the event list and highlight the day
   async function onDayPress(d: CalendarDate) {
     setSelectedDate(d.dateString);
     setHasSelection(true);
@@ -201,430 +471,206 @@ export default function CalendarScreen() {
     }
   }
 
+  // Open add/edit
   function openAdd() {
     setIsEditing(false);
     setEditingEventId(null);
-    setEditingEventStart(null);
-    setEditingHasRecurrence(false);
-    setEditingInterval(1);
-
     setDraftDate(selectedDate);
     setTitle("");
-    setStartTime("7:30 AM");
-    setEndTime("9:00 AM");
+    setStartTime(new Date());
+    setEndTime(new Date(Date.now() + ONE_HOUR));
     setLocation("");
     setNotes("");
-    setRepeatOn(false);
-    setRepeatEveryWeeks("1");
-    setRepeatUntil(selectedDate);
-    setOpen(true); // open add event modal
+    setOpen(true);
   }
 
   function openEdit(event: DeviceCalendar.Event) {
     setIsEditing(true);
     setEditingEventId(event.id);
-    setEditingEventStart(new Date(event.startDate));
-    setEditingHasRecurrence(!!event.recurrenceRule); // true if has recurrence
-    setEditingInterval(event.recurrenceRule?.interval ?? 1);
-
-    setDraftDate(isoDayLocal(new Date(event.startDate)));
+    setDraftDate(toLocalYmd(new Date(event.startDate)));
     setTitle(event.title || "");
-
-    // AM/PM format
-    setStartTime(formatTime12h(event.startDate));
-    setEndTime(formatTime12h(event.endDate));
-
+    setStartTime(new Date(event.startDate));
+    setEndTime(new Date(event.endDate));
     setLocation(event.location || "");
     setNotes(event.notes || "");
+    (async () => {
+      // Use generic getDocuments for Firestore query
+      const result = await getDocuments<any>(
+        "teamSessions",
+        query(DB_COLLECTION_TEAMSESSIONS, where("eventId", "==", event.id))
+      );
 
-    setRepeatOn(!!event.recurrenceRule);
-    setRepeatEveryWeeks(String(event.recurrenceRule?.interval ?? 1));
-    setRepeatUntil(
-      isoDayLocal(
-        event.recurrenceRule?.endDate
-          ? new Date(event.recurrenceRule.endDate)
-          : new Date(event.endDate)
-      )
-    ); // if no endDate, default to event endDate
-
-    setOpen(true); // open edit event modal
+      if (result.length > 0) {
+        const data = result[0];
+        setSelectedTeamId(data.teamId || null);
+      }
+    })();
+    setOpen(true);
   }
 
-  // ---- Android pickers ----
+  function composeDraftDateTime(yyyyMmDd: string, t: Date) {
+    const d = parseYmd(yyyyMmDd); // date: yyyy-MM-dd 00:00 local
+    d.setHours(t.getHours(), t.getMinutes(), 0, 0); // copy time-of-day
+    return d;
+  }
+
+  // Android time pickers
   function openTimePicker(field: "start" | "end") {
-    const initial = timeStringToDate(
-      draftDate,
-      field === "start" ? startTime : endTime
-    );
+    const initial = field === "start" ? startTime : endTime;
     DateTimePickerAndroid.open({
       value: initial,
       mode: "time",
       is24Hour: false,
-      onChange: (_e, selected) => {
+      onChange: (_, selected) => {
         if (!selected) return;
-        if (field === "start") setTimeFromDateToState(selected, setStartTime);
-        else setTimeFromDateToState(selected, setEndTime);
-      },
-    });
-  }
-  function openDatePickerForUntil() {
-    const initial = parseYmd(repeatUntil || isoDayLocal(new Date()));
-    DateTimePickerAndroid.open({
-      value: initial,
-      mode: "date",
-      onChange: (_e, selected) => {
-        if (!selected) return;
-        setRepeatUntil(isoDayLocal(selected));
+        if (field === "start") setStartTime(selected);
+        else setEndTime(selected);
       },
     });
   }
 
-  // ---- create or update event ----
+  // Create or update (SAVES TO FIRESTORE with createdBy)
   async function saveSession() {
-    if (!calendarId) return;
+    if (!calendarId) return; // should not happen
     if (!title) return Alert.alert("Please add a title.");
 
-    // normalize input, h:mm AM/PM
-    const startT = normalizeTime12h(startTime);
-    const endT = normalizeTime12h(endTime);
+    const start = parseYmd(draftDate);
+    start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
 
-    // validate time format
-    if (!isTime12h(startT) || !isTime12h(endT)) {
-      return Alert.alert("Time format", "Use h:mm AM/PM (e.g., 7:30 AM)");
-    }
+    const end = parseYmd(draftDate);
+    end.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
 
-    const start = combineDateAndTime12h(draftDate, startT);
-    const end = combineDateAndTime12h(draftDate, endT);
     if (end <= start) return Alert.alert("End time must be after start time.");
+    if (!coachUid) return Alert.alert("Error", "Coach UID not found.");
 
     try {
       if (isEditing && editingEventId) {
-        if (editingHasRecurrence) {
-          // if recurring, open scope modal
-          setEditScopeOpen(true);
-        } else {
-          // if a single event, update directly
-          await DeviceCalendar.updateEventAsync(editingEventId, {
-            title,
-            startDate: start,
-            endDate: end,
-            location: location || undefined,
-            notes: notes || undefined,
-          });
-          await handlePostSave(); // refresh UI and close modal
-        }
+        // 1) Update device calendar event
+        await DeviceCalendar.updateEventAsync(editingEventId, {
+          title,
+          startDate: start,
+          endDate: end,
+          location: location || undefined,
+          notes: notes || undefined,
+        });
+
+        // 2) Update related Firestore docs (found by eventId) using generics
+        const result = await getDocuments<any>(
+          "teamSessions",
+          query(
+            DB_COLLECTION_TEAMSESSIONS,
+            where("eventId", "==", editingEventId)
+          )
+        );
+
+        await Promise.all(
+          result.map((d) =>
+            updateDocument<FirebaseTeamSessionDoc>(
+              {
+                id: d.id, // ensure ID is string
+                teamId: selectedTeamId as string, // must be set
+                title,
+                startAt: Timestamp.fromDate(start),
+                endAt: Timestamp.fromDate(end),
+                location: location || "",
+                coachNote: notes || "",
+                createdBy: coachUid,
+                updatedAt: Timestamp.now(),
+                createdAt: d.createdAt, // preserve original createdAt
+              },
+              "teamSessions"
+            )
+          )
+        );
       } else {
-        // if creating a new event
-        if (repeatOn) {
-          // if repeat is on, create a weekly series
-          const n = Math.max(1, Number(repeatEveryWeeks) || 1);
-          await createWeeklySeries({
-            calId: calendarId,
+        // 1) Create device calendar event
+        const eventId = await DeviceCalendar.createEventAsync(calendarId, {
+          title,
+          startDate: start,
+          endDate: end,
+          location: location || undefined,
+          notes: notes || undefined,
+        });
+
+        if (!selectedTeamId) {
+          return Alert.alert("Please select a team for this session.");
+        }
+
+        // 2) Save to Firestore (root /teamSessions) using generics
+        await addDocument<FirebaseTeamSessionDoc>(
+          {
+            id: "", // ID will be auto-generated
+            teamId: selectedTeamId,
+            teamName:
+              coachTeams.find((t) => t.id === selectedTeamId)?.name ??
+              "Unknown",
             title,
-            startDate: start,
-            endDate: end,
-            interval: n,
-            until: parseYmd(repeatUntil),
-            location,
-            notes,
-          });
-        } else {
-          // if repeat is off, create a single event
-          await DeviceCalendar.createEventAsync(calendarId, {
-            title,
-            startDate: start,
-            endDate: end,
-            location: location || undefined,
-            notes: notes || undefined,
-          });
-        }
-        await handlePostSave(); // refresh UI and close modal
-      }
-    } catch (e: any) {
-      console.error(e);
-      Alert.alert("Failed to save", e?.message ?? String(e)); // when message is null or undefined use String(e)
-    }
-
-    async function handlePostSave() {
-      setOpen(false); // close modal after save
-      await refreshDayList(calendarId!, selectedDate); // refresh event list for selected day
-      await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true); // refresh dots and highlight selected day
-
-      // show saved banner for 1.5s
-      setSavedBanner(true);
-      setTimeout(() => setSavedBanner(false), 1500);
-    }
-  }
-
-  /**
-   * edit a recurring event with scope via split & recreate strategy
-   * because expo-calendar does not support edit/delete with recurring event scope directly
-   */
-  async function editWithScope(scope: SeriesScope) {
-    if (!calendarId || !editingEventId) return;
-
-    // normalize input, h:mm AM/PM
-    const editedStart = combineDateAndTime12h(
-      draftDate,
-      normalizeTime12h(startTime)
-    );
-    const editedEnd = combineDateAndTime12h(
-      draftDate,
-      normalizeTime12h(endTime)
-    );
-
-    try {
-      const original = eventsForDay.find((e) => e.id === editingEventId) as
-        | DeviceCalendar.Event
-        | undefined; // find original event from list if available
-      const instStart =
-        editingEventStart || new Date(original?.startDate || editedStart);
-      const instEndOriginal = original?.endDate
-        ? new Date(original.endDate)
-        : editedEnd;
-      const originalDurationMins = diffMinutes(instStart, instEndOriginal); // calculate original duration in minutes
-
-      // get recurring event bounds from original or editing info
-      const defaultEvent =
-        original ||
-        ({
-          id: editingEventId,
-          startDate: instStart,
-          endDate: instEndOriginal,
-          recurrenceRule: { interval: editingInterval },
-        } as any);
-      const { firstStart, interval, until } = await getRecurringEventBounds(
-        calendarId,
-        defaultEvent as DeviceCalendar.Event
-      );
-      const defaultInterval = editingInterval || interval || 1;
-
-      // delete the original event (single or series)
-      await DeviceCalendar.deleteEventAsync(editingEventId);
-
-      const baseTitle = title || original?.title || ""; // use edited title, or original, or empty
-      const baseLoc = location || original?.location || "";
-      const baseNotes = notes || original?.notes || "";
-
-      if (scope === "ONE") {
-        // rebuild the past series (firstStart to day before this event)
-        if (firstStart.getTime() < instStart.getTime()) {
-          await createWeeklySeries({
-            calId: calendarId,
-            title: baseTitle,
-            startDate: firstStart,
-            endDate: withEnd(firstStart, originalDurationMins).end,
-            interval: defaultInterval,
-            until: addDays(instStart, -1), // ends day before this event
-            location: baseLoc,
-            notes: baseNotes,
-          });
-        }
-
-        // create the edited single event for "this only"
-        await DeviceCalendar.createEventAsync(calendarId, {
-          title: baseTitle,
-          startDate: editedStart,
-          endDate: editedEnd,
-          location: baseLoc || undefined,
-          notes: baseNotes || undefined,
-        });
-
-        // rebuild the future series (day after this event to until)
-        const nextStart = addDays(instStart, weeksToDays(defaultInterval));
-        if (!until || nextStart.getTime() <= new Date(until).getTime()) {
-          await createWeeklySeries({
-            calId: calendarId,
-            title: baseTitle,
-            startDate: nextStart,
-            endDate: withEnd(nextStart, originalDurationMins).end,
-            interval: defaultInterval,
-            until: until ? new Date(until) : undefined,
-            location: baseLoc,
-            notes: baseNotes,
-          });
-        }
-      } else if (scope === "THIS_AND_FUTURE") {
-        // rebuild the past series only (up to the day before this event)
-        if (firstStart.getTime() < instStart.getTime()) {
-          await createWeeklySeries({
-            calId: calendarId,
-            title: baseTitle,
-            startDate: firstStart,
-            endDate: withEnd(firstStart, originalDurationMins).end,
-            interval: defaultInterval,
-            until: addDays(instStart, -1),
-            location: baseLoc,
-            notes: baseNotes,
-          });
-        }
-
-        // from this event forward, create a new edited series
-        await createWeeklySeries({
-          calId: calendarId,
-          title: baseTitle,
-          startDate: editedStart,
-          endDate: editedEnd,
-          interval: defaultInterval,
-          until: until ? new Date(until) : undefined,
-          location: baseLoc,
-          notes: baseNotes,
-        });
-      } else {
-        // scope === "ALL"
-        // create a single new series with edits
-        await createWeeklySeries({
-          calId: calendarId,
-          title: baseTitle,
-          startDate: editedStart,
-          endDate: editedEnd,
-          interval: defaultInterval,
-          until: until ? new Date(until) : undefined,
-          location: baseLoc,
-          notes: baseNotes,
-        });
+            startAt: Timestamp.fromDate(start),
+            endAt: Timestamp.fromDate(end),
+            location: location || "",
+            coachNote: notes || "",
+            eventId,
+            createdBy: coachUid,
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+          },
+          "teamSessions"
+        );
       }
 
-      // close modals and refresh UI
-      setEditScopeOpen(false);
       setOpen(false);
-
-      await refreshDayList(calendarId, selectedDate);
-      await refreshMonthDots(calendarId, visibleMonth, selectedDate, true);
+      await refreshDayList(calendarId!, selectedDate);
+      await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true);
       setSavedBanner(true);
-      setTimeout(() => setSavedBanner(false), 1500);
+      setTimeout(() => setSavedBanner(false), 1500); // hide after 1.5s
     } catch (e: any) {
       console.error(e);
-      Alert.alert("Edit failed", e?.message ?? String(e));
+      Alert.alert("Failed to save", e?.message ?? String(e));
     }
   }
 
-  function getDuration(start12: string, end12: string) {
-    try {
-      const start = combineDateAndTime12h(draftDate, normalizeTime12h(start12));
-      let end = combineDateAndTime12h(draftDate, normalizeTime12h(end12));
-
-      const totalMin = Math.max(
-        0,
-        Math.round((end.getTime() - start.getTime()) / 60000)
-      );
-      const h = Math.floor(totalMin / 60);
-      const m = totalMin % 60;
-
-      if (h && m) return `${h}h ${m}m`;
-      if (h) return `${h}h`;
-      return `${m}m`;
-    } catch {
-      return "-";
-    }
-  }
-
-  // ---- delete modal ----
-  function askDelete(event: DeviceCalendar.Event) {
-    if (!event.recurrenceRule) {
-      // single event, delete directly
-      deleteWithScope(event, "ALL");
-    } else {
-      setPendingDeleteEvent(event);
-      setDeleteScopeOpen(true);
-    }
-  }
-
-  async function deleteWithScope(
-    event: DeviceCalendar.Event,
-    scope: SeriesScope
-  ) {
+  // Delete
+  async function askDelete(event: DeviceCalendar.Event) {
     if (!calendarId) return;
-    try {
-      if (!event.recurrenceRule || scope === "ALL") {
-        // if no occurrence or deleting all, delete directly
-        await DeviceCalendar.deleteEventAsync(event.id);
-      } else {
-        try {
-          await DeviceCalendar.deleteEventAsync(event.id, {
-            instanceStartDate: new Date(event.startDate),
-            futureEvents: scope !== "ONE", // true: THIS_AND_FUTURE
-          });
-        } catch {
-          // delete the whole series
-          // recreate one or two series that represent the before and/or after parts
-          const instStart = new Date(event.startDate);
-          const instEnd = new Date(event.endDate);
-          const originalDurationMins = diffMinutes(instStart, instEnd);
-          const { firstStart, until } = await getRecurringEventBounds(
-            calendarId,
-            event
-          );
+    Alert.alert(
+      "Delete this session?",
+      "This will remove it from your calendar.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          onPress: async () => {
+            try {
+              await DeviceCalendar.deleteEventAsync(event.id);
 
-          await DeviceCalendar.deleteEventAsync(event.id);
+              // Use generic getDocuments for Firestore query
+              const result = await getDocuments<any>(
+                "teamSessions",
+                query(
+                  DB_COLLECTION_TEAMSESSIONS,
+                  where("eventId", "==", event.id)
+                )
+              );
 
-          const baseInterval = event.recurrenceRule?.interval ?? 1;
-          const baseTitle = event.title || "";
-          const baseLoc = event.location || "";
-          const baseNotes = event.notes || "";
-
-          if (scope === "ONE") {
-            // recreate the before segment if there were occurrences before the one being deleted
-            if (firstStart.getTime() < instStart.getTime()) {
-              await createWeeklySeries({
-                calId: calendarId,
-                title: baseTitle,
-                startDate: firstStart,
-                endDate: withEnd(firstStart, originalDurationMins).end,
-                interval: baseInterval,
-                until: addDays(instStart, -1), // the day before the deleted event
-                location: baseLoc,
-                notes: baseNotes,
-              });
+              await Promise.all(
+                result.map((d) => deleteDocument(d, "teamSessions"))
+              );
+              await refreshDayList(calendarId!, selectedDate);
+              await refreshMonthDots(
+                calendarId!,
+                visibleMonth,
+                selectedDate,
+                true
+              );
+            } catch (e: any) {
+              console.error(e);
+              Alert.alert("Delete failed", e?.message ?? String(e));
             }
-
-            // recreate the after segment if there were occurrences after the one being deleted
-            const nextStart = addDays(instStart, weeksToDays(baseInterval));
-            if (!until || nextStart.getTime() <= new Date(until).getTime()) {
-              await createWeeklySeries({
-                calId: calendarId,
-                title: baseTitle,
-                startDate: nextStart,
-                endDate: withEnd(nextStart, originalDurationMins).end,
-                interval: baseInterval,
-                until: until ? new Date(until) : undefined, // keep the original 'until' if any
-                location: baseLoc,
-                notes: baseNotes,
-              });
-            }
-          } else if (scope === "THIS_AND_FUTURE") {
-            // for THIS_AND_FUTURE
-            // keep only before segment
-            // no after segment
-            if (firstStart.getTime() < instStart.getTime()) {
-              await createWeeklySeries({
-                calId: calendarId,
-                title: baseTitle,
-                startDate: firstStart,
-                endDate: withEnd(firstStart, originalDurationMins).end,
-                interval: baseInterval,
-                until: addDays(instStart, -1),
-                location: baseLoc,
-                notes: baseNotes,
-              });
-            }
-          }
-        }
-      }
-
-      // close modal and refresh UI
-      setDeleteScopeOpen(false);
-      setPendingDeleteEvent(null);
-
-      await refreshDayList(calendarId, selectedDate);
-      await refreshMonthDots(calendarId, visibleMonth, selectedDate, true);
-    } catch (e: any) {
-      console.error(e);
-      Alert.alert("Delete failed", e?.message ?? String(e));
-    }
+          },
+        },
+      ]
+    );
   }
-
-  // ----- render -----
 
   return (
     <View style={styles.container}>
@@ -637,24 +683,36 @@ export default function CalendarScreen() {
       </View>
 
       <MyCalendar
-        current={selectedDate}
+        current={selectedDate} // start with TODAY, but update to keep selected day in view
         onDayPress={onDayPress}
         onMonthChange={onMonthChange}
-        markedDates={marked}
+        markedDates={{
+          ...marked,
+          [toLocalYmd(new Date())]: {
+            ...(marked[toLocalYmd(new Date())] || {}),
+            selected: true,
+            selectedColor: "#468189",
+            selectedTextColor: "#ffffff",
+          },
+          [selectedDate]: {
+            ...(marked[selectedDate] || {}),
+            selected: true,
+            selectedColor: "#a9cacf",
+            selectedTextColor: "#031926",
+          },
+        }}
         markingType="multi-dot"
         enableSwipeMonths
         theme={{
-          selectedDayBackgroundColor: "#468189",
-          selectedDayTextColor: "#ffffff",
           arrowColor: "#468189",
           monthTextColor: "#031926",
           textDayFontWeight: "500",
+          textDayStyle: { color: "#031926" },
         }}
       />
 
-      {/* session list of selected date */}
+      {/* day list */}
       <View style={{ marginTop: 12 }}>
-        {/* header: date + session count */}
         <Text style={styles.dayHeader}>
           {parseYmd(selectedDate).toLocaleDateString(undefined, {
             year: "numeric",
@@ -667,36 +725,90 @@ export default function CalendarScreen() {
         </Text>
 
         {eventsForDay.length ? (
-          // list of sessions for the day
           <ScrollView
             style={{ maxHeight: 360 }}
             contentContainerStyle={{ paddingBottom: 8 }}
           >
             {eventsForDay.map((event) => (
-              //  id + startDate to make key unique even if same event is shown multiple times due to recurrence
               <View
                 key={`${event.id}-${event.startDate}`}
                 style={styles.dayCard}
               >
-                <Text style={styles.cardTitle}>
-                  {event.title || "Untitled"}
-                </Text>
-                <Text style={styles.cardRow}>
-                  {/* temporary emojis for now. Will update the icons later */}
-                  🔵 {formatTime12h(event.startDate)} -{" "}
-                  {formatTime12h(event.endDate)} (
-                  {diffMinutes(
-                    new Date(event.startDate),
-                    new Date(event.endDate)
-                  )}{" "}
-                  mins)
-                </Text>
-                {!!event.location && (
-                  <Text style={styles.cardRow}>📍 {event.location}</Text>
-                )}
-                {!!event.notes && (
-                  <Text style={styles.cardRow}>📝 {event.notes}</Text>
-                )}
+                <View style={[styles.cardRow, styles.rowFix]}>
+                  <Text
+                    style={[
+                      styles.textFix,
+                      { fontWeight: "600", fontSize: 18, marginBottom: 4 },
+                    ]}
+                  >
+                    {event.title || "Session"}
+                  </Text>
+                </View>
+
+                <View style={[styles.cardRow, styles.rowFix]}>
+                  <MaterialCommunityIcons
+                    name="account-group"
+                    size={14}
+                    color="#031926"
+                    style={styles.iconFix}
+                  />
+                  <Text style={styles.textFix}>
+                    {sessionTeams[event.id] || "No Team"}
+                  </Text>
+                </View>
+
+                <View style={[styles.cardRow, styles.rowFix]}>
+                  <MaterialCommunityIcons
+                    name="clock-time-four-outline"
+                    size={14}
+                    style={styles.iconFix}
+                  />
+                  <Text>
+                    {new Date(event.startDate).toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}{" "}
+                    -
+                    {new Date(event.endDate).toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}{" "}
+                    (
+                    {diffMinutes(
+                      new Date(event.startDate),
+                      new Date(event.endDate)
+                    )}{" "}
+                    mins)
+                  </Text>
+                </View>
+
+                {event.location ? (
+                  <View style={[styles.cardRow, styles.rowFix]}>
+                    <MaterialCommunityIcons
+                      name="map-marker"
+                      size={14}
+                      color="#031926"
+                      style={styles.iconFix}
+                    />
+                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                      {event.location}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {event.notes ? (
+                  <View style={[styles.cardRow, styles.rowFix]}>
+                    <MaterialCommunityIcons
+                      name="note-text-outline"
+                      size={14}
+                      color="#031926"
+                      style={styles.iconFix}
+                    />
+                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                      {event.notes}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View style={styles.actionRow}>
                   <TouchableOpacity
@@ -729,7 +841,7 @@ export default function CalendarScreen() {
       {/* add/edit modal */}
       <Modal visible={open} animationType="slide">
         <View style={styles.sheet}>
-          {/* header with cancel and save buttons */}
+          {/* header */}
           <View style={styles.sheetHeader}>
             <TouchableOpacity onPress={() => setOpen(false)}>
               <Text style={styles.cancel}>Cancel</Text>
@@ -739,7 +851,7 @@ export default function CalendarScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Title input */}
+          {/* title */}
           <View style={{ paddingHorizontal: 12, marginBottom: 10 }}>
             <TextInput
               placeholder="ADD TITLE"
@@ -757,21 +869,26 @@ export default function CalendarScreen() {
             />
           </View>
 
-          {/* inline month picker */}
+          {/* inline calendar */}
           <MyCalendar
             current={draftDate}
             onDayPress={(d: CalendarDate) => setDraftDate(d.dateString)}
             markedDates={{
-              [draftDate]: {
+              [toLocalYmd(new Date())]: {
                 selected: true,
                 selectedColor: "#468189",
                 selectedTextColor: "#ffffff",
+              },
+              [draftDate]: {
+                selected: true,
+                selectedColor: "#a9cacf",
+                selectedTextColor: "#031926",
               },
             }}
             enableSwipeMonths
             theme={{
               selectedDayBackgroundColor: "#468189",
-              selectedDayTextColor: "#031926",
+              selectedDayTextColor: "#ffffff",
               arrowColor: "#468189",
             }}
           />
@@ -810,105 +927,58 @@ export default function CalendarScreen() {
               </Text>
             </View>
 
-            {/* Start time row (picker) */}
+            {/* time pickers */}
             <View style={styles.inputRow}>
               <TouchableOpacity
                 onPress={() => openTimePicker("start")}
-                style={[styles.input, {}]}
+                style={[styles.input]}
               >
-                <Text>{startTime}</Text>
+                <Text>
+                  {startTime.toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </Text>
               </TouchableOpacity>
               <Text style={styles.timeDash}> — </Text>
               <TouchableOpacity
                 onPress={() => openTimePicker("end")}
-                style={[styles.input, {}]}
+                style={[styles.input]}
               >
-                <Text>{endTime}</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4 }}>
-              Duration: {getDuration(startTime, endTime)}
-            </Text>
-
-            {/* Repeat toggle */}
-            <View style={[styles.inputRow, { alignItems: "center" }]}>
-              <TouchableOpacity
-                onPress={() => {
-                  if (isEditing && editingHasRecurrence) return;
-                  setRepeatOn(!repeatOn);
-                }}
-                style={[
-                  styles.repeatToggle,
-                  repeatOn ? styles.repeatToggleOn : styles.repeatToggleOff,
-                  { flexDirection: "row", alignItems: "center", gap: 2 },
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name="repeat-variant"
-                  size={18}
-                  color={repeatOn ? "#ffffff" : "#031926"}
-                  style={{ marginRight: 2 }}
-                />
-                <Text
-                  style={
-                    repeatOn
-                      ? styles.repeatToggleTextOn
-                      : styles.repeatToggleTextOff
-                  }
-                >
-                  Repeat
+                <Text>
+                  {endTime.toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
                 </Text>
               </TouchableOpacity>
             </View>
+            <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4 }}>
+              Duration: {diffMinutes(startTime, endTime)} mins
+            </Text>
 
-            {repeatOn && (
-              <>
-                <View
-                  style={[
-                    styles.inputRow,
-                    { alignItems: "center", marginTop: 10 },
-                  ]}
-                >
-                  <View style={styles.repeatHalf}>
-                    <Text style={styles.unitText}>Every</Text>
-                    <TextInput
-                      placeholder="1"
-                      keyboardType="number-pad"
-                      maxLength={2}
-                      value={repeatEveryWeeks}
-                      onChangeText={(v) =>
-                        setRepeatEveryWeeks(
-                          String(
-                            Math.max(
-                              1,
-                              Math.min(52, parseInt(v || "1", 10) || 1)
-                            )
-                          )
-                        )
-                      }
-                      style={[styles.miniInput, { marginHorizontal: 8 }]}
-                      editable={!isEditing || !editingHasRecurrence}
-                    />
-                    <Text style={styles.unitText}>week(s)</Text>
-                  </View>
-
-                  <View style={styles.repeatHalf}>
-                    <Text style={styles.unitText}>Until</Text>
-                    <TouchableOpacity
-                      onPress={openDatePickerForUntil}
-                      style={[styles.input, { marginLeft: 8 }]}
-                      disabled={isEditing && editingHasRecurrence}
-                    >
-                      <Text>{repeatUntil}</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </>
+            {/* teams */}
+            {loadingTeams && (
+              <Text style={{ color: "#888", marginTop: 6, marginLeft: 12 }}>
+                Loading teams…
+              </Text>
             )}
+            {teamLoadError && (
+              <Text style={{ color: "#c00", marginTop: 6, marginLeft: 12 }}>
+                Failed to load teams: {teamLoadError}
+              </Text>
+            )}
+
+            {/* Team selector */}
+            <TeamChips
+              teams={coachTeams}
+              value={selectedTeamId}
+              onChange={(id) => setSelectedTeamId(id)}
+            />
 
             <View style={[styles.sectionDivider, { marginTop: 14 }]} />
 
-            {/* Add location */}
+            {/* location */}
             <View style={[styles.inputRow, { marginTop: 15 }]}>
               <View
                 style={{
@@ -934,7 +1004,7 @@ export default function CalendarScreen() {
               />
             </View>
 
-            {/* Add note */}
+            {/* notes */}
             <View style={styles.inputRow}>
               <View
                 style={{
@@ -960,92 +1030,6 @@ export default function CalendarScreen() {
                 multiline
               />
             </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* DELETE SCOPE MODAL */}
-      <Modal visible={deleteScopeOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.scopeCard}>
-            <Text style={styles.scopeTitle}>Delete recurring event</Text>
-            <Text style={styles.scopeSub}>
-              Which events do you want to delete?
-            </Text>
-            <View style={{ height: 10 }} />
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() =>
-                pendingDeleteEvent && deleteWithScope(pendingDeleteEvent, "ONE")
-              }
-            >
-              <Text style={styles.scopeBtnText}>This only</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() =>
-                pendingDeleteEvent &&
-                deleteWithScope(pendingDeleteEvent, "THIS_AND_FUTURE")
-              }
-            >
-              <Text style={styles.scopeBtnText}>This and following</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() =>
-                pendingDeleteEvent && deleteWithScope(pendingDeleteEvent, "ALL")
-              }
-            >
-              <Text style={[styles.scopeBtnText, { color: "#d32f2f" }]}>
-                All events
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#f3f3f3" }]}
-              onPress={() => {
-                setDeleteScopeOpen(false);
-                setPendingDeleteEvent(null);
-              }}
-            >
-              <Text style={styles.scopeBtnText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* EDIT SCOPE MODAL */}
-      <Modal visible={editScopeOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.scopeCard}>
-            <Text style={styles.scopeTitle}>Edit recurring event</Text>
-            <Text style={styles.scopeSub}>Apply changes to:</Text>
-            <View style={{ height: 10 }} />
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() => editWithScope("ONE")}
-            >
-              <Text style={styles.scopeBtnText}>This only</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() => editWithScope("THIS_AND_FUTURE")}
-            >
-              <Text style={styles.scopeBtnText}>This and following</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#ffffff" }]}
-              onPress={() => editWithScope("ALL")}
-            >
-              <Text style={[styles.scopeBtnText, { color: "#d32f2f" }]}>
-                All events
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.scopeBtn, { backgroundColor: "#f3f3f3" }]}
-              onPress={() => setEditScopeOpen(false)}
-            >
-              <Text style={styles.scopeBtnText}>Cancel</Text>
-            </TouchableOpacity>
           </View>
         </View>
       </Modal>

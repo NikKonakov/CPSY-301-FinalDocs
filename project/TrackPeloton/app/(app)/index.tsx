@@ -57,23 +57,9 @@ function mapFS(
 }
 
 export default function HomeScreen() {
-  const { signOut: signOutFunc, session } = useSession();
+  const { signOut: signOutFunc } = useSession();
 
   // Safe mock for initial render
-  const mockUser: User = {
-    user: {
-      id: "",
-      name: null,
-      email: "",
-      photo: null,
-      givenName: null,
-      familyName: null,
-    },
-    scopes: [],
-    idToken: null,
-    serverAuthCode: null,
-  };
-
   const [userData, setUserData] = useState<User>(
     GoogleSignin.getCurrentUser() as User
   );
