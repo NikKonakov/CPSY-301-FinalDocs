@@ -9,7 +9,6 @@ import styles from "@/styles/athlete-manager.style";
 import { FirebaseAthleteUser } from "@/types/auth";
 import { Team, TeamMember } from "@/types/teams";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import {
   doc,
   getFirestore,
@@ -17,7 +16,8 @@ import {
   Timestamp,
   where,
   writeBatch,
-} from "firebase/firestore";
+} from "@react-native-firebase/firestore";
+import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,

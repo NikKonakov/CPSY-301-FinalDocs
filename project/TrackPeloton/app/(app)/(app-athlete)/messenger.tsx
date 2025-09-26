@@ -5,14 +5,14 @@ import {
 } from "@/firebase/firestoreFunctions";
 import { Chat } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import {
   collection,
   onSnapshot,
   orderBy,
   query,
   Timestamp,
-} from "firebase/firestore";
+} from "@react-native-firebase/firestore";
+import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -56,9 +56,6 @@ function Avatar({ name }: { name: string }) {
 // Messenger main component for chat list and chat creation.
 export default function Messenger() {
   const router = useRouter();
-  const currentRoute = "/(app)/messenger";
-  const activeColor = "#4B7B7C";
-  const inactiveColor = "#7c8a9a";
 
   // Popup state and input
   const [showInput, setShowInput] = useState(false);
@@ -221,7 +218,7 @@ export default function Messenger() {
               className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
               onPress={() =>
                 router.push({
-                  pathname: "/chat/[chatId]",
+                  pathname: "./chat/[chatId]",
                   params: { chatId: conv.id, name: conv.name },
                 })
               }

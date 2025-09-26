@@ -6,17 +6,10 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
-import { DB } from "@/firebase/firestoreFunctions";
+import { listenToCollection } from "@/firebase/firestoreFunctions";
 import { Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
-import {
-  collection,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
 
@@ -88,16 +81,14 @@ export default function HomeScreen() {
   useEffect(() => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    const teamSessionsQuery = query(
-      collection(DB, "teamSessions"),
-      where("createdBy", "==", userData?.user?.id),
-      where("startAt", ">=", Timestamp.fromDate(startOfToday)),
-      orderBy("startAt", "asc")
-    );
+    // const teamSessionsQuery = query(
+    //   DB_COLLECTION_TEAMSESSIONS,
+    //   where("createdBy", "==", userData?.user?.id),
+    //   where("startAt", ">=", Timestamp.fromDate(startOfToday)),
+    //   orderBy("startAt", "asc")
+    // );
 
-    const unSub = onSnapshot(teamSessionsQuery, (snapshot) => {
-      setCards(snapshot.docs.map(mapFS));
-    });
+    const unSub = listenToCollection(setCards, "teamSessions");
 
     return () => unSub();
   }, [userData?.user?.id]);

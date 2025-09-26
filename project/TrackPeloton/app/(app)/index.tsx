@@ -7,10 +7,15 @@ import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
 import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
-import { collection, Timestamp } from "@react-native-firebase/firestore";
+import {
+  collection,
+  orderBy,
+  query,
+  Timestamp,
+  where,
+} from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
-import { orderBy, query, where } from "firebase/firestore";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
 

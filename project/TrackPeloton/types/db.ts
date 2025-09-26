@@ -1,5 +1,5 @@
 import { SessionCardLocation, SessionCardTime } from "@/components/SessionCard";
-import type { Timestamp } from "firebase/firestore";
+import type { Timestamp } from "@react-native-firebase/firestore";
 
 export type RoleGlobal = "COACH" | "ATHLETE";
 
