@@ -4,7 +4,6 @@ import {
   GOOGLE_CLIENT_IOS_ID,
   GOOGLE_CLIENT_WEB_ID,
 } from "@/constants/constants";
-import { FirebaseBaseUser } from "@/firebase/firebaseFileTypes";
 import { addDocument, DB, updateDocument } from "@/firebase/firestoreFunctions";
 import type { AuthPayload } from "@/types/auth";
 import {

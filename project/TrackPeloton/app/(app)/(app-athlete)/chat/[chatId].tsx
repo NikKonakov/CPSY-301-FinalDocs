@@ -1,12 +1,17 @@
 import { getAvatarColor } from "@/app/(app)/(app-athlete)/messenger";
+import { useSession } from "@/context/ctx";
 import {
+  addDocument,
   DB_COLLECTION_CONVERSATIONS,
   deleteDocument,
-  deleteDocumentWithColRef,
+  getDocuments,
+  listenToCollectionWithRef,
 } from "@/firebase/firestoreFunctions";
+import { AvatarProps, Message } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
-import { addDoc, serverTimestamp } from "@react-native-firebase/firestore";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { router, useLocalSearchParams } from "expo-router";
+import { collection, query, Timestamp } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,8 +21,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
-type AvatarProps = { name: string; actualName?: string };
 
 // Avatar component for displaying sender's initial with colored background.
 function Avatar({ name, actualName }: AvatarProps) {
@@ -45,33 +48,26 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const user = useSession().userData;
   const members = 2;
-
   // Delete chat and its messages.
   const deleteChat = async () => {
     if (!chatId) return;
     try {
-      // const messagesRef = collection(
-      //   db,
-      //   "conversations",
-      //   String(chatId),
-      //   "messages"
-      // );
-      // const messagesSnap = await getDocs(messagesRef);
-      const messageColRef = await DB_COLLECTION_CONVERSATIONS.doc(
-        chatId as string
-      ).collection("messages");
-      const messagesSnap = await messageColRef.get();
-      for (const msgDoc of messagesSnap.docs) {
-        await deleteDocumentWithColRef(msgDoc, messageColRef);
+      // Use generic getDocuments for messages
+      const messages = await getDocuments<any>(
+        "messages",
+        query(
+          collection(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
+        )
+      );
+      for (const msg of messages) {
+        await deleteDocument(msg, "messages");
       }
-      // await deleteDoc(doc(db, "conversations", String(chatId)));
+      // Delete the conversation document using generics
       await deleteDocument({ id: chatId as string }, "conversations");
       setInfoVisible(false);
-      // router.replace({
-      //   pathname: "/(app)/messenger",
-      //   params: { fromDelete: "1" },
-      // });
+      router.back();
     } catch (error) {
       console.error("Error deleting chat:", error);
     }
@@ -83,33 +79,14 @@ export default function ChatScreen() {
       setLoading(false); // Fallback if no id
       return;
     }
-    // const q = query(
-    //   collection(db, "conversations", String(chatId), "messages"),
-    //   orderBy("createdAt", "asc")
-    // );
-    const chatRef = DB_COLLECTION_CONVERSATIONS.doc(
-      chatId as string
-    ).collection("messages");
-    const unsubscribe = chatRef.onSnapshot(
-      (snapshot) => {
-        // Debug: log raw docs
-        // console.log(
-        //   "Firestore snapshot docs:",
-        //   snapshot.docs.map((d) => d.data())
-        // );
-        const msgs = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+    // Use generic listenToCollection for messages
+    const unsubscribe = listenToCollectionWithRef<any[]>(
+      (msgs: any[]) => {
         setMessages(msgs);
         setLoading(false);
         setError(null); // Clear error on success
       },
-      (error) => {
-        console.error("Firestore error:", error);
-        setLoading(false); // Ensure loading is false on error
-        setError("Failed to load messages. Please try again.");
-      }
+      collection(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
     );
     // Fallback timeout in case Firestore hangs
     const timeout = setTimeout(() => setLoading(false), 5000);
@@ -123,40 +100,18 @@ export default function ChatScreen() {
   const sendMessage = async () => {
     if (input.trim() === "" || !chatId) return;
     try {
-      // await addDoc(
-      //   collection(db, "conversations", String(chatId), "messages"),
-      //   {
-      //     sender: "You",
-      //     text: input,
-      //     createdAt: serverTimestamp(),
-      //     time: new Date().toLocaleTimeString([], {
-      //       hour: "2-digit",
-      //       minute: "2-digit",
-      //     }),
-      //   }
-      // );
-      // addDocument({
-      //   sender: GoogleSignin.getCurrentUser()?.user.name,
-      //   text: input,
-      //   createdAt: serverTimestamp(),
-      //   time: new Date().toLocaleTimeString([], {
-      //     hour: "2-digit",
-      //     minute: "2-digit",
-      //   }), }
-      // );
-      await addDoc(
-        DB_COLLECTION_CONVERSATIONS.doc(chatId as string).collection(
-          "messages"
-        ),
+      const user = GoogleSignin.getCurrentUser();
+      await addDocument<Message>(
         {
-          sender: "You",
-          text: input,
-          createdAt: serverTimestamp(),
-          time: new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        }
+          id: "", //ID will be auto-generated
+          senderName: user?.user.name as string,
+          chatId: chatId as string,
+          senderId: user?.user.id as string,
+          content: input,
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        },
+        "messages"
       );
       setInput("");
     } catch (error) {

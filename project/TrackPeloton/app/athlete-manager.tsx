@@ -1,15 +1,20 @@
 import {
   addDocument,
-  DB,
-  DB_COLLECTION_TEAMS,
   DB_COLLECTION_USERS,
   deleteDocument,
+  getDocuments,
   updateDocument,
 } from "@/firebase/firestoreFunctions";
 import styles from "@/styles/athlete-manager.style";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { serverTimestamp, writeBatch } from "@react-native-firebase/firestore";
 import { useRouter } from "expo-router";
+import {
+  getFirestore,
+  query,
+  serverTimestamp,
+  Timestamp,
+  where,
+} from "firebase/firestore";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -84,10 +89,9 @@ export default function AthleteManagerScreen() {
 
   // ---- Firestore: Teams ----
   async function reloadTeams() {
-    const snap = await DB_COLLECTION_TEAMS.get();
-    const list: Team[] = snap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as any),
+    const snap = await getDocuments<Team>("teams");
+    const list: Team[] = snap.map((d) => ({
+      ...d,
     }));
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
@@ -102,11 +106,12 @@ export default function AthleteManagerScreen() {
     //   updatedAt: serverTimestamp(),
     // });
 
-    addDocument(
+    addDocument<Team>(
       {
+        id: "", // ID will be auto-generated
         name,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
       },
       "teams"
     );
@@ -129,8 +134,8 @@ export default function AthleteManagerScreen() {
     //   updatedAt: serverTimestamp(),
     // });
 
-    await updateDocument(
-      { name, updateAt: serverTimestamp(), id: teamId },
+    await updateDocument<Team & Partial<FirebaseReturnedDocumentWithDates>>(
+      { name, updatedAt: Timestamp.now(), id: teamId },
       "teams"
     );
 
@@ -143,7 +148,7 @@ export default function AthleteManagerScreen() {
     setEditingName("");
   }
 
-  async function removeTeam(teamId: string) {
+  async function removeTeam<T extends Athlete>(teamId: string) {
     Alert.alert(
       "Delete team?",
       "This will remove the team and unassign its athletes.",
@@ -155,25 +160,15 @@ export default function AthleteManagerScreen() {
           onPress: async () => {
             try {
               // 1) read all members of the team
-              // const membersSnap = await getDocs(
-              //   query(collection(db, "users"), where("teamId", "==", teamId))
-              // );
-
-              const membersSnap = await DB_COLLECTION_USERS.where(
-                "teamId",
-                "==",
-                teamId
-              ).get();
+              const membersSnap = await getDocuments<T>(
+                "users",
+                query(DB_COLLECTION_USERS, where("teamId", "==", teamId))
+              );
 
               // 2) update all members to set teamId to null (unassigned)
-              const batch = writeBatch(DB);
+              const batch = writeBatch(getFirestore());
               membersSnap.forEach((d) => {
-                // batch.update(doc(db, "users", d.id), {
-                //   teamId: null,
-                //   updatedAt: serverTimestamp(),
-                // });
-
-                batch.update(DB_COLLECTION_TEAMS.doc(teamId), {
+                batch.update(DB_COLLECTION_USERS.doc(d.id), {
                   teamId: null,
                   updatedAt: serverTimestamp(),
                 });
@@ -181,7 +176,6 @@ export default function AthleteManagerScreen() {
               await batch.commit();
 
               // 3) delete the team document
-              // await deleteDoc(doc(db, "teams", teamId));
               await deleteDocument({ id: teamId }, "teams");
 
               // 4) update state

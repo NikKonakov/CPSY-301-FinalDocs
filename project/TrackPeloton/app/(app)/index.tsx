@@ -6,10 +6,11 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
-import { DB } from "@/firebase/firestoreFunctions";
-import { Timestamp } from "@react-native-firebase/firestore";
+import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
+import { collection, Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
+import { orderBy, query, where } from "firebase/firestore";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
 
@@ -100,13 +101,24 @@ export default function HomeScreen() {
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    const unSub = DB.collection("teamSessions")
-      .where("createdBy", "==", userData?.user?.id)
-      .where("startAt", ">=", Timestamp.fromDate(startOfToday))
-      .orderBy("startAt", "asc")
-      .onSnapshot((snapshot) => {
-        setCards(snapshot.docs.map(mapFS));
-      });
+    // const unSub = DB.collection("teamSessions")
+    //   .where("createdBy", "==", userData?.user?.id)
+    //   .where("startAt", ">=", Timestamp.fromDate(startOfToday))
+    //   .orderBy("startAt", "asc")
+    //   .onSnapshot((snapshot) => {
+    //     setCards(snapshot.docs.map(mapFS));
+    //   });
+
+    const unSub = listenToCollection(
+      setCards,
+      "teamSessions",
+      query(
+        collection(DB, "teamSessions"),
+        where("createdBy", "==", userData?.user?.id),
+        where("startAt", ">=", Timestamp.fromDate(startOfToday)),
+        orderBy("startAt", "asc")
+      )
+    );
 
     return () => unSub();
   }, [userData?.user?.id]);
@@ -139,7 +151,7 @@ export default function HomeScreen() {
     const eventId = card?.meta?.eventId;
     if (!eventId) return;
     router.push({
-      pathname: "/(app)/calendar",
+      pathname: "/calendar",
       params: { focusEventId: eventId },
     });
   };

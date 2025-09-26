@@ -1,10 +1,11 @@
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { DB } from "@/firebase/firestoreFunctions";
+import { collection, getDocs, query, where } from "firebase/firestore";
 
-import { db } from "../firebase/firebaseConfig";
+//TODO: Delete this file
 
 /** return all team IDs for the given user */
 export async function getMyTeamIds(userId: string): Promise<string[]> {
-  const q = query(collection(db, "teamMembers"), where("userId", "==", userId));
+  const q = query(collection(DB, "teamMembers"), where("userId", "==", userId));
   const snap = await getDocs(q);
   const ids: string[] = [];
   snap.forEach((d) => {

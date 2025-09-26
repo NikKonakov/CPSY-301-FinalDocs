@@ -15,7 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { getAvatarColor } from "../(app)/messenger";
+import { getAvatarColor } from "@/app/(app)/(app-coach)/messenger";
 
 type AvatarProps = { name: string; actualName?: string };
 
@@ -68,10 +68,7 @@ export default function ChatScreen() {
       // await deleteDoc(doc(db, "conversations", String(chatId)));
       await deleteDocument({ id: chatId as string }, "conversations");
       setInfoVisible(false);
-      router.replace({
-        pathname: "/(app)/messenger",
-        params: { fromDelete: "1" },
-      });
+      router.back();
     } catch (error) {
       console.error("Error deleting chat:", error);
     }

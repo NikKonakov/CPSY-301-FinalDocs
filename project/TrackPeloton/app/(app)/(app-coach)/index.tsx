@@ -68,7 +68,7 @@ export default function CoachHomeScreen() {
       {/* Cards Row */}
       <SessionCardMapperByDate
         childrenProps={{
-          sessionCards: sessionCards, // your array of SessionCardProps
+          sessionCards: sessionCardsData, // your array of SessionCardProps
           title: "Upcoming Sessions",
         }}
       />
