@@ -1,30 +1,26 @@
+import {
+  addDocument,
+  DB,
+  DB_COLLECTION_TEAMS,
+  DB_COLLECTION_USERS,
+  deleteDocument,
+  updateDocument,
+} from "@/firebase/firestoreFunctions";
+import styles from "@/styles/athlete-manager.style";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { serverTimestamp, writeBatch, query, where, doc, getDocs } from "@react-native-firebase/firestore";
+import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  View,
-  Text,
-  FlatList,
   ActivityIndicator,
-  TouchableOpacity,
-  TextInput,
   Alert,
+  FlatList,
   Modal,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { db } from "@/firebase/firebaseConfig";
-import {
-  collection,
-  getDocs,
-  query,
-  where,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  writeBatch,
-} from "firebase/firestore";
-import styles from "@/styles/athlete-manager.style";
 
 type Athlete = {
   id: string;
@@ -88,8 +84,11 @@ export default function AthleteManagerScreen() {
 
   // ---- Firestore: Teams ----
   async function reloadTeams() {
-    const snap = await getDocs(collection(db, "teams"));
-    const list: Team[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    const snap = await DB_COLLECTION_TEAMS.get();
+    const list: Team[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as any),
+    }));
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
   }
@@ -97,11 +96,21 @@ export default function AthleteManagerScreen() {
   async function createTeam() {
     const name = newTeamName.trim();
     if (!name) return;
-    await addDoc(collection(db, "teams"), {
-      name,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    // await addDoc(collection(db, "teams"), {
+    //   name,
+    //   createdAt: serverTimestamp(),
+    //   updatedAt: serverTimestamp(),
+    // });
+
+    addDocument(
+      {
+        name,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      "teams"
+    );
+
     setNewTeamName("");
     setShowCreateModal(false);
     await reloadTeams();
@@ -115,10 +124,10 @@ export default function AthleteManagerScreen() {
   async function saveEdit(teamId: string) {
     const name = editingName.trim();
     if (!name) return cancelEdit();
-    await updateDoc(doc(db, "teams", teamId), {
-      name,
-      updatedAt: serverTimestamp(),
-    });
+    await updateDocument(
+      { id: teamId, name, updatedAt: serverTimestamp() },
+      "teams"
+    );
     cancelEdit();
     await reloadTeams();
   }
@@ -138,13 +147,13 @@ export default function AthleteManagerScreen() {
           try {
             // 1) read all members of the team
             const membersSnap = await getDocs(
-              query(collection(db, "users"), where("teamId", "==", teamId))
+              query(DB_COLLECTION_USERS, where("teamId", "==", teamId))
             );
 
             // 2) update all members to set teamId to null (unassigned)
-            const batch = writeBatch(db);
+            const batch = writeBatch(DB);
             membersSnap.forEach((d) => {
-              batch.update(doc(db, "users", d.id), {
+              batch.update(doc(DB, "users", d.id), {
                 teamId: null,
                 updatedAt: serverTimestamp(),
               });
@@ -152,7 +161,7 @@ export default function AthleteManagerScreen() {
             await batch.commit();
 
             // 3) delete the team document
-            await deleteDoc(doc(db, "teams", teamId));
+            await deleteDocument({ id: teamId }, "teams");
 
             // 4) update state
             if (selectedTeamId === teamId) {
@@ -174,7 +183,7 @@ export default function AthleteManagerScreen() {
   async function reloadAllAthletes() {
     setLoadingMembers(true);
     try {
-      const qAth = query(collection(db, "users"), where("role", "in", ["athlete", "ATHLETE"]));
+      const qAth = query(DB_COLLECTION_USERS, where("role", "in", ["athlete", "ATHLETE"]));
       const snap = await getDocs(qAth);
       const list: Athlete[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
       setAllAthletes(list);
@@ -185,18 +194,32 @@ export default function AthleteManagerScreen() {
 
   async function assignUser(userId: string) {
     if (!selectedTeamId) return;
-    await updateDoc(doc(db, "users", userId), {
-      teamId: selectedTeamId,
-      updatedAt: serverTimestamp(),
-    });
+    // await updateDoc(doc(db, "users", userId), {
+    //   teamId: selectedTeamId,
+    //   updatedAt: serverTimestamp(),
+    // });
+
+    await updateDocument(
+      { id: userId, teamId: selectedTeamId, updatedAt: serverTimestamp() },
+      "users"
+    );
     await reloadAllAthletes();
   }
 
   async function unassignUser(userId: string) {
-    await updateDoc(doc(db, "users", userId), {
-      teamId: null,
-      updatedAt: serverTimestamp(),
-    });
+    // await updateDoc(doc(db, "users", userId), {
+    //   teamId: null,
+    //   updatedAt: serverTimestamp(),
+    // });
+
+    await updateDocument(
+      {
+        id: userId,
+        teamId: null,
+        updatedAt: serverTimestamp(),
+      },
+      "users"
+    );
     await reloadAllAthletes();
   }
 
