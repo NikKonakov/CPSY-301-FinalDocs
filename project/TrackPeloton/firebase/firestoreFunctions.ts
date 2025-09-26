@@ -2,21 +2,19 @@ import { TeamSession } from "@/types/teams";
 import {
   addDoc,
   collection,
-  CollectionReference,
   deleteDoc,
   doc,
-  DocumentData,
   getDoc,
   getDocs,
   getFirestore,
   onSnapshot,
   query,
-  Query,
+  QueryConstraint,
   setDoc,
   Timestamp,
   UpdateData,
   updateDoc,
-} from "firebase/firestore";
+} from "@react-native-firebase/firestore";
 import {
   FirebaseBaseDocument,
   FirebaseReturnedDocument,
@@ -82,13 +80,13 @@ export const getDocument = async <T>(
  */
 export const getDocuments = async <T extends FirebaseReturnedDocument>(
   pCollection: string,
-  queryConstraints: Query<DocumentData> = query(collection(DB, pCollection)),
+  queryConstraints: QueryConstraint = query(collection(DB, pCollection)),
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument)[]> => {
   const snapshot = await getDocs(queryConstraints);
   const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
 
-  snapshot.forEach((docSnap) => {
+  snapshot.forEach((docSnap: any) => {
     returnedCollection.push({
       ...(docSnap.data() as T),
       id: docSnap.id,
@@ -116,7 +114,7 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
 export const listenToCollection = <T extends FirebaseReturnedDocument[]>(
   callback: Function,
   pCollection: string,
-  queryConstraints?: Query<DocumentData>,
+  queryConstraints?: QueryConstraint,
   isTest: boolean = false
 ) => {
   const colRef = collection(DB, pCollection);
@@ -132,7 +130,7 @@ export const listenToCollection = <T extends FirebaseReturnedDocument[]>(
   }
   const unsubscribe = onSnapshot(q, (snapshot) => {
     const returnedCollection: FirebaseReturnedDocument[] = [];
-    snapshot.forEach((returnedDoc) => {
+    snapshot.forEach((returnedDoc: any) => {
       returnedCollection.push({ ...returnedDoc.data(), id: returnedDoc.id });
     });
     if (isTest) {
