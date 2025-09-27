@@ -16,34 +16,23 @@ type SessionCardMapperExtendedProps = {
   childrenProps: SessionCardMapperProps;
 };
 
-// type ParallaxScrollViewProps = {
-//   headerImage: React.ReactElement;
-//   headerBackgroundColor: { dark: string; light: string };
-//   children: React.ReactNode;
-// };
-
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
-  const [pProps] = React.useState<SessionCardMapperProps>(props);
-  //Sort all the cards by starting time in desc order
-  const [listOfCards] = React.useState(
-    pProps.sessionCards.sort((a, b) => {
-      if (a.time.startTime > b.time.startTime) {
-        return 1;
-      } else if (a.time.startTime < b.time.startTime) {
-        return -1;
-      } else {
-        return 0;
-      }
-    })
-  );
+  // Recompute the sorted list whenever the input list changes.
+  const listOfCards = React.useMemo(() => {
+    // Clone then sort to avoid mutating the incoming array
+    return [...props.sessionCards].sort(
+      (a, b) => a.time.startTime.getTime() - b.time.startTime.getTime()
+    );
+  }, [props.sessionCards]);
+
   return (
-    //Better to use flatList to parse long list of data.
-    //Since Scrollview loads all the data at the same time
+    // For really long lists, consider FlatList for better perf.
     <View>
       <ScrollView style={styles.scrollViewBox}>
-        {listOfCards.map((card, index) => (
+        {listOfCards.map((card) => (
           <SessionCard
-            key={index}
+            // Prefer a stable unique key (eventId if available, otherwise a composite fallback)
+            key={card.meta?.eventId ?? `${card.cardTitle}-${card.time.startTime.getTime()}`}
             cardTitle={card.cardTitle}
             time={card.time}
             location={card.location}
@@ -53,49 +42,23 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
             isTracking={card.isTracking}
             meta={card.meta}
             teamName={card.teamName}
-            onStartTracking={pProps.onStartTracking}
-            onOpenCalendar={pProps.onOpenCalendar}
+            onStartTracking={props.onStartTracking}
+            onOpenCalendar={props.onOpenCalendar}
           />
         ))}
-        {/* <SessionCard
-          cardTitle="Morning Ride"
-          time={{
-            startTime: new Date("2024-06-01T07:00:00"),
-            endTime: new Date("2024-06-01T08:00:00"),
-          }}
-          location={{
-            locationName: "City Park Loop",
-          }}
-          coachNote="Focus on maintaining a steady pace in Zone 3 (75 - 85 FTP)."
-          timeFormat={12}
-          permissionLevel={1}
-        />
-        <SessionCard
-          cardTitle="Evening Session"
-          time={{
-            startTime: new Date("2024-06-01T19:00:00"),
-            endTime: new Date("2024-06-01T20:30:00"),
-          }}
-          location={{ locationName: "Science Park River Loop" }}
-          coachNote="Ride steady in Zone 2 (60 - 75 FTP). No sprinting."
-          timeFormat={12}
-          permissionLevel={1}
-        /> */}
       </ScrollView>
     </View>
   );
 };
+export const SessionCardMapperByDate = (props: SessionCardMapperExtendedProps) => {
+  const pProps = props.childrenProps;
 
-export const SessionCardMapperByDate = (
-  props: SessionCardMapperExtendedProps
-) => {
-  const [pProps] = React.useState<SessionCardMapperProps>(props.childrenProps);
   return (
     <SessionCardMapper
       title={pProps.title}
       sessionCards={pProps.sessionCards}
       onStartTracking={pProps.onStartTracking}
       onOpenCalendar={pProps.onOpenCalendar}
-    ></SessionCardMapper>
+    />
   );
 };

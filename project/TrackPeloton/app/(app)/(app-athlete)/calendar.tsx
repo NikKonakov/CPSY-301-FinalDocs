@@ -37,6 +37,8 @@ const ONE_HOUR = 60 * ONE_MINUTE;
 const COL_TEAM_SESSIONS = "teamSessions";
 const COL_TEAMS = "teams";
 
+const googleId = GoogleSignin.getCurrentUser()?.user?.id ?? null;
+
 const ymdFromDate = (d: Date) => d.toISOString().slice(0, 10);
 
 const TEAM_COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
@@ -176,6 +178,8 @@ export default function CalendarScreen() {
   const [marked, setMarked] = useState<Record<string, any>>({});
   const [eventsForDay, setEventsForDay] = useState<DeviceCalendar.Event[]>([]);
 
+  const [deviceCalendarIds, setDeviceCalendarIds] = useState<string[]>([]);
+
   const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
 
   // Modal/edit state
@@ -222,8 +226,10 @@ export default function CalendarScreen() {
       const chosen = writable[0]?.id || calendars[0].id;
       setCalendarId(chosen);
 
+      setDeviceCalendarIds(calendars.map(c => c.id));
+
       await refreshMonthDots(chosen, visibleMonth, selectedDate, hasSelection);
-      await refreshDayList(chosen, selectedDate);
+      await refreshDayList(selectedDate);
     }
     initCalendar();
   }, []);
@@ -253,7 +259,7 @@ export default function CalendarScreen() {
       const ymd = toLocalYmd(d);
       setSelectedDate(ymd);
       setHasSelection(true);
-      await refreshDayList(calendarId, ymd);
+      await refreshDayList(ymd);
       await refreshMonthDots(calendarId, ymd, ymd, true);
     })();
   }, [calendarId, focusDate]);
@@ -294,7 +300,7 @@ export default function CalendarScreen() {
       setSelectedDate(ymd);
       setHasSelection?.(true);
       if (calendarId) {
-        await refreshDayList(calendarId, ymd);
+        await refreshDayList(ymd);
       }
       if (calendarId) {
         await refreshMonthDots(calendarId, ymd, ymd, true);
@@ -357,22 +363,26 @@ export default function CalendarScreen() {
   }
 
   // Events for selected day (device calendar)
-  async function refreshDayList(calId: string, yyyyMmDd: string) {
+  async function refreshDayList(yyyyMmDd: string) {
     const s = startOfDayYmd(yyyyMmDd);
     const e = endOfDayYmd(yyyyMmDd);
-    const events = await DeviceCalendar.getEventsAsync([calId], s, e);
-    events.sort(
-      (a, b) =>
-        new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+    const calIds = deviceCalendarIds.length ? deviceCalendarIds : (calendarId ? [calendarId] : []);
+    const events = calIds.length
+      ? await DeviceCalendar.getEventsAsync(calIds, s, e)
+      : [];
+
+    events.sort((a, b) =>
+      new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
     );
     setEventsForDay(events);
 
     // Use generic getDocuments for Firestore query
-    const snap = await firestore()
-      .collection(COL_TEAM_SESSIONS)
-      .where("startAt", ">=", firestore.Timestamp.fromDate(s))
-      .where("startAt", "<=", firestore.Timestamp.fromDate(e))
-      .get();
+      const eExclusive = new Date(e.getTime() + 1);
+      const snap = await firestore()
+        .collection(COL_TEAM_SESSIONS)
+        .where("startAt", ">=", firestore.Timestamp.fromDate(s))
+        .where("startAt", "<", firestore.Timestamp.fromDate(eExclusive))
+        .get();
 
     const mapping: Record<string, string> = {};
     snap.forEach(docx => {
@@ -400,7 +410,7 @@ export default function CalendarScreen() {
     setSelectedDate(d.dateString);
     setHasSelection(true);
     if (calendarId) {
-      await refreshDayList(calendarId, d.dateString);
+      await refreshDayList(d.dateString);
       await refreshMonthDots(calendarId, visibleMonth, d.dateString, true);
     }
   }
@@ -460,106 +470,122 @@ export default function CalendarScreen() {
 
   // Create or update (SAVES TO FIRESTORE with createdBy)
   async function saveSession() {
-    if (!calendarId) return; // should not happen
-    if (!title) return Alert.alert("Please add a title.");
+  if (!calendarId) return;
+  const cleanTitle = (title ?? "").trim();
+  if (!cleanTitle) return Alert.alert("Please add a title.");
 
-    const start = parseYmd(draftDate);
-    start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
+  const gid = GoogleSignin.getCurrentUser()?.user?.id ?? null;
+  if (!gid) return Alert.alert("Error", "Google ID not found.");
 
-    const end = parseYmd(draftDate);
-    end.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
+  const start = parseYmd(draftDate);
+  start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
 
-    if (end <= start) return Alert.alert("End time must be after start time.");
-    if (!coachUid) return Alert.alert("Error", "Coach UID not found.");
+  const end = parseYmd(draftDate);
+  end.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
 
-    try {
-      if (isEditing && editingEventId) {
-        if (!selectedTeamId) {
-          return Alert.alert("Please select a team for this session.");
-        }
-        // 1) Device Calendar Event Update
-        await DeviceCalendar.updateEventAsync(editingEventId, {
-          title,
-          startDate: start,
-          endDate: end,
-          location: location || undefined,
-          notes: notes || undefined,
-        });
+  if (end <= start) return Alert.alert("End time must be after start time.");
 
-        // 2) Firestore Update (RN-Firebase)
-        const q = await firestore()
-          .collection(COL_TEAM_SESSIONS)
-          .where("eventId", "==", editingEventId)
-          .get();
-
-        if (q.empty) {
-        } else {
-          const batch = firestore().batch();
-          q.forEach((docx) => {
-            batch.set(
-              docx.ref,
-              {
-                teamId: selectedTeamId as string,
-                title,
-                startAt: firestore.Timestamp.fromDate(start),
-                endAt: firestore.Timestamp.fromDate(end),
-                location: location || "",
-                coachNote: notes || "",
-                createdBy: coachUid,
-                updatedAt: firestore.FieldValue.serverTimestamp(),
-              },
-              { merge: true }
-            );
-          });
-          await batch.commit();
-        }
-      } else {
-        // 1) Device Calendar Event Create
-        const eventId = await DeviceCalendar.createEventAsync(calendarId, {
-          title,
-          startDate: start,
-          endDate: end,
-          location: location || undefined,
-          notes: notes || undefined,
-        });
-
-        if (!selectedTeamId) {
-          return Alert.alert("Please select a team for this session.");
-        }
-
-        // 2) Firestore Update (RN-Firebase)
-        await firestore().collection(COL_TEAM_SESSIONS).add({
-          teamId: selectedTeamId,
-          teamName:
-            coachTeams.find((t) => t.id === selectedTeamId)?.name ?? "Unknown",
-          title,
-          startAt: firestore.Timestamp.fromDate(start),
-          endAt: firestore.Timestamp.fromDate(end),
-          location: location || "",
-          coachNote: notes || "",
-          eventId,
-          createdBy: coachUid,
-          createdAt: firestore.FieldValue.serverTimestamp(),
-          updatedAt: firestore.FieldValue.serverTimestamp(),
-        });
+  try {
+    if (isEditing && editingEventId) {
+      if (!selectedTeamId) {
+        return Alert.alert("Please select a team for this session.");
       }
-    } catch (e: any) {
-      console.error(e);
-      return Alert.alert("Failed to save (write)", e?.message ?? String(e));
-    }
 
-    // Refresh UI after save
-    try {
-      setOpen(false);
-      await refreshDayList(calendarId!, selectedDate);
-      await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true);
-      setSavedBanner(true);
-      setTimeout(() => setSavedBanner(false), 1500);
-    } catch (e: any) {
-      console.error(e);
-      Alert.alert("Saved, but failed to refresh", e?.message ?? String(e));
+      // 1) Update device calendar
+      await DeviceCalendar.updateEventAsync(editingEventId, {
+        title: cleanTitle,
+        startDate: start,
+        endDate: end,
+        location: location || undefined,
+        notes: notes || undefined,
+      });
+
+      // 2) Update Firestore
+      const q = await firestore()
+        .collection(COL_TEAM_SESSIONS)
+        .where("eventId", "==", editingEventId)
+        .get();
+
+      if (!q.empty) {
+        const teamNameSafe =
+          coachTeams.find((t) => t.id === selectedTeamId)?.name ??
+          selectedTeamId ??
+          "Unknown";
+
+        const batch = firestore().batch();
+        q.forEach((docx) => {
+          batch.set(
+            docx.ref,
+            {
+              teamId: selectedTeamId as string,
+              teamName: teamNameSafe,
+              title: cleanTitle,
+              cardTitle: cleanTitle,
+              startAt: firestore.Timestamp.fromDate(start),
+              endAt: firestore.Timestamp.fromDate(end),
+              location: (location ?? "").trim(),
+              coachNote: (notes ?? "").trim(),
+              createdBy: gid,
+              updatedAt: firestore.FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        });
+        await batch.commit();
+      }
+    } else {
+      // 1) Create device calendar event
+      const eventId = await DeviceCalendar.createEventAsync(calendarId, {
+        title: cleanTitle,
+        startDate: start,
+        endDate: end,
+        location: location || undefined,
+        notes: notes || undefined,
+      });
+
+      if (!selectedTeamId) {
+        return Alert.alert("Please select a team for this session.");
+      }
+
+      const teamNameSafe =
+        coachTeams.find((t) => t.id === selectedTeamId)?.name ??
+        selectedTeamId ??
+        "Unknown";
+
+      // 2) Create Firestore doc
+      await firestore().collection(COL_TEAM_SESSIONS).add({
+        teamId: selectedTeamId,
+        teamName: teamNameSafe,
+        title: cleanTitle,
+        cardTitle: cleanTitle,
+        startAt: firestore.Timestamp.fromDate(start),
+        endAt: firestore.Timestamp.fromDate(end),
+        location: (location ?? "").trim(),
+        coachNote: (notes ?? "").trim(),
+        eventId,
+        createdBy: gid,
+        createdAt: firestore.FieldValue.serverTimestamp(),
+        updatedAt: firestore.FieldValue.serverTimestamp(),
+      });
     }
+  } catch (e: any) {
+    console.error(e);
+    return Alert.alert("Failed to save (write)", e?.message ?? String(e));
   }
+
+  // refresh UI
+  try {
+    setOpen(false);
+    await refreshDayList(selectedDate);
+    await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true);
+    setSavedBanner(true);
+    setTimeout(() => setSavedBanner(false), 1500);
+  } catch (e: any) {
+    console.error(e);
+    Alert.alert("Saved, but failed to refresh", e?.message ?? String(e));
+  }
+}
+
 
 
   // Delete
@@ -585,7 +611,7 @@ export default function CalendarScreen() {
               const batch = firestore().batch();
               q.forEach(docx => batch.delete(docx.ref));
               await batch.commit();
-              await refreshDayList(calendarId!, selectedDate);
+              await refreshDayList(selectedDate);
               await refreshMonthDots(
                 calendarId!,
                 visibleMonth,

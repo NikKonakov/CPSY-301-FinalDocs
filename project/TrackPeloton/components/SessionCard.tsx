@@ -3,9 +3,7 @@ import { timeConverter } from "@/_utils/timeUtils";
 import { FontAwesome6 } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
-import { Float } from "react-native/Libraries/Types/CodegenTypes";
 import SessionCardEditModal from "./ui/SessionCardEditModal";
-import { router } from "expo-router";
 
 export type SessionCardTime = {
   startTime: Date;
@@ -14,8 +12,8 @@ export type SessionCardTime = {
 
 export type SessionCardLocation = {
   locationName: string;
-  latitude: Float;
-  longitude: Float;
+  latitude: number;
+  longitude: number;
 };
 
 // export type SessionCardPerms = {
@@ -35,105 +33,120 @@ export type SessionCardProps = {
    * 2 - View, track, and edit
    * 3 - Full access (view, track, edit, delete)
    */
-  //   permissionLevel: SessionCardPerms;
-  permissionLevel: 0 | 1 | 2 | 3;
+  permissionLevel?: 0 | 1 | 2 | 3;
   isTracking?: boolean;
   meta?: { eventId?: string };
   teamName?: string;
-  onStartTracking?: (card: SessionCardProps) => void; 
+  onStartTracking?: (card: SessionCardProps) => void;
   onOpenCalendar?: (card: SessionCardProps) => void;
 };
 
-const SessionCard = (props: SessionCardProps) => {
-  //`as` keyword used to assert that type of props.time corresponds to SessionCardTime
-  const [cardTitle, setCardTitle] = React.useState<string>(
-    props.cardTitle as string
-  );
-  const [time, setTime] = React.useState<SessionCardTime>(
-    props.time as SessionCardTime
-  );
-  const [location, setLocation] = React.useState<SessionCardLocation>(
-    props.location as SessionCardLocation
-  );
-  const [coachNote, setCoachNote] = React.useState<string>(
-    props.coachNote as string
-  );
-  const [permissionLevel, setPermissionLevel] = React.useState(
-    props.permissionLevel
-  );
-  const [timeFormatAM, setTimeFormat] = React.useState<boolean>(
-    props.timeFormat === 12 ? true : false
-  );
-  const [isModalOpen, setIsModalOpen] = React.useState<boolean>(false);
-  /**
-   * Changes the status of the tracking card.
-   * If true, the card will be highlighted,
-   * else it will be in normal state.
-   */
+const SessionCard: React.FC<SessionCardProps> = (props) => {
+  const {
+    cardTitle,
+    time,
+    location,
+    coachNote,
+    timeFormat = 24,
+    teamName,
+    onStartTracking,
+    onOpenCalendar,
+  } = props;
+
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
 
   return (
-    <>
-      <View style={styles.card}>
-        <View style={styles.sessionTitleRow}>
-          <Text style={styles.sessionTitleText}>{cardTitle}</Text>
+    <View style={styles.card}>
+      {/* Title */}
+      <View style={styles.sessionTitleRow}>
+        <Text style={styles.sessionTitleText}>{cardTitle}</Text>
+      </View>
+
+      {/* Team name (optional) */}
+      {teamName ? (
+        <View style={styles.sessionDetailRow}>
+          <FontAwesome6 name="users" size={15} color="#4b7b7c" />
+          <Text style={styles.sessionDetailText} numberOfLines={1}>
+            {teamName}
+          </Text>
         </View>
-        {time != null ? (
+      ) : null}
+
+      {/* Time */}
+      {time ? (
+        <View style={styles.sessionDetailRow}>
+          <FontAwesome6 name="clock" size={15} color="#4b7b7c" />
+          <Text style={styles.sessionDetailText}>
+            {timeConverter(time, timeFormat === 12)}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Location */}
+      {location?.locationName?.trim() ? (
+        <>
           <View style={styles.sessionDetailRow}>
-            <FontAwesome6 name="clock" size={15} color="#4b7b7c" />
-            <Text style={styles.sessionDetailText}>
-              {timeConverter(time, timeFormatAM)}
+            <FontAwesome6 name="location-crosshairs" size={17} color="#4b7b7c" />
+            <Text style={styles.sessionDetailText} numberOfLines={1}>
+              {location.locationName}
             </Text>
           </View>
-        ) : null}
-        <View style={styles.sessionDetailRow}>
-          <FontAwesome6 name="location-crosshairs" size={17} color="#4b7b7c" />
-          <Text style={styles.sessionDetailText}>{location.locationName}</Text>
-        </View>
-        <View style={styles.divider} />
-        {coachNote != null ? (
-          <View>
-            <Text style={styles.coachNoteLabel}>Coach’s note</Text>
-            <View style={styles.sessionDetailRow}>
-              <FontAwesome6 name="pencil" size={15} color="#4b7b7c" />
-              <Text style={styles.sessionDetailText}>{coachNote}</Text>
-            </View>
-          </View>
-        ) : null}
-        <View style={styles.buttonRow}>
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={() => router.push("/live-tracking")}
-            >
-              <Text style={styles.buttonTextPrimary}>Start Tracking</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.secondaryButton}
-              onPress={() => props.onOpenCalendar?.(props)}
-            >
-              <Text style={styles.buttonTextSecondary}>View in Calendar</Text>
-            </TouchableOpacity>
+          <View style={styles.divider} />
+        </>
+      ) : null}
 
-          {isModalOpen ? (
-            <>
-              <SessionCardEditModal
-                isModalOpen={isModalOpen}
-                setIsModalOpen={setIsModalOpen}
-                time={time}
-                setTime={setTime}
-                location={location}
-                setLocation={setLocation}
-                coachNote={coachNote}
-                setCoachNote={setCoachNote}
-                timeFormatAM={timeFormatAM}
-                setTimeFormat={setTimeFormat}
-                cardTitle={cardTitle}
-                setCardTitle={setCardTitle}
-              ></SessionCardEditModal>
-            </>
-          ) : null}
+      {/* Coach note */}
+      {coachNote ? (
+        <View>
+          <Text style={styles.coachNoteLabel}>Coach’s note</Text>
+          <View style={styles.sessionDetailRow}>
+            <FontAwesome6 name="pencil" size={15} color="#4b7b7c" />
+            <Text
+              style={styles.sessionDetailText}
+              numberOfLines={0}
+              ellipsizeMode="tail"
+            >
+              {coachNote}
+            </Text>
+          </View>
         </View>
+      ) : null}
+
+      {/* Actions */}
+      <View style={styles.buttonRow}>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => onStartTracking?.(props)}
+        >
+          <Text style={styles.buttonTextPrimary}>Start Tracking</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => onOpenCalendar?.(props)}
+        >
+          <Text style={styles.buttonTextSecondary}>View in Calendar</Text>
+        </TouchableOpacity>
       </View>
-    </>
+
+      {/* Edit modal (optional, no-op setters for now) */}
+      {isModalOpen ? (
+        <SessionCardEditModal
+          isModalOpen={isModalOpen}
+          setIsModalOpen={setIsModalOpen}
+          time={time}
+          setTime={() => {}}
+          location={location}
+          setLocation={() => {}}
+          coachNote={coachNote}
+          setCoachNote={() => {}}
+          timeFormatAM={timeFormat === 12}
+          setTimeFormat={() => {}}
+          cardTitle={cardTitle}
+          setCardTitle={() => {}}
+        />
+      ) : null}
+    </View>
   );
 };
 
