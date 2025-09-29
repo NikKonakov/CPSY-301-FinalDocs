@@ -84,7 +84,7 @@ export default function Messenger() {
         setChatName("");
         setShowInput(false);
         router.push({
-          pathname: "/chat/[chatId]",
+          pathname: "./app/(app-athlete)/chat/[chatId]",
           params: { chatId: existingChat.id, name: existingChat.name },
         });
         return;
@@ -216,11 +216,18 @@ export default function Messenger() {
             <TouchableOpacity
               key={conv.id}
               className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
-              onPress={() =>
-                router.push({
-                  pathname: "./chat/[chatId]",
-                  params: { chatId: conv.id, name: conv.name },
-                })
+              onPress={
+                () => {
+                  console.log("Navigating to chat", conv.id);
+                  router.push("./chat/[chatId]", {
+                    chatId: conv.id,
+                    name: conv.name,
+                  });
+                }
+                // router.push({
+                //   pathname: "./chat/[chatId]",
+                //   params: { chatId: conv.id, name: conv.name },
+                // })
               }
             >
               <Avatar name={conv.name} />

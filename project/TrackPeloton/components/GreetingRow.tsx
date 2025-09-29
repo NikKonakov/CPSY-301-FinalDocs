@@ -1,10 +1,14 @@
-import React from "react";
-import { View, Text } from "react-native";
-import { Image } from "expo-image";
 import styles from "@/_utils/css";
 import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
+import { Image } from "expo-image";
+import React from "react";
+import { Text, View } from "react-native";
 
-type Props = { name: string | null; photo?: string | null; greeting: string };
+type Props = {
+  name: string | null;
+  photo?: string | null;
+  greeting: string;
+};
 
 export default function GreetingRow({ name, photo, greeting }: Props) {
   return (
@@ -14,7 +18,10 @@ export default function GreetingRow({ name, photo, greeting }: Props) {
         <Text style={styles.headerText}>{greeting}</Text>
       </View>
       {photo && (
-        <Image source={{ uri: photo }} style={[styles.userImage, styles.userImageFixed]} />
+        <Image
+          source={{ uri: photo }}
+          style={[styles.userImage, styles.userImageFixed]}
+        />
       )}
     </View>
   );

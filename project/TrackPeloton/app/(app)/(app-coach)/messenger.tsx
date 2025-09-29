@@ -3,17 +3,16 @@ import {
   DB,
   listenToCollection,
 } from "@/firebase/firestoreFunctions";
-import { FirebaseBaseDocument } from "@/types/db";
 import { Chat } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import {
   collection,
   onSnapshot,
   orderBy,
   query,
   Timestamp,
-} from "firebase/firestore";
+} from "@react-native-firebase/firestore";
+import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -32,18 +31,25 @@ export function getAvatarColor(name: string) {
   let hash = 0;
   for (let i = 0; i < normalized.length; i++) hash += normalized.charCodeAt(i);
   const hue = hash % 360;
-  return `hsl(${hue}, 70%, 85%)`;
+  const color = `hsl(${hue}, 70%, 85%)`;
+  console.log(
+    `[getAvatarColor] name: "${name}", normalized: "${normalized}", color: "${color}"`
+  );
+  return color;
 }
 
 // Generates a random pastel color.
 export function getRandomPastelColor() {
   const hue = Math.floor(Math.random() * 360);
-  return `hsl(${hue}, 70%, 85%)`;
+  const color = `hsl(${hue}, 70%, 85%)`;
+  console.log(`[getRandomPastelColor] hue: ${hue}, color: "${color}"`);
+  return color;
 }
 
 // Avatar component for displaying user icon with a colored background.
 function Avatar({ name }: { name: string }) {
   const color = getAvatarColor(name);
+  console.log(`[Avatar] Rendering avatar for "${name}" with color "${color}"`);
   return (
     <View
       className="w-11 h-11 rounded-full justify-center items-center"
@@ -71,11 +77,18 @@ export default function Messenger() {
   const sanitizeChatName = (input: string) => {
     // Allow only letters, numbers, spaces, and basic punctuation, max 32 chars
     const safeInput = input.replace(/[^a-zA-Z0-9\s.,!?@#-]/g, "");
-    return safeInput.substring(0, 32);
+    const sanitized = safeInput.substring(0, 32);
+    console.log(
+      `[sanitizeChatName] input: "${input}", sanitized: "${sanitized}"`
+    );
+    return sanitized;
   };
 
   // Handles adding a new chat or redirecting to an existing one.
   const handleAddChat = async () => {
+    console.log(
+      `[handleAddChat] Attempting to add chat with name: "${chatName}"`
+    );
     // Sanitize user input before using it
     //TODO: Create normal sanitization function, instead of just trimming
     const trimmedName = sanitizeChatName(chatName.trim());
@@ -85,6 +98,7 @@ export default function Messenger() {
         (conv) => conv.name && conv.name.trim() === trimmedName
       );
       if (existingChat) {
+        console.log(`[handleAddChat] Chat already exists:`, existingChat);
         // Redirect to existing chat
         setChatName("");
         setShowInput(false);
@@ -96,6 +110,9 @@ export default function Messenger() {
       }
       try {
         const avatarColor = getRandomPastelColor();
+        console.log(
+          `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
+        );
         const chatId = await addDocument<Chat>(
           {
             id: "",
@@ -107,6 +124,7 @@ export default function Messenger() {
           },
           "conversations"
         );
+        console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
         setChatName("");
         setShowInput(false);
         // Navigate to the real chat
@@ -116,44 +134,63 @@ export default function Messenger() {
           params: { chatId: chatId, name: trimmedName },
         });
       } catch (error) {
-        console.error("Error adding chat:", error);
+        console.error("[handleAddChat] Error adding chat:", error);
       }
+    } else {
+      console.log("[handleAddChat] Chat name is empty after sanitization.");
     }
   };
 
   // Listen for Firestore updates
   useEffect(() => {
+    console.log("[Messenger] useEffect: Setting up Firestore listeners.");
     let messageUnsubscribers: (() => void)[] = [];
     const db_collection = "conversations";
 
     // Use generic listenToCollection for conversations
     const unsubscribe = listenToCollection<any[]>((convsSnapshot: any[]) => {
+      console.log(
+        `[Messenger] listenToCollection: Received conversations snapshot. Length: ${convsSnapshot.length}`
+      );
       // Clean up previous message listeners
       messageUnsubscribers.forEach((unsub) => unsub());
       messageUnsubscribers = [];
       if (!convsSnapshot.length) {
         setConversations([]);
         setLoading(false);
+        console.log("[Messenger] No conversations found.");
         return;
       }
       const convs: any[] = [];
       convsSnapshot.forEach((chatData) => {
+        console.log(`[Messenger] Processing chatData:`, chatData);
         // Use Firestore generics for messages query
         const messagesQuery = query(
           collection(DB, db_collection, chatData.id, "messages"),
           orderBy("createdAt", "desc")
         );
         const unsubMsg = onSnapshot(messagesQuery, (msgSnap) => {
+          console.log(
+            `[Messenger] onSnapshot: Received messages for chatId "${chatData.id}". Message count: ${msgSnap.size}`
+          );
           let lastMessage = "No messages yet";
           let lastMessageTime = null;
           if (!msgSnap.empty) {
             const lastMsgDoc = msgSnap.docs[0];
             lastMessage = lastMsgDoc.data().text || lastMessage;
             lastMessageTime = lastMsgDoc.data().createdAt;
+            console.log(
+              `[Messenger] Last message for chatId "${chatData.id}": "${lastMessage}" at`,
+              lastMessageTime
+            );
           } else {
             lastMessageTime = chatData.createdAt
               ? chatData.createdAt
               : new Date();
+            console.log(
+              `[Messenger] No messages for chatId "${chatData.id}". Using createdAt:`,
+              lastMessageTime
+            );
           }
           const idx = convs.findIndex((c) => c.id === chatData.id);
           const convObj = { ...chatData, lastMessage, lastMessageTime };
@@ -183,6 +220,14 @@ export default function Messenger() {
             };
             return getTime(b) - getTime(a);
           });
+          console.log(
+            `[Messenger] Sorted conversations:`,
+            sortedConvs.map((c) => ({
+              id: c.id,
+              name: c.name,
+              lastMessage: c.lastMessage,
+            }))
+          );
           setConversations(sortedConvs);
           setLoading(false);
         });
@@ -191,10 +236,15 @@ export default function Messenger() {
     }, db_collection);
 
     return () => {
+      console.log("[Messenger] useEffect cleanup: Unsubscribing listeners.");
       unsubscribe();
       messageUnsubscribers.forEach((unsub) => unsub());
     };
   }, []);
+
+  console.log(
+    `[Messenger] Rendering. loading: ${loading}, conversations: ${conversations.length}, showInput: ${showInput}`
+  );
 
   return (
     <View className="flex-1 bg-gray-50 mt-12">
@@ -202,7 +252,14 @@ export default function Messenger() {
       <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-gray-200">
         <Text className="text-xl font-bold text-gray-900">Messenger</Text>
         {/* Always show edit button */}
-        <TouchableOpacity onPress={() => setShowInput(true)}>
+        <TouchableOpacity
+          onPress={() => {
+            console.log(
+              "[Messenger] Edit button pressed. Showing input popup."
+            );
+            setShowInput(true);
+          }}
+        >
           <FontAwesome name="edit" size={22} color="#4B7B7C" />
         </TouchableOpacity>
       </View>
@@ -221,12 +278,15 @@ export default function Messenger() {
             <TouchableOpacity
               key={conv.id}
               className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
-              onPress={() =>
+              onPress={() => {
+                console.log(
+                  `[Messenger] Conversation pressed. id: "${conv.id}", name: "${conv.name}"`
+                );
                 router.push({
-                  pathname: "/chat/[chatId]",
+                  pathname: "./chat/[chatId]",
                   params: { chatId: conv.id, name: conv.name },
-                })
-              }
+                });
+              }}
             >
               <Avatar name={conv.name} />
               <View className="flex-1 ml-4">
@@ -263,25 +323,37 @@ export default function Messenger() {
         </ScrollView>
       )}
 
+      {
+        //TODO: Rework this popup
+      }
       {/* New Chat Popup */}
       {showInput && (
         <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
           <View className="bg-white rounded-xl p-6 w-72 items-center shadow">
             <TextInput
               value={chatName}
-              onChangeText={(text) => setChatName(sanitizeChatName(text))}
+              onChangeText={(text) => {
+                console.log(`[Messenger] Chat name input changed: "${text}"`);
+                setChatName(sanitizeChatName(text));
+              }}
               placeholder="Search for people"
               className="border border-gray-300 rounded-lg p-2.5 w-full bg-gray-100 mb-3"
               autoFocus
             />
             <TouchableOpacity
-              onPress={handleAddChat}
+              onPress={() => {
+                console.log("[Messenger] Add button pressed in popup.");
+                handleAddChat();
+              }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >
               <Text className="text-white font-bold">Add</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => setShowInput(false)}
+              onPress={() => {
+                console.log("[Messenger] Cancel button pressed in popup.");
+                setShowInput(false);
+              }}
               className="py-1.5 px-6"
             >
               <Text className="text-blue-600">Cancel</Text>

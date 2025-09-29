@@ -34,6 +34,7 @@ import {
 } from "@/firebase/firestoreFunctions";
 import { CalendarDate, CoachTeam } from "@/types/calendar";
 import { FirebaseTeamSessionDoc } from "@/types/db";
+import { TeamSession } from "@/types/teams";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useLocalSearchParams } from "expo-router";
 import { query, Timestamp, where } from "firebase/firestore";
@@ -644,7 +645,7 @@ export default function CalendarScreen() {
               await DeviceCalendar.deleteEventAsync(event.id);
 
               // Use generic getDocuments for Firestore query
-              const result = await getDocuments<any>(
+              const result = await getDocuments<TeamSession>(
                 "teamSessions",
                 query(
                   DB_COLLECTION_TEAMSESSIONS,

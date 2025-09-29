@@ -4,8 +4,14 @@ import {
   GOOGLE_CLIENT_IOS_ID,
   GOOGLE_CLIENT_WEB_ID,
 } from "@/constants/constants";
-import { addDocument, DB, updateDocument } from "@/firebase/firestoreFunctions";
-import type { AuthPayload } from "@/types/auth";
+import {
+  addDocument,
+  DB,
+  getDocument,
+  getDocuments,
+  updateDocument,
+} from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser, type AuthPayload } from "@/types/auth";
 import {
   getAuth,
   GoogleAuthProvider,
@@ -22,10 +28,10 @@ import {
 import * as React from "react";
 import {
   createContext,
-  type PropsWithChildren,
   use,
   useEffect,
   useState,
+  type PropsWithChildren,
 } from "react";
 import { useStorageState } from "./useStorageState";
 
@@ -46,7 +52,7 @@ type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
   session: string | null;
-  userData: AuthPayload | null;
+  userData: FirebaseAuthUser | null;
   isLoading: boolean;
 };
 
@@ -59,6 +65,15 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 // This hook can be used to access the user info.
+
+/**
+ * Returns the current authenticated user session from the AuthContext.
+ * Throws an error if used outside of a <SessionProvider />.
+ *
+ * @returns The user session data from AuthContext.
+ * @throws Error if not wrapped in a <SessionProvider />.
+ * @generated
+ */
 export function useSession() {
   const userData = use(AuthContext);
   if (!userData) {
@@ -67,64 +82,62 @@ export function useSession() {
   return userData;
 }
 
-async function firestoreDoQueryByEmail(authPayload: AuthPayload) {
-  const email = authPayload.user?.email as string;
-  const db_collection: string = "authUsers";
-  try {
-    const querySnapshot = await RNFB_DB.getFirestore()
-      .collection(db_collection)
-      .where("email", "==", email)
-      .limit(1)
-      .get();
-    if (!querySnapshot.empty) {
-      //@ts-ignore
-      querySnapshot.forEach((element) => {
-        return element.id;
-      });
-    }
-  } catch (e) {
-    console.error(`CTX:=> Error has occured: ${e}`);
-  }
-}
-
+/**
+ * Handles Firestore sign-in persistence for authenticated users.
+ *
+ * This function checks if a user with the provided email exists in the "authUsers" Firestore collection.
+ * - If the user exists, updates their `lastSignedIn` timestamp and returns their user ID.
+ * - If the user does not exist, creates a new user document with default values and returns the new user ID.
+ *
+ * @param authPayload The authentication payload containing user information.
+ * @returns The user ID of the existing or newly created user, or undefined if an error occurs.
+ * @throws Logs errors to the console if Firestore operations fail.
+ * @generated
+ */
 async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
   const email = authPayload.user?.email as string;
   const db_collection: string = "authUsers";
   try {
-    const querySnapshot = await RNFB_DB.getFirestore()
-      .collection(db_collection)
-      .where("email", "==", email)
-      .limit(1)
-      .get();
-    if (!querySnapshot.empty) {
-      let oldUser;
-      //@ts-ignore
-      querySnapshot.forEach((element) => {
-        oldUser = {
-          id: element.id,
-          ...element.data(),
-          lastSignedIn: new Date(),
-        };
-      });
-      //@ts-ignore
+    const user = await getDocuments<FirebaseAuthUser>(
+      db_collection,
+      RNFB_DB.query(
+        RNFB_DB.collection(DB, db_collection),
+        RNFB_DB.where("email", "==", email)
+      )
+    );
+    if (user.length > 0) {
+      const returnedUser = user[0];
+      const oldUser: FirebaseAuthUser = {
+        ...returnedUser,
+        id: returnedUser.id,
+        lastSignedIn: RNFB_DB.Timestamp.now(),
+      };
       updateDocument(oldUser, db_collection);
+      return oldUser.id;
     } else {
-      //@ts-ignore THIS OBJECT SHOULD NOT HAVE ID
-      let newUser: FirebaseBaseUser = {
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        lastSignedIn: new Date(),
+      let newUser: FirebaseAuthUser = {
+        id: "", //will be auto created by firestore
+        createdAt: RNFB_DB.Timestamp.now(),
+        updatedAt: RNFB_DB.Timestamp.now(),
+        lastSignedIn: RNFB_DB.Timestamp.now(),
         email: authPayload.user?.email as string,
         name: authPayload.user?.name as string,
         role: "athlete",
       };
-      addDocument(newUser, db_collection);
+      return addDocument(newUser, db_collection);
     }
   } catch (e) {
     console.error(`CTX:=> Error has occured: ${e}`);
   }
 }
 
+/**
+ * Converts a User object into an AuthPayload object.
+ *
+ * @param rnUser The User object to be parsed.
+ * @returns An AuthPayload object containing authentication details.
+ * @generated
+ */
 export function parseUserToPayload(rnUser: User): AuthPayload {
   let returnedPayload: AuthPayload = {
     accessToken: rnUser.idToken,
@@ -138,7 +151,7 @@ export function parseUserToPayload(rnUser: User): AuthPayload {
 export function SessionProvider({ children }: PropsWithChildren) {
   const [[isLoading, session], setSession] = useStorageState(AUTH_KEY);
   const [trigger, setTrigger] = useState(0);
-  const [userData, setUserData] = useState<AuthPayload | null>(null);
+  const [userData, setUserData] = useState<FirebaseAuthUser | null>(null);
 
   useEffect(() => {
     //Simple trigger to execute useEffect out of syncronous founction.
@@ -170,12 +183,6 @@ export function SessionProvider({ children }: PropsWithChildren) {
                 photo: u?.photo ?? null,
               },
             };
-
-            // 4) Persist to SecureStore via hook
-            // await setSession(JSON.stringify(payload));
-
-            setUserData(payload);
-
             // Sign-in the user with the credential
             //To make DB not accessible to anyone, but authorized users.
             signInWithCredential(
@@ -183,12 +190,23 @@ export function SessionProvider({ children }: PropsWithChildren) {
               GoogleAuthProvider.credential(payload.idToken)
             );
 
-            manageFirestoreSignInPersistence(payload);
-
-            // console.log(
-            //   "AUTH (after save)",
-            //   await SecureStore.getItemAsync(AUTH_KEY)
+            const actualUserId =
+              await manageFirestoreSignInPersistence(payload);
+            // setUserData(
+            //   await getDocument<FirebaseAuthUser>(
+            //     actualUserId as string,
+            //     "authUsers"
+            //   )
             // );
+            //Setting up session for the app
+            await setSession(
+              JSON.stringify(
+                await getDocument<FirebaseAuthUser>(
+                  actualUserId as string,
+                  "authUsers"
+                )
+              )
+            );
           } else {
             // user cancelled — keep storage untouched or clear explicitly if you want
           }
@@ -215,9 +233,28 @@ export function SessionProvider({ children }: PropsWithChildren) {
         "ctx's useEffect tried to fetch data from Google"
       );
       if (GoogleSignin.hasPreviousSignIn()) {
-        manageFirestoreSignInPersistence(
-          parseUserToPayload(GoogleSignin.getCurrentUser() as User)
-        );
+        // Get the current signed-in user from Google Sign-In
+        const currentUser = GoogleSignin.getCurrentUser() as User;
+        const handleExistingGoogleSession = async (currentUser: User) => {
+          // Persist user in Firestore and get their Firestore ID
+          const userId = await manageFirestoreSignInPersistence(
+            parseUserToPayload(currentUser)
+          );
+          // Fetch the user data from Firestore and save it in context
+          setUserData(
+            await getDocument<FirebaseAuthUser>(userId as string, "authUsers")
+          );
+          // Optionally, update session as well
+          await setSession(
+            JSON.stringify(
+              await getDocument<FirebaseAuthUser>(userId as string, "authUsers")
+            )
+          );
+        };
+
+        if (currentUser) {
+          handleExistingGoogleSession(currentUser);
+        }
         // console.log("CTX:=> DID SIGN IN");
       }
     }
@@ -225,51 +262,44 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   //Subscribe for changes in authorization
   //Fires only after session is updated
-  React.useEffect(() => {
-    if (userData !== null) {
-      const email = userData.user?.email as string;
 
-      const fetchAndSubscribe = async () => {
-        try {
-          const querySnapshot = await RNFB_DB.collection(DB, "authUsers")
-            .where("email", "==", email)
-            .limit(1)
-            .get();
+  //TODO: Fix subscription to userData changes
+  // React.useEffect(() => {
+  //   console.log("[SessionProvider] useEffect fired for userData subscription");
+  //   if (userData !== null) {
+  //     const email = userData.email as string;
 
-          if (!querySnapshot.empty) {
-            const docSnap = querySnapshot.docs[0];
-            const docRef = RNFB_DB.doc(DB, "authUsers", docSnap.id);
+  //     const fetchAndSubscribe = async () => {
+  //       try {
+  //         // console.log(
+  //         //   `[ctx.tsx:fetchAndSubscribe] Subscribed to changes for user ${email}`
+  //         // );
+  //         // console.log(
+  //         //   `[ctx.tsx:fetchAndSubscribe] Current userData: ${JSON.stringify(userData)}`
+  //         // );
+  //         const unsubscribe = listenToCollection<FirebaseAuthUser[]>(
+  //           setUserData,
+  //           "authUsers",
+  //           RNFB_DB.query(
+  //             DB_COLLECTION_AUTHUSERS,
+  //             RNFB_DB.where("email", "==", email)
+  //           )
+  //         );
 
-            const unsubscribe = RNFB_DB.onSnapshot(docRef, (docSnap) => {
-              if (docSnap.exists()) {
-                // const rawData = docSnap.data()
-                // rawData.forEach(element => {
-                //   setSession(JSON.stringify(element))
-                // });
-                // console.log(docSnap.data()); // correct way to get document data
-              } else {
-                console.log("Document does not exist");
-              }
-            });
+  //         return unsubscribe;
+  //       } catch (e) {
+  //         console.error(`[ctx.tsx:fetchAndSubscribe] Error occurred: ${e}`);
+  //       }
+  //     };
 
-            // Cleanup listener
-            return unsubscribe;
-          } else {
-            console.log("No document found for this email");
-          }
-        } catch (e) {
-          console.error(`Error occurred: ${e}`);
-        }
-      };
+  //     const unsubscribePromise = fetchAndSubscribe();
 
-      const unsubscribePromise = fetchAndSubscribe();
-
-      // Cleanup function
-      return () => {
-        unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
-      };
-    }
-  }, [userData]);
+  //     // Cleanup function
+  //     return () => {
+  //       unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
+  //     };
+  //   }
+  // }, [userData]);
   return (
     <AuthContext.Provider
       value={{

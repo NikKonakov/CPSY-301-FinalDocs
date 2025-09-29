@@ -6,11 +6,11 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
-import { DB_COLLECTION_TEAMSESSIONS } from "@/firebase/firestoreFunctions";
+import { listenToCollection } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/auth";
 import { Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
-import { onSnapshot, orderBy, query, where } from "firebase/firestore";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
 
@@ -58,9 +58,12 @@ function mapFS(
 
 export default function HomeScreen() {
   const { signOut: signOutFunc, session } = useSession();
-
-  const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
-  const [greeting] = useState<string>(getRandomGreeting());
+  const [googleUser] = useState<User>(GoogleSignin.getCurrentUser() as User);
+  //Type assertion for userData as FirebaseAuthUser
+  const [firestoreUser] = useState<FirebaseAuthUser>(
+    JSON.parse(session as string) as FirebaseAuthUser
+  );
+  const [greeting] = useState<string>(getRandomGreeting(firestoreUser.role));
 
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
@@ -82,19 +85,17 @@ export default function HomeScreen() {
   useEffect(() => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    const teamSessionsQuery = query(
-      DB_COLLECTION_TEAMSESSIONS,
-      where("createdBy", "==", userData?.user?.id),
-      where("startAt", ">=", Timestamp.fromDate(startOfToday)),
-      orderBy("startAt", "asc")
-    );
+    // const teamSessionsQuery = query(
+    //   DB_COLLECTION_TEAMSESSIONS,
+    //   where("createdBy", "==", userData?.user?.id),
+    //   where("startAt", ">=", Timestamp.fromDate(startOfToday)),
+    //   orderBy("startAt", "asc")
+    // );
 
-    const unSub = onSnapshot(teamSessionsQuery, (snapshot) => {
-      setCards(snapshot.docs.map(mapFS));
-    });
+    const unSub = listenToCollection(setCards, "teamSessions");
 
     return () => unSub();
-  }, [userData?.user?.id]);
+  }, [googleUser?.user?.id]);
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
@@ -150,8 +151,8 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           <GreetingRow
-            name={userData.user.name}
-            photo={userData.user.photo}
+            name={googleUser.user.name}
+            photo={googleUser.user.photo}
             greeting={greeting}
           />
 

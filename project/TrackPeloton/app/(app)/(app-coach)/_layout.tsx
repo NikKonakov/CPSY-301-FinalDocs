@@ -26,7 +26,7 @@ function CoachTabLayout() {
       screenOptions={{
         tabBarActiveTintColor: activeColor,
         tabBarInactiveTintColor: inActiveColor,
-        headerShown: false,
+        headerShown: true,
         tabBarButton: HapticTab,
         tabBarBackground: TabBarBackground,
         tabBarStyle: Platform.select({
@@ -63,7 +63,7 @@ function CoachTabLayout() {
       <Tabs.Screen
         name="performance"
         options={{
-          title: "Performance",
+          title: "My Performance",
           tabBarIcon: ({ color }) => (
             <FontAwesome size={28} name="line-chart" color={color} />
           ),
@@ -78,6 +78,7 @@ function CoachTabLayout() {
           ),
         }}
       />
+      <Tabs.Screen name="chat/[chatId]" options={{ href: null }} />
     </Tabs>
   );
 }

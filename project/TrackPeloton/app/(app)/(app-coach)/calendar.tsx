@@ -7,7 +7,6 @@ import {
   toLocalYmd,
   weekdayName,
 } from "@/_utils/timeUtils";
-
 import styles from "@/styles/calendar.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
@@ -34,9 +33,9 @@ import {
 } from "@/firebase/firestoreFunctions";
 import { CalendarDate, CoachTeam } from "@/types/calendar";
 import { FirebaseTeamSessionDoc } from "@/types/db";
+import { query, Timestamp, where } from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useLocalSearchParams } from "expo-router";
-import { query, Timestamp, where } from "firebase/firestore";
 
 //TODO: Compress useStates
 //Example:

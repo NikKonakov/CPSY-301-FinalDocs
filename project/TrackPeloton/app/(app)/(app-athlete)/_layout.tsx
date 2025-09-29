@@ -1,22 +1,28 @@
 import { Tabs } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { Platform } from "react-native";
 
 import { HapticTab } from "@/components/HapticTab";
 import TabBarBackground from "@/components/ui/TabBarBackground";
+import { useSession } from "@/context/ctx";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { FontAwesome } from "@expo/vector-icons";
+import { FirebaseAuthUser } from "@/types/auth";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-
-export default function RootTabbedCoachLayout() {
+export default function TabbedAthleteView() {
   return (
     <GestureHandlerRootView>
-      <CoachTabLayout></CoachTabLayout>
+      <AtheleteTabLayout></AtheleteTabLayout>
     </GestureHandlerRootView>
   );
 }
 
-function CoachTabLayout() {
+function AtheleteTabLayout() {
+  const { session } = useSession();
+  const [firebaseUser] = useState<FirebaseAuthUser>(
+    JSON.parse(session as string) as FirebaseAuthUser
+  );
+
   const colorScheme = useColorScheme();
   const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c";
   const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c";
@@ -78,6 +84,18 @@ function CoachTabLayout() {
           ),
         }}
       />
+      {firebaseUser.role === "athlete" && (
+        <Tabs.Screen
+          name="signUpAsCoach"
+          options={{
+            title: "Sign Up",
+            tabBarIcon: ({ color }) => (
+              <FontAwesome size={28} name="user-plus" color={color} />
+            ),
+          }}
+        />
+      )}
+      <Tabs.Screen name="chat/[chatId]" options={{ href: null }} />
     </Tabs>
   );
 }
