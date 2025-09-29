@@ -28,7 +28,6 @@ import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useLocalSearchParams } from "expo-router";
 
 import firestore from "@react-native-firebase/firestore";
-import auth from "@react-native-firebase/auth";
 
 // time constants in milliseconds
 const ONE_MINUTE = 60 * 1000;
@@ -37,24 +36,7 @@ const ONE_HOUR = 60 * ONE_MINUTE;
 const COL_TEAM_SESSIONS = "teamSessions";
 const COL_TEAMS = "teams";
 
-const googleId = GoogleSignin.getCurrentUser()?.user?.id ?? null;
-
 const ymdFromDate = (d: Date) => d.toISOString().slice(0, 10);
-
-const TEAM_COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
-
-function hashTeamId(id: string) {
-  let h = 5381;
-  for (let i = 0; i < id.length; i++) {
-    h = (h << 5) + h + id.charCodeAt(i);
-  }
-  return Math.abs(h);
-}
-
-function colorForTeam(teamId: string) {
-  const idx = hashTeamId(teamId) % TEAM_COLORS.length;
-  return TEAM_COLORS[idx];
-}
 
 // duration in minutes
 function diffMinutes(a: Date, b: Date): number {
@@ -163,7 +145,7 @@ export default function CalendarScreen() {
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [loadingTeams, setLoadingTeams] = useState(false);
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
-  const [sessionTeams, setSessionTeams] = useState<Record<string, string>>({});
+  const [sessionTeams, setSessionTeams] = useState<Record<string, { name: string; color?: string }>>({});
 
   const nameById = React.useMemo(
     () => Object.fromEntries(coachTeams.map((t) => [t.id, t.name])),
@@ -171,9 +153,15 @@ export default function CalendarScreen() {
   );
 
   const teamColorById = React.useMemo(
-  () => Object.fromEntries(coachTeams.map(t => [t.id, t.color ?? "#468189"])),
-  [coachTeams]
-);
+    () => Object.fromEntries(coachTeams.map(t => [t.id, t.color ?? "#468189"])),
+    [coachTeams]
+  );
+
+  const colorById = React.useMemo(
+    () => Object.fromEntries(coachTeams.map(t => [t.id, t.color])),
+    [coachTeams]
+  );
+
 
   // Calendar state
   const [calendarId, setCalendarId] = useState<string | null>(null);
@@ -202,10 +190,9 @@ export default function CalendarScreen() {
 
   const { focusDate } = useLocalSearchParams<{ focusDate?: string }>();
 
-  // Derive coachUid once (prefer Firebase Auth, fallback to useSession JSON)
-  const coachUid = React.useMemo(() => {
-    return auth().currentUser?.uid ?? GoogleSignin.getCurrentUser()?.user.id ?? null;
-  }, []);
+
+  const selectedTeamColor =
+  coachTeams.find(t => t.id === selectedTeamId)?.color ?? "#031926";
 
   // Device calendar init
   useEffect(() => {
@@ -367,10 +354,6 @@ export default function CalendarScreen() {
     }
   }
 
-  function colorForTeam(teamId: string) {
-    return teamColorById[teamId] ?? "#468189"; // fallback
-  }
-
 
   // Events for selected day (device calendar)
   async function refreshDayList(yyyyMmDd: string) {
@@ -394,15 +377,19 @@ export default function CalendarScreen() {
         .where("startAt", "<", firestore.Timestamp.fromDate(eExclusive))
         .get();
 
-    const mapping: Record<string, string> = {};
-    snap.forEach(docx => {
-      const data = docx.data() as any;
-      if (data.eventId && data.teamId) {
-        const teamName = nameById[data.teamId] ?? data.teamName ?? data.teamId;
-        mapping[data.eventId] = teamName;
-      }
-    });
-    setSessionTeams(mapping);
+      const mapping: Record<string, { name: string; color?: string }> = {};
+
+      snap.forEach(docx => {
+        const data = docx.data() as any;
+        if (data.eventId) {
+          const teamId = data.teamId as string | undefined;
+          const name = teamId ? (nameById[teamId] ?? data.teamName ?? teamId) : (data.teamName ?? "No Team");
+          const color = data.teamColor ?? (teamId ? colorById[teamId] : undefined);
+          mapping[data.eventId] = { name, color };
+        }
+      });
+
+      setSessionTeams(mapping);
   }
 
   async function onMonthChange(m: CalendarDate) {
@@ -725,11 +712,11 @@ export default function CalendarScreen() {
                   <MaterialCommunityIcons
                     name="account-group"
                     size={14}
-                    color="#031926"
+                    color={selectedTeamColor}
                     style={styles.iconFix}
                   />
                   <Text style={styles.textFix}>
-                    {sessionTeams[event.id] || "No Team"}
+                    {sessionTeams[event.id]?.name ?? "No Team"}
                   </Text>
                 </View>
 
