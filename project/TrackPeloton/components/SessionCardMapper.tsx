@@ -5,7 +5,6 @@ import { ScrollView } from "react-native-gesture-handler";
 import SessionCard, { SessionCardProps } from "./SessionCard";
 
 type SessionCardMapperProps = {
-  // parallaxProps: ParallaxScrollViewProps;
   sessionCards: SessionCardProps[];
   title: string | null;
   onStartTracking?: (card: SessionCardProps) => void;

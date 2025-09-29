@@ -48,7 +48,8 @@ function mapFS(
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
-    teamName: d?.teamName ?? "TBD",
+    teamName: d?.teamName,
+    teamColor: d?.teamColor,
     meta: { eventId: d?.eventId },
   };
 }

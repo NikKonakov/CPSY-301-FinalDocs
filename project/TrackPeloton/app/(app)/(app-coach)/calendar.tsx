@@ -71,7 +71,7 @@ function TeamChips({
   loading,
   error,
 }: {
-  teams: { id: string; name: string }[];
+  teams: { id: string; name: string; color?: string; description?: string }[];
   value: string | null;
   onChange: (next: string) => void;
   loading?: boolean;
@@ -129,7 +129,7 @@ function TeamChips({
                     height: 8,
                     borderRadius: 4,
                     marginRight: 6,
-                    backgroundColor: colorForTeam(t.id),
+                    backgroundColor: t.color ?? "#468189",
                   }}
                 />
                 <Text
@@ -169,6 +169,11 @@ export default function CalendarScreen() {
     () => Object.fromEntries(coachTeams.map((t) => [t.id, t.name])),
     [coachTeams]
   );
+
+  const teamColorById = React.useMemo(
+  () => Object.fromEntries(coachTeams.map(t => [t.id, t.color ?? "#468189"])),
+  [coachTeams]
+);
 
   // Calendar state
   const [calendarId, setCalendarId] = useState<string | null>(null);
@@ -340,7 +345,7 @@ export default function CalendarScreen() {
       dayDots.forEach((teamsSet, day) => {
         const dots = Array.from(teamsSet.keys())
           .slice(0, 5)
-          .map((teamId) => ({ key: teamId, color: colorForTeam(teamId) }));
+          .map((teamId) => ({ key: teamId, color: teamColorById[teamId] ?? "#468189" }));
         newMarked[day] = { marked: dots.length > 0, dots };
       });
 
@@ -361,6 +366,11 @@ export default function CalendarScreen() {
       console.log("[refreshMonthDots] skip dots:", e?.code, e?.message);
     }
   }
+
+  function colorForTeam(teamId: string) {
+    return teamColorById[teamId] ?? "#468189"; // fallback
+  }
+
 
   // Events for selected day (device calendar)
   async function refreshDayList(yyyyMmDd: string) {
@@ -512,6 +522,10 @@ export default function CalendarScreen() {
           selectedTeamId ??
           "Unknown";
 
+        const teamColorSafe =
+          coachTeams.find((t) => t.id === selectedTeamId)?.color ??
+          "#999999";
+
         const batch = firestore().batch();
         q.forEach((docx) => {
           batch.set(
@@ -519,6 +533,7 @@ export default function CalendarScreen() {
             {
               teamId: selectedTeamId as string,
               teamName: teamNameSafe,
+              teamColor: teamColorSafe,
               title: cleanTitle,
               cardTitle: cleanTitle,
               startAt: firestore.Timestamp.fromDate(start),
@@ -552,10 +567,15 @@ export default function CalendarScreen() {
         selectedTeamId ??
         "Unknown";
 
+      const teamColorSafe =
+        coachTeams.find((t) => t.id === selectedTeamId)?.color ??
+        "#999999";
+
       // 2) Create Firestore doc
       await firestore().collection(COL_TEAM_SESSIONS).add({
         teamId: selectedTeamId,
         teamName: teamNameSafe,
+        teamColor: teamColorSafe,
         title: cleanTitle,
         cardTitle: cleanTitle,
         startAt: firestore.Timestamp.fromDate(start),

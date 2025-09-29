@@ -55,7 +55,7 @@ headerTitleWrap: {
     borderRadius: 12,
   },
   teamCardActive: { borderColor: "#468189", backgroundColor: "#F0F6F7" },
-  teamRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  teamRow: { gap: 10 },
   teamNameTap: { flex: 1 },
   teamNameText: { fontWeight: "700", color: "#031926" },
   teamNameInput: {
@@ -174,6 +174,13 @@ headerTitleWrap: {
   memberTextWrap: { flex: 1 },
   memberName: { fontWeight: "700", color: "#031926" },
   memberEmail: { color: "#6B7280", fontSize: 12 },
+
+  modalLabel: {
+  fontSize: 14,
+  fontWeight: "600",
+  color: "#031926",
+  marginBottom: 6,
+},
 
   // icon btn (+ / −)
   iconBtn: {

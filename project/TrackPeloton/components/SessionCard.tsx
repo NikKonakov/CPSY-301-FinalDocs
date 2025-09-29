@@ -37,6 +37,7 @@ export type SessionCardProps = {
   isTracking?: boolean;
   meta?: { eventId?: string };
   teamName?: string;
+  teamColor?: string;
   onStartTracking?: (card: SessionCardProps) => void;
   onOpenCalendar?: (card: SessionCardProps) => void;
 };
@@ -49,6 +50,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
     coachNote,
     timeFormat = 24,
     teamName,
+    teamColor,
     onStartTracking,
     onOpenCalendar,
   } = props;
@@ -84,19 +86,21 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
 
       {/* Location */}
       {location?.locationName?.trim() ? (
-        <>
-          <View style={styles.sessionDetailRow}>
-            <FontAwesome6 name="location-crosshairs" size={17} color="#4b7b7c" />
-            <Text style={styles.sessionDetailText} numberOfLines={1}>
-              {location.locationName}
-            </Text>
-          </View>
-          <View style={styles.divider} />
-        </>
+        <View style={styles.sessionDetailRow}>
+          <FontAwesome6 name="location-crosshairs" size={17} color="#4b7b7c" />
+          <Text style={styles.sessionDetailText} numberOfLines={1}>
+            {location.locationName}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Divider */}
+      {location?.locationName?.trim() && coachNote?.trim() ? (
+        <View style={styles.divider} />
       ) : null}
 
       {/* Coach note */}
-      {coachNote ? (
+      {coachNote?.trim() ? (
         <View>
           <Text style={styles.coachNoteLabel}>Coach’s note</Text>
           <View style={styles.sessionDetailRow}>
@@ -111,6 +115,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
           </View>
         </View>
       ) : null}
+
 
       {/* Actions */}
       <View style={styles.buttonRow}>

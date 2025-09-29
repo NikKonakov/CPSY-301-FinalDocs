@@ -40,10 +40,19 @@ export default function AthleteManagerScreen() {
   // Create Team modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTeamName, setNewTeamName] = useState("");
+  const [newTeamColor, setNewTeamColor] = useState<string>("");
+  const [newTeamDesc, setNewTeamDesc] = useState<string>("");
 
   // Edit mode (per card)
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [editingColor, setEditingColor] = useState<string>("#468189");
+  const [editingDesc, setEditingDesc] = useState<string>("");
+
+  const PALETTE = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
+
+  const [teamDescDraft, setTeamDescDraft] = useState("");
+  const [teamColorDraft, setTeamColorDraft] = useState("#468189");
 
   // Members
   const [allAthletes, setAllAthletes] = useState<FirebaseAthleteUser[]>([]);
@@ -85,6 +94,8 @@ export default function AthleteManagerScreen() {
     const snap = await getDocuments<Team>("teams");
     const list: Team[] = snap.map((d) => ({
       ...d,
+      color: d.color ?? "#468189",
+      description: d.description ?? "",
     }));
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
@@ -93,17 +104,18 @@ export default function AthleteManagerScreen() {
   async function createTeam() {
     const name = newTeamName.trim();
     if (!name) return;
-    // await addDoc(collection(db, "teams"), {
-    //   name,
-    //   createdAt: serverTimestamp(),
-    //   updatedAt: serverTimestamp(),
-    // });
+    if (!newTeamColor) {
+      Alert.alert("Pick a color", "Please select a team color.");
+      return;
+    }
 
-    addDocument<Team>(
+    await addDocument<Team>(
       {
-        id: "", // ID will be auto-generated
+        id: "",
         name,
-        coachId: "coach-placeholder", // TODO: Replace with actual coach user ID
+        color: newTeamColor,
+        description: newTeamDesc || "",
+        coachId: "coach-placeholder",
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
       },
@@ -111,6 +123,8 @@ export default function AthleteManagerScreen() {
     );
 
     setNewTeamName("");
+    setNewTeamColor("");
+    setNewTeamDesc("");
     setShowCreateModal(false);
     await reloadTeams();
   }
@@ -118,20 +132,20 @@ export default function AthleteManagerScreen() {
   function startEdit(team: Team) {
     setEditingTeamId(team.id);
     setEditingName(team.name);
+    setEditingColor(team.color ?? "#468189");
+    setEditingDesc(team.description ?? "");
   }
 
   async function saveEdit(teamId: string) {
     const name = editingName.trim();
     if (!name) return cancelEdit();
-    // await updateDoc(doc(db, "teams", teamId), {
-    //   name,
-    //   updatedAt: serverTimestamp(),
-    // });
     await updateDocument<Team>(
       //@ts-ignore
       {
         id: teamId,
         name: name,
+        color: editingColor,
+        description: editingDesc || "",
         updatedAt: Timestamp.now(),
       },
       "teams"
@@ -205,11 +219,41 @@ export default function AthleteManagerScreen() {
         where("role", "in", ["athlete", "ATHLETE"])
       );
       const list = await getDocuments<FirebaseAthleteUser>("users", qAth);
-      setAllAthletes(list);
+      const normalized = list.map((u) => ({
+        ...u,
+        name: u.displayName ?? "",
+      }));
+      setAllAthletes(normalized);
     } finally {
       setLoadingMembers(false);
     }
   }
+
+  function ColorPalette({
+    value, onChange,
+  }: { value: string; onChange: (c:string)=>void }) {
+    return (
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+        {PALETTE.map(c => (
+          <TouchableOpacity
+            key={c}
+            onPress={() => onChange(c)}
+            style={{
+              width: 28, height: 28, borderRadius: 14, backgroundColor: c,
+              borderWidth: value === c ? 2 : 0, borderColor: "#333"
+            }}
+          />
+        ))}
+      </View>
+    );
+  }
+
+  useEffect(() => {
+    if (selectedTeam) {
+      setTeamDescDraft(selectedTeam.description ?? "");
+      setTeamColorDraft(selectedTeam.color ?? "#468189");
+    }
+  }, [selectedTeam, showTeamModal]);
 
   async function assignUser(userId: string) {
     if (!selectedTeamId) return;
@@ -314,13 +358,26 @@ export default function AthleteManagerScreen() {
                     style={styles.teamNameTap}
                   >
                     {isEditing ? (
-                      <TextInput
-                        value={editingName}
-                        onChangeText={setEditingName}
-                        placeholder="Team name"
-                        autoFocus
-                        style={styles.teamNameInput}
-                      />
+                      <>
+                        <Text style={styles.modalLabel}>Team Name</Text>
+                        <TextInput
+                          value={editingName}
+                          onChangeText={setEditingName}
+                          placeholder="Team name"
+                          autoFocus
+                          style={styles.teamNameInput}
+                        />
+                        <Text style={styles.modalLabel}>Team color</Text>
+                        <ColorPalette value={editingColor} onChange={setEditingColor} />
+                        <Text style={styles.modalLabel}>Description</Text>
+                        <TextInput
+                          value={editingDesc}
+                          onChangeText={setEditingDesc}
+                          placeholder="Team description"
+                          style={[styles.teamNameInput, { height: 80, textAlignVertical: "top" }]}
+                          multiline
+                        />
+                      </>
                     ) : (
                       <Text style={styles.teamNameText}>{item.name}</Text>
                     )}
@@ -352,6 +409,7 @@ export default function AthleteManagerScreen() {
                   )}
                 </View>
               </View>
+              
             );
           }}
         />
@@ -370,6 +428,65 @@ export default function AthleteManagerScreen() {
               onChangeText={setNewTeamName}
               style={styles.modalInput}
             />
+
+            <Text style={styles.modalLabel}>Team color</Text>
+            <ColorPalette value={newTeamColor} onChange={setNewTeamColor} />
+
+            <TouchableOpacity
+              onPress={createTeam}
+              style={[styles.btnFilled, { opacity: newTeamName.trim() && newTeamColor ? 1 : 0.4 }]}
+              disabled={!newTeamName.trim() || !newTeamColor}
+            >
+              <Text style={styles.btnFilledText}>Create</Text>
+            </TouchableOpacity>
+
+
+            <Text style={styles.modalLabel}>Description (optional)</Text>
+            <TextInput
+              placeholder="Team description"
+              value={newTeamDesc}
+              onChangeText={setNewTeamDesc}
+              style={[styles.modalInput, { height: 80, textAlignVertical: "top" }]}
+              multiline
+            />
+
+            <Text style={styles.sectionTitle}>Team Description</Text>
+            <TextInput
+              placeholder="Add a short note about this team"
+              value={teamDescDraft}
+              onChangeText={setTeamDescDraft}
+              style={[styles.modalInput, { height: 80, textAlignVertical: "top" }]}
+              multiline
+            />
+
+            {/* allow color change here */}
+            <Text style={styles.modalLabel}>Team color</Text>
+            <ColorPalette value={teamColorDraft} onChange={setTeamColorDraft} />
+
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 8 }}>
+              <TouchableOpacity
+                style={styles.btnFilled}
+                onPress={async () => {
+                  if (!selectedTeam) return;
+                  await updateDocument<Team>(
+                    // @ts-ignore
+                    {
+                      id: selectedTeam.id,
+                      description: teamDescDraft,
+                      color: teamColorDraft,
+                      updatedAt: Timestamp.now(),
+                    },
+                    "teams"
+                  );
+                  await reloadTeams();
+                  Alert.alert("Saved", "Team details updated.");
+                }}
+              >
+                <Text style={styles.btnFilledText}>Save</Text>
+              </TouchableOpacity>
+            </View>
+
+
             <View style={styles.modalBtnsRow}>
               <TouchableOpacity
                 onPress={() => setShowCreateModal(false)}
