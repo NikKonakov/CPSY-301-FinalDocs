@@ -1,9 +1,8 @@
-import { updateDocument, } from "@/firebase/firestoreFunctions";
 import styles from "@/styles/athlete-manager.style";
 import { FirebaseAthleteUser } from "@/types/auth";
 import { Team } from "@/types/teams";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import firestore, { Timestamp } from "@react-native-firebase/firestore";
+import firestore from "@react-native-firebase/firestore";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -38,10 +37,6 @@ export default function AthleteManagerScreen() {
   const [editingName, setEditingName] = useState("");
   const [editingColor, setEditingColor] = useState<string>("#468189");
   const [editingDesc, setEditingDesc] = useState<string>("");
-
-  // Team detail draft (description + color)
-  const [teamDescDraft, setTeamDescDraft] = useState("");
-  const [teamColorDraft, setTeamColorDraft] = useState("#468189");
 
   // Members
   const [allAthletes, setAllAthletes] = useState<FirebaseAthleteUser[]>([]);
@@ -246,13 +241,6 @@ export default function AthleteManagerScreen() {
     [teams, selectedTeamId]
   );
 
-  useEffect(() => {
-    if (selectedTeam) {
-      setTeamDescDraft(selectedTeam.description ?? "");
-      setTeamColorDraft(selectedTeam.color ?? "#468189");
-    }
-  }, [selectedTeam, showTeamModal]);
-
   async function assignUser(userId: string) {
     if (!selectedTeamId) return;
     await firestore().collection("users").doc(userId).update({
@@ -295,7 +283,7 @@ export default function AthleteManagerScreen() {
       {/* Back button row */}
       <View style={styles.headerRow}>
         <TouchableOpacity
-          onPress={() => router.replace("/")}
+          onPress={() => router.replace("/(app)/(app-coach)")} // to Coach Dashboard
           style={styles.headerBackBtn}
         >
           <Text style={styles.headerBackText}>
