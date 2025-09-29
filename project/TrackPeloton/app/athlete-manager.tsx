@@ -257,10 +257,7 @@ export default function AthleteManagerScreen() {
 
   async function assignUser(userId: string) {
     if (!selectedTeamId) return;
-    // await updateDoc(doc(db, "users", userId), {
-    //   teamId: selectedTeamId,
-    //   updatedAt: serverTimestamp(),
-    // });
+
 
     await updateDocument<FirebaseAthleteUser>(
       //@ts-ignore
@@ -271,10 +268,6 @@ export default function AthleteManagerScreen() {
   }
 
   async function unassignUser(userId: string) {
-    // await updateDoc(doc(db, "users", userId), {
-    //   teamId: null,
-    //   updatedAt: serverTimestamp(),
-    // });
 
     await updateDocument<FirebaseAthleteUser>(
       //@ts-ignore
@@ -351,65 +344,65 @@ export default function AthleteManagerScreen() {
 
             return (
               <View style={[styles.teamCard, active && styles.teamCardActive]}>
-                <View style={styles.teamRow}>
-                  {/* Team name or editor */}
+              {isEditing ? (
+                //---------------------editing mode
+                <View style={styles.cardEdit}>
+                  <Text style={styles.modalLabel}>Team Name</Text>
+                  <TextInput
+                    value={editingName}
+                    onChangeText={setEditingName}
+                    placeholder="Team name"
+                    autoFocus
+                    style={styles.teamNameInput}
+                  />
+
+                  <Text style={styles.modalLabel}>Team color</Text>
+                  <ColorPalette value={editingColor} onChange={setEditingColor} />
+
+                  <Text style={styles.modalLabel}>Description</Text>
+                  <TextInput
+                    value={editingDesc}
+                    onChangeText={setEditingDesc}
+                    placeholder="Team description"
+                    style={[styles.teamNameInput, { height: 80, textAlignVertical: "top" }]}
+                    multiline
+                  />
+
+                  <View style={styles.editBtnsRow}>
+                    <TinyBtn label="Save"   kind="filled" onPress={() => saveEdit(item.id)} />
+                    <TinyBtn label="Delete" kind="filled" onPress={() => removeTeamFromFirestore(item.id)} />
+                    <TinyBtn label="Cancel" onPress={cancelEdit} />
+                  </View>
+                </View>
+              ) : (
+                //-----------------------------view mode
+                <View style={[styles.teamRow, { alignItems: "center", justifyContent: "space-between" }]}>
                   <TouchableOpacity
                     onPress={() => setSelectedTeamId(item.id)}
-                    style={styles.teamNameTap}
+                    style={[styles.teamNameTap, { flexDirection: "row", alignItems: "center"}]}
                   >
-                    {isEditing ? (
-                      <>
-                        <Text style={styles.modalLabel}>Team Name</Text>
-                        <TextInput
-                          value={editingName}
-                          onChangeText={setEditingName}
-                          placeholder="Team name"
-                          autoFocus
-                          style={styles.teamNameInput}
-                        />
-                        <Text style={styles.modalLabel}>Team color</Text>
-                        <ColorPalette value={editingColor} onChange={setEditingColor} />
-                        <Text style={styles.modalLabel}>Description</Text>
-                        <TextInput
-                          value={editingDesc}
-                          onChangeText={setEditingDesc}
-                          placeholder="Team description"
-                          style={[styles.teamNameInput, { height: 80, textAlignVertical: "top" }]}
-                          multiline
-                        />
-                      </>
-                    ) : (
-                      <Text style={styles.teamNameText}>{item.name}</Text>
-                    )}
+                      <View
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: 5,
+                        backgroundColor: item.color ?? "#468189",
+                        marginRight: 8,
+                      }}
+                    />
+                    <Text style={styles.teamNameText} numberOfLines={1} ellipsizeMode="tail">
+                      {item.name}
+                    </Text>
                   </TouchableOpacity>
 
-                  {/* Buttons: View team / Edit */}
-                  {!isEditing ? (
-                    <View style={styles.tinyBtnsRow}>
-                      <TinyBtn
-                        label="View team"
-                        onPress={() => openTeamModal(item.id)}
-                      />
-                      <TinyBtn label="Edit" onPress={() => startEdit(item)} />
-                    </View>
-                  ) : (
-                    <View style={styles.tinyBtnsRow}>
-                      <TinyBtn
-                        label="Save"
-                        kind="filled"
-                        onPress={() => saveEdit(item.id)}
-                      />
-                      <TinyBtn
-                        label="Delete"
-                        kind="filled"
-                        onPress={() => removeTeamFromFirestore(item.id)}
-                      />
-                      <TinyBtn label="Cancel" onPress={cancelEdit} />
-                    </View>
-                  )}
+                  <View style={[styles.tinyBtnsRow, { flexShrink: 0, flexDirection: "row", gap: 8 }]}>
+                    <TinyBtn label="View team" onPress={() => openTeamModal(item.id)} />
+                    <TinyBtn label="Edit"      onPress={() => startEdit(item)} />
+                  </View>
                 </View>
-              </View>
-              
+              )}
+            </View>
+
             );
           }}
         />
@@ -522,6 +515,13 @@ export default function AthleteManagerScreen() {
                 />
               </TouchableOpacity>
             </View>
+            <View>
+              <Text style={styles.sectionTitle}>Description</Text>
+              <Text style={[styles.emptyText, { marginBottom: 12 }]}>
+                {selectedTeam?.description || "No description provided."}
+              </Text>
+            </View>
+
 
             {/* Scrollable area */}
             <View style={styles.sheetBody}>
