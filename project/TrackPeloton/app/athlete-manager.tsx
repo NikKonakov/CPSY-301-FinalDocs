@@ -14,6 +14,7 @@ import {
   getFirestore,
   query,
   Timestamp,
+  UpdateData,
   where,
   writeBatch,
 } from "@react-native-firebase/firestore";
@@ -127,11 +128,10 @@ export default function AthleteManagerScreen() {
     //   name,
     //   updatedAt: serverTimestamp(),
     // });
-    await updateDocument<Team>(
-      //@ts-ignore
+    await updateDocument<UpdateData<Team>>(
       {
-        id: teamId,
-        name: name,
+        id: teamId as string,
+        name: name as string,
         updatedAt: Timestamp.now(),
       },
       "teams"
@@ -200,7 +200,7 @@ export default function AthleteManagerScreen() {
   async function reloadAllAthletes() {
     setLoadingMembers(true);
     try {
-      const qAth = query(
+      const qAth = query<FirebaseAthleteUser>(
         DB_COLLECTION_USERS,
         where("role", "in", ["athlete", "ATHLETE"])
       );
@@ -219,8 +219,11 @@ export default function AthleteManagerScreen() {
     // });
 
     await updateDocument<FirebaseAthleteUser>(
-      //@ts-ignore
-      { id: userId, teamId: selectedTeamId, updatedAt: Timestamp.now() },
+      {
+        id: userId,
+        teamId: selectedTeamId,
+        updatedAt: Timestamp.now(),
+      },
       "users"
     );
     await reloadAllAthletes();
