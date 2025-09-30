@@ -213,10 +213,6 @@ export default function AthleteManagerScreen() {
 
   async function assignUser(userId: string) {
     if (!selectedTeamId) return;
-    // await updateDoc(doc(db, "users", userId), {
-    //   teamId: selectedTeamId,
-    //   updatedAt: serverTimestamp(),
-    // });
 
     await updateDocument<FirebaseAthleteUser>(
       {
@@ -230,13 +226,8 @@ export default function AthleteManagerScreen() {
   }
 
   async function unassignUser(userId: string) {
-    // await updateDoc(doc(db, "users", userId), {
-    //   teamId: null,
-    //   updatedAt: serverTimestamp(),
-    // });
 
     await updateDocument<FirebaseAthleteUser>(
-      //@ts-ignore
       {
         id: userId,
         teamId: null,
