@@ -37,7 +37,7 @@ import { FirebaseTeamSessionDoc } from "@/types/db";
 import { TeamSession } from "@/types/teams";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useLocalSearchParams } from "expo-router";
-import { query, Timestamp, where } from "firebase/firestore";
+import { query, Timestamp, where } from "@react-native-firebase/firestore";
 
 //TODO: Compress useStates
 //Example:
