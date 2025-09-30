@@ -11,7 +11,7 @@ import { AvatarProps, Message } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { router, useLocalSearchParams } from "expo-router";
-import { collection, query, Timestamp } from "firebase/firestore";
+import { collection, query, Timestamp } from "@react-native-firebase/firestore";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
