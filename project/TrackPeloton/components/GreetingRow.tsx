@@ -1,8 +1,8 @@
 import styles from "@/_utils/css";
 import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
-import { Image } from "expo-image";
 import React from "react";
 import { Text, View } from "react-native";
+import { UserMenu } from "./user-menu";
 
 type Props = {
   name: string | null;
@@ -17,12 +17,7 @@ export default function GreetingRow({ name, photo, greeting }: Props) {
         <SmartMessageDisplayer name={name ?? ""} />
         <Text style={styles.headerText}>{greeting}</Text>
       </View>
-      {photo && (
-        <Image
-          source={{ uri: photo }}
-          style={[styles.userImage, styles.userImageFixed]}
-        />
-      )}
+      {photo && <UserMenu />}
     </View>
   );
 }

@@ -5,6 +5,7 @@ import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
+import { UserMenu } from "@/components/user-menu";
 import { useSession } from "@/context/ctx";
 import { listenToCollection } from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/auth";
@@ -87,15 +88,7 @@ export default function HomeScreen() {
   useEffect(() => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    // const teamSessionsQuery = query(
-    //   DB_COLLECTION_TEAMSESSIONS,
-    //   where("createdBy", "==", userData?.user?.id),
-    //   where("startAt", ">=", Timestamp.fromDate(startOfToday)),
-    //   orderBy("startAt", "asc")
-    // );
-
     const unSub = listenToCollection(setCards, "teamSessions");
-
     return () => unSub();
   }, [googleUser?.user?.id]);
 
