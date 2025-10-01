@@ -1,5 +1,7 @@
 import { DarkTheme, DefaultTheme, type Theme } from "@react-navigation/native";
 
+//For RN Reusables
+
 export const THEME = {
   light: {
     background: "hsl(0 0% 100%)",

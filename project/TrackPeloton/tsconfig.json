@@ -1,10 +1,14 @@
 {
   "extends": "expo/tsconfig.base",
+
   "compilerOptions": {
-    "strict": true,
+    "baseUrl": "./",
+    "module": "ESNext",
     "paths": {
       "@/*": ["./*"]
-    }
+    },
+    "forceConsistentCasingInFileNames": true,
+    "strict": true
   },
   "include": [
     "**/*.ts",

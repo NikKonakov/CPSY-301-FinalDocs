@@ -20,12 +20,12 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-       "edgeToEdgeEnabled": true,
-      "config": { 
-        "googleMaps": { 
-          "apiKey": "AIzaSyA2-YaPH_K91zJkTNr-QF_e48pgnxSINRQ" 
-          } 
+      "edgeToEdgeEnabled": true,
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyA2-YaPH_K91zJkTNr-QF_e48pgnxSINRQ"
         }
+      }
     },
     "web": {
       "bundler": "metro",
@@ -47,10 +47,13 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      ["expo-calendar", {
-        "calendarPermission": "TrackPeleton needs to access your calendar.",
-        "remindersPermission": "TrackPeleton needs to access your reminders."
-      }],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "TrackPeleton needs to access your calendar.",
+          "remindersPermission": "TrackPeleton needs to access your reminders."
+        }
+      ],
       "expo-web-browser",
       [
         "expo-maps",
@@ -58,7 +61,8 @@
           "requestLocationPermission": true,
           "locationPermission": "Allow $(PRODUCT_NAME) to use your location"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

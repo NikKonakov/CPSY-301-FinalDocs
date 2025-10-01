@@ -36,6 +36,9 @@ export function UserMenu() {
         <Button variant="ghost" size="icon" className="size-8 rounded-full">
           <UserAvatar user={user} />
         </Button>
+        {/* <TouchableOpacity activeOpacity={0.8} style={{ borderRadius: 999 }}>
+          <UserAvatar user={user} />
+        </TouchableOpacity> */}
       </PopoverTrigger>
       <PopoverContent align="center" side="bottom" className="w-80 p-0">
         <View className="border-border gap-3 border-b p-3">

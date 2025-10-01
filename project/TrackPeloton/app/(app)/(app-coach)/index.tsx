@@ -1,10 +1,10 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
 import FooterButtons from "@/components/FooterButtons";
+import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
-import { UserMenu } from "@/components/user-menu";
 import { useSession } from "@/context/ctx";
 import { listenToCollection } from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/auth";
@@ -150,12 +150,11 @@ export default function HomeScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
-          <UserMenu />
-          {/* <GreetingRow
+          <GreetingRow
             name={googleUser.user.name}
             photo={googleUser.user.photo}
             greeting={greeting}
-          /> */}
+          />
 
           <SessionFilters
             value={filter}
