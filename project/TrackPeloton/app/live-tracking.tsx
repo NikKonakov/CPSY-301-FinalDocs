@@ -1,18 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, PermissionsAndroid, FlatList, Platform, StyleSheet, Alert} from 'react-native';
 import { BleManager, Device, BleError } from 'react-native-ble-plx';
-import {
-  collection,
-  getDocs,
-  addDoc,
-  query,
-  where,
-  Timestamp,
-  serverTimestamp,
-  deleteDoc,
-  doc,
-  updateDoc,
-} from "firebase/firestore";
+import {collection,getDocs,addDoc,query,where,Timestamp,serverTimestamp,deleteDoc,doc,updateDoc,} from "firebase/firestore";
 import { db, auth } from "@/firebase/firebaseConfig";
 
 /**
@@ -101,7 +90,7 @@ const Livetracking = () => {
         setIsScanning(false);
         return;
       }
-      if (device && device.id) {
+      if (device == "Wahoo") {
         console.log('Found device:', device.name, device.id);
         setDevices((prevDevices) => {
           const deviceExists = Array.isArray(prevDevices) && prevDevices.some((d) => d.id === device.id);
@@ -319,7 +308,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
     color: '#333',
-    marginTop: 50,
+    marginTop: 20,
   },
   connectionStatus: {
     backgroundColor: '#E8F5E8',
