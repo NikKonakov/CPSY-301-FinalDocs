@@ -7,6 +7,11 @@ import {
   View,
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { router } from "expo-router";
+import LiveSessionHeader from "@/components/LiveSessionHeader";
+import AthleteSelect, { Athlete } from "@/components/AthleteSelect";
+
 
 // TODO: Implement live tracking screen
 
@@ -20,6 +25,18 @@ const Livetracking = () => {
   const [connectedDevice, setConnectedDevice] = useState(null);
   const [isScanning, setIsScanning] = useState(false);
 
+  // Dropdown state for athlete selection
+  const [athleteOpen, setAthleteOpen] = useState(false);
+  const [athleteId, setAthleteId] = useState<string | null>(null);
+
+  // Demo athlete list (to be fetched from Firestore later)
+  const athletes: Athlete[] = [
+    { id: "a1", name: "John Doe" },
+    { id: "a2", name: "Jane Doe" },
+    { id: "a3", name: "Jiwon Uh" },
+    { id: "a4", name: "Harry Chu" },
+  ];
+
   // Data from connected device
   const [deviceData, setDeviceData] = useState({
     heartRate: 0,
@@ -32,171 +49,39 @@ const Livetracking = () => {
     signalStrength: 0,
   });
 
-  // useEffect(() => {
-  //   const requestBluetoothPermissions = async () => {
-  //     try {
-  //       if (Platform.OS === "android") {
-  //         const permissionsToRequest = [
-  //           PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-  //           ...(Platform.Version >= 31
-  //             ? [
-  //                 PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-  //                 PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-  //               ]
-  //             : []),
-  //         ];
-
-  //         const granted =
-  //           await PermissionsAndroid.requestMultiple(permissionsToRequest);
-  //         const allGranted = Object.values(granted).every(
-  //           (value) => value === PermissionsAndroid.RESULTS.GRANTED
-  //         );
-
-  //         if (allGranted) {
-  //           console.log("Bluetooth permissions granted");
-  //         } else {
-  //           console.log("Bluetooth permissions denied");
-  //           Alert.alert(
-  //             "Permissions Denied",
-  //             "Bluetooth permissions are required to scan and connect to devices."
-  //           );
-  //         }
-  //       }
-  //     } catch (err) {
-  //       console.warn("Permission error:", err);
-  //     }
-  //   };
-
-  //   requestBluetoothPermissions();
-
-  //   return () => {
-  //     try {
-  //       bleManagerRef.current.stopDeviceScan();
-  //     } catch {}
-  //     bleManagerRef.current.destroy();
-  //   };
-  // }, []);
-
-  // const scanForDevices = () => {
-  //   if (isScanning) {
-  //     Alert.alert(
-  //       "Stop Scanning",
-  //       "Are you sure you want to stop scanning for devices?",
-  //       [
-  //         { text: "Cancel", style: "cancel" },
-  //         { text: "Stop", style: "destructive", onPress: stopScan },
-  //       ]
-  //     );
-  //     return;
-  //   }
-
-  //   console.log("Starting device scan...");
-  //   setDevices([]);
-  //   setIsScanning(true);
-
-  //   bleManagerRef.current.startDeviceScan(null, null, (error, device) => {
-  //     if (error) {
-  //       console.log("Scan error:", error.message);
-  //       setIsScanning(false);
-  //       return;
-  //     }
-  //     if (device && device.id) {
-  //       console.log("Found device:", device.name, device.id);
-  //       setDevices((prevDevices) => {
-  //         const deviceExists =
-  //           Array.isArray(prevDevices) &&
-  //           prevDevices.some((d) => d.id === device.id);
-  //         if (!deviceExists) {
-  //           console.log("Adding new device to list:", device.name);
-  //           return Array.isArray(prevDevices)
-  //             ? [...prevDevices, device]
-  //             : [device];
-  //         }
-  //         return Array.isArray(prevDevices) ? prevDevices : [];
-  //       });
-  //     } else {
-  //       console.log("Invalid device received:", device);
-  //     }
-  //   });
-
-  //   setTimeout(() => {
-  //     try {
-  //       console.log("Auto-stopping scan after 30 seconds");
-  //       bleManagerRef.current.stopDeviceScan();
-  //       setIsScanning(false);
-  //     } catch (error) {
-  //       console.log("Error stopping scan:", error);
-  //     }
-  //   }, 30000);
-  // };
-
-  // const stopScan = () => {
-  //   try {
-  //     bleManagerRef.current.stopDeviceScan();
-  //     setIsScanning(false);
-  //   } catch {}
-  // };
-
-  // const connectToDevice = async (device) => {
-  //   try {
-  //     console.log("Connecting to device:", device.name, device.id);
-  //     await device.connect();
-  //     setConnectedDevice(device);
-  //     console.log("Connected to device:", device.name);
-  //     await startDeviceMonitoring(device);
-  //   } catch (error) {
-  //     console.error("Failed to connect to device:", error);
-  //   }
-  // };
-
-  // const disconnectDevice = async () => {
-  //   if (connectedDevice) {
-  //     try {
-  //       await connectedDevice.cancelConnection();
-  //       setConnectedDevice(null);
-  //       setDeviceData({
-  //         heartRate: 0,
-  //         cadence: 0,
-  //         power: 0,
-  //         speed: 0,
-  //         distance: 0,
-  //         calories: 0,
-  //         battery: 0,
-  //         signalStrength: 0,
-  //       });
-  //       console.log("Disconnected from device");
-  //     } catch (error) {
-  //       console.error("Failed to disconnect:", error);
-  //     }
-  //   }
-  // };
-
-  // const startDeviceMonitoring = async (device) => {
-  //   try {
-  //     await device.discoverAllServicesAndCharacteristics();
-  //     const interval = setInterval(() => {
-  //       if (connectedDevice) {
-  //         setDeviceData((prev) => ({
-  //           heartRate: Math.floor(Math.random() * 40) + 120,
-  //           cadence: Math.floor(Math.random() * 20) + 80,
-  //           power: Math.floor(Math.random() * 100) + 150,
-  //           speed: Math.random() * 10 + 20,
-  //           distance: prev.distance + 0.1,
-  //           calories: prev.calories + Math.floor(Math.random() * 3) + 1,
-  //           battery: Math.floor(Math.random() * 20) + 80,
-  //           signalStrength: Math.floor(Math.random() * 20) + 80,
-  //         }));
-  //       } else {
-  //         clearInterval(interval);
-  //       }
-  //     }, 1000);
-  //   } catch (error) {
-  //     console.error("Failed to start monitoring:", error);
-  //   }
-  // };
-
   return (
     <View style={styles.container}>
+      {/* Back button row - Temporary for testing - turn into a cancel and back to dashboard button later*/}
+      <View>
+        <TouchableOpacity
+          onPress={() => router.replace("/(app)/(app-coach)")} // to Coach Dashboard
+        >
+          <Text>
+            {" "}
+            <MaterialCommunityIcons name="arrow-left" size={17} /> Back to
+            Dashboard
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Header */}
+      <LiveSessionHeader
+        sessionTitle="Hill Climb Interval" // to be fetched from firestore later (session info)
+        trackingStatus="connected" //check with other status for colors
+      />
+
+      {/* Dropdown */}
+      <View style={{ marginTop: 6, marginBottom: 16 }}>
+        <AthleteSelect
+          athletes={athletes}
+          value={athleteId}
+          onChange={setAthleteId}
+          open={athleteOpen}
+          setOpen={setAthleteOpen}
+          placeholder="Select athlete"
+        />
+      </View>
+      
       <View style={styles.content}>
         <Text style={styles.welcomeText}>Live Data Tracking</Text>
 

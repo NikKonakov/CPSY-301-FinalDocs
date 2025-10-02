@@ -50,6 +50,12 @@ function RootLayoutNavigator() {
           options={{ headerShown: false }}
         />
 
+        {/* live tracking */}
+        <Stack.Screen
+          name="live-tracking"
+          options={{ headerShown: false }}
+        />
+
         {/* chat */}
         <Stack.Screen
           name="chat/[chatId]"
