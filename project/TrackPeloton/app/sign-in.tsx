@@ -16,7 +16,7 @@ export default function LoginPage() {
   // verifyInstallation();
   return (
     <View style={styles.background}>
-    <Text style={styles.welcomeText}>Welcome</Text>
+      <Text>Welcome</Text>
       <View style={styles.loginBox}>
         <Text style={styles.loginText}>Login With Google</Text>
         <Text style={styles.line}></Text>

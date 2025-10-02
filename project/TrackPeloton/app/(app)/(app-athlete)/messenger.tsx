@@ -1,5 +1,17 @@
-import { addDocument, DB } from "@/firebase/firestoreFunctions";
+import {
+  addDocument,
+  DB,
+  listenToCollection,
+} from "@/firebase/firestoreFunctions";
+import { Chat } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
+import {
+  collection,
+  onSnapshot,
+  orderBy,
+  query,
+  Timestamp,
+} from "@react-native-firebase/firestore";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -44,9 +56,6 @@ function Avatar({ name }: { name: string }) {
 // Messenger main component for chat list and chat creation.
 export default function Messenger() {
   const router = useRouter();
-  const currentRoute = "/(app)/messenger";
-  const activeColor = "#4B7B7C";
-  const inactiveColor = "#7c8a9a";
 
   // Popup state and input
   const [showInput, setShowInput] = useState(false);
@@ -75,32 +84,32 @@ export default function Messenger() {
         setChatName("");
         setShowInput(false);
         router.push({
-          pathname: "/chat/[chatId]",
+          pathname: "./app/(app-athlete)/chat/[chatId]",
           params: { chatId: existingChat.id, name: existingChat.name },
         });
         return;
       }
       try {
-        const now = new Date();
         const avatarColor = getRandomPastelColor();
-        const docRef = await addDocument(
+        const docId = await addDocument<Chat>(
           {
+            id: "", // ID will be auto-generated
             name: trimmedName,
-            lastMessage: "No messages yet",
-            createdAt: now,
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+            memberIds: [], // Initially empty, can be updated later
             avatarColor,
-            unreadCount: 0,
           },
           "conversations"
         );
         setChatName("");
         setShowInput(false);
         // Navigate to the real chat
-        //TODO: Fix docRef parsing
-        // router.push({
-        //   pathname: "/chat/[chatId]",
-        //   params: { chatId: docRef.id, name: trimmedName },
-        // });
+        // TODO: Fix docRef parsing
+        router.push({
+          pathname: "/chat/[chatId]",
+          params: { chatId: docId, name: trimmedName },
+        });
       } catch (error) {
         console.error("Error adding chat:", error);
       }
@@ -109,78 +118,73 @@ export default function Messenger() {
 
   // Listen for Firestore updates
   useEffect(() => {
-    const db_collection = "conversations";
     let messageUnsubscribers: (() => void)[] = [];
-    const unsubscribe = DB.collection(db_collection)
-      .orderBy("createdAt", "desc")
-      .onSnapshot((snapshot) => {
-        // Clean up previous message listeners
-        messageUnsubscribers.forEach((unsub) => unsub());
-        messageUnsubscribers = [];
-        const convs: any[] = [];
-        if (snapshot.empty) {
-          setConversations([]);
-          setLoading(false);
-          return;
-        }
-        snapshot.docs.forEach((doc) => {
-          const colRef = DB.collection(db_collection);
-          const chatData = { id: doc.id, ...doc.data() };
-          const docRef = colRef.doc(doc.id);
-          const lastMsgQuery = docRef
-            .collection("messages")
-            .orderBy("createdAt", "desc");
-          // Listen for last message in real time
-          //@ts-ignore
-          const unsubMsg = lastMsgQuery.onSnapshot((msgSnap) => {
-            let lastMessage = "No messages yet";
-            let lastMessageTime = null;
-            // console.log(msgSnap.docs);
-            if (!msgSnap.empty) {
-              const lastMsgDoc = msgSnap.docs[0];
-              lastMessage = lastMsgDoc.data().text || lastMessage;
-              lastMessageTime = lastMsgDoc.data().createdAt;
-            } else {
-              // If no messages, use createdAt as lastMessageTime, fallback to now if missing
-              lastMessageTime = doc.data().createdAt
-                ? doc.data().createdAt
-                : new Date();
-            }
-            // Update or add conversation
-            const idx = convs.findIndex((c) => c.id === chatData.id);
-            const convObj = { ...chatData, lastMessage, lastMessageTime };
-            if (idx >= 0) {
-              convs[idx] = convObj;
-            } else {
-              convs.push(convObj);
-            }
-            // Sort by most recent activity
-            const sortedConvs = [...convs].sort((a, b) => {
-              const getTime = (conv: any) => {
-                let msgTime = 0;
-                if (conv.lastMessageTime) {
-                  if (conv.lastMessageTime.seconds)
-                    msgTime = conv.lastMessageTime.seconds * 1000;
-                  else if (conv.lastMessageTime instanceof Date)
-                    msgTime = conv.lastMessageTime.getTime();
-                }
-                let createdTime = 0;
-                if (conv.createdAt) {
-                  if (conv.createdAt.seconds)
-                    createdTime = conv.createdAt.seconds * 1000;
-                  else if (conv.createdAt instanceof Date)
-                    createdTime = conv.createdAt.getTime();
-                }
-                return Math.max(msgTime, createdTime);
-              };
-              return getTime(b) - getTime(a);
-            });
-            setConversations(sortedConvs);
-            setLoading(false);
+    const db_collection = "conversations";
+
+    // Use generic listenToCollection for conversations
+    const unsubscribe = listenToCollection<any[]>((convsSnapshot: any[]) => {
+      // Clean up previous message listeners
+      messageUnsubscribers.forEach((unsub) => unsub());
+      messageUnsubscribers = [];
+      if (!convsSnapshot.length) {
+        setConversations([]);
+        setLoading(false);
+        return;
+      }
+      const convs: any[] = [];
+      convsSnapshot.forEach((chatData) => {
+        // Use Firestore generics for messages query
+        const messagesQuery = query(
+          collection(DB, db_collection, chatData.id, "messages"),
+          orderBy("createdAt", "desc")
+        );
+        const unsubMsg = onSnapshot(messagesQuery, (msgSnap) => {
+          let lastMessage = "No messages yet";
+          let lastMessageTime = null;
+          if (!msgSnap.empty) {
+            const lastMsgDoc = msgSnap.docs[0];
+            lastMessage = lastMsgDoc.data().text || lastMessage;
+            lastMessageTime = lastMsgDoc.data().createdAt;
+          } else {
+            lastMessageTime = chatData.createdAt
+              ? chatData.createdAt
+              : new Date();
+          }
+          const idx = convs.findIndex((c) => c.id === chatData.id);
+          const convObj = { ...chatData, lastMessage, lastMessageTime };
+          if (idx >= 0) {
+            convs[idx] = convObj;
+          } else {
+            convs.push(convObj);
+          }
+          // Sort by most recent activity
+          const sortedConvs = [...convs].sort((a, b) => {
+            const getTime = (conv: any) => {
+              let msgTime = 0;
+              if (conv.lastMessageTime) {
+                if (conv.lastMessageTime.seconds)
+                  msgTime = conv.lastMessageTime.seconds * 1000;
+                else if (conv.lastMessageTime instanceof Date)
+                  msgTime = conv.lastMessageTime.getTime();
+              }
+              let createdTime = 0;
+              if (conv.createdAt) {
+                if (conv.createdAt.seconds)
+                  createdTime = conv.createdAt.seconds * 1000;
+                else if (conv.createdAt instanceof Date)
+                  createdTime = conv.createdAt.getTime();
+              }
+              return Math.max(msgTime, createdTime);
+            };
+            return getTime(b) - getTime(a);
           });
-          messageUnsubscribers.push(unsubMsg);
+          setConversations(sortedConvs);
+          setLoading(false);
         });
+        messageUnsubscribers.push(unsubMsg);
       });
+    }, db_collection);
+
     return () => {
       unsubscribe();
       messageUnsubscribers.forEach((unsub) => unsub());
@@ -212,11 +216,18 @@ export default function Messenger() {
             <TouchableOpacity
               key={conv.id}
               className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
-              onPress={() =>
-                router.push({
-                  pathname: "/chat/[chatId]",
-                  params: { chatId: conv.id, name: conv.name },
-                })
+              onPress={
+                () => {
+                  console.log("Navigating to chat", conv.id);
+                  router.push("./chat/[chatId]", {
+                    chatId: conv.id,
+                    name: conv.name,
+                  });
+                }
+                // router.push({
+                //   pathname: "./chat/[chatId]",
+                //   params: { chatId: conv.id, name: conv.name },
+                // })
               }
             >
               <Avatar name={conv.name} />
