@@ -1,17 +1,18 @@
 import { Tabs } from "expo-router";
-import React from "react";
 import { Platform } from "react-native";
 
 import { HapticTab } from "@/components/HapticTab";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { FontAwesome } from "@expo/vector-icons";
+import { PortalHost } from "@rn-primitives/portal";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export default function RootTabbedCoachLayout() {
   return (
     <GestureHandlerRootView>
       <CoachTabLayout></CoachTabLayout>
+      <PortalHost />
     </GestureHandlerRootView>
   );
 }
