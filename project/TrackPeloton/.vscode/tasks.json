@@ -29,12 +29,23 @@
     {
       "label": "EXPO: Full Build and Run Android",
       "dependsOrder": "sequence",
-      "dependsOn": ["Install Dependencies", "Expo Prebuild", "Run Android"],
+      "dependsOn": [
+        "Install Dependencies",
+        "Expo Prebuild Clean",
+        "Run Android"
+      ],
       "problemMatcher": [],
       "group": {
         "kind": "build",
         "isDefault": true
       }
+    },
+    {
+      "label": "Expo Prebuild Clean",
+      "type": "shell",
+      "command": "npx expo prebuild --clean",
+      "group": "build",
+      "dependsOn": "Install Dependencies"
     }
   ]
 }
