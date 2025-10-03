@@ -23,19 +23,24 @@ export default function AthleteManagerScreen() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
-  // Team color options
+  // Team color options (Add more colors later)
   const PALETTE = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
+  // #1f77b4: blue
+  // #ff7f0e: orange
+  // #2ca02c: green
+  // #d62728: red
+  // #9467bd: purple
 
   // Create Team modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTeamName, setNewTeamName] = useState("");
-  const [newTeamColor, setNewTeamColor] = useState<string>(PALETTE[0]);
+  const [newTeamColor, setNewTeamColor] = useState<string>("#031926");
   const [newTeamDesc, setNewTeamDesc] = useState<string>("");
 
-  // Edit mode (per card)
+  // Edit mode
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
-  const [editingColor, setEditingColor] = useState<string>("#468189");
+  const [editingColor, setEditingColor] = useState<string>("#031926");
   const [editingDesc, setEditingDesc] = useState<string>("");
 
   // Members
@@ -44,13 +49,13 @@ export default function AthleteManagerScreen() {
     () =>
       allAthletes.filter((a) =>
         Array.isArray(a.teamId)
-          ? a.teamId.includes(selectedTeamId ?? "")
+          ? a.teamId.includes(selectedTeamId ?? "") // in case teamId is an array (being in multiple teams)
           : a.teamId === selectedTeamId
       ),
     [allAthletes, selectedTeamId]
   );
   const unassigned = useMemo(
-    () => allAthletes.filter((a) => a.teamId == null),
+    () => allAthletes.filter((a) => a.teamId == null), // catching both null and undefined
     [allAthletes]
   );
 
@@ -62,11 +67,11 @@ export default function AthleteManagerScreen() {
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [showUnassignedPanel, setShowUnassignedPanel] = useState(false);
 
-  // Init
+  // Initial load
   useEffect(() => {
     (async () => {
       try {
-        await Promise.all([reloadTeams(), reloadAllAthletes()]);
+        await Promise.all([reloadTeams(), reloadAllAthletes()]); // load both teams and athletes in parallel to speed up
       } finally {
         setLoading(false);
       }
@@ -76,12 +81,16 @@ export default function AthleteManagerScreen() {
   // ---- Firestore: Teams ----
   async function reloadTeams() {
     const snap = await firestore().collection("teams").get();
+    // snap: QuerySnapshot
+    // size: number
+    // empty: boolean
+    // docs: QueryDocumentSnapshot[] (each has .id, .data())
     const list: Team[] = snap.docs.map((d) => {
       const data = d.data() as any;
       return {
         id: d.id,
         name: data.name ?? "",
-        color: data.color ?? "#468189",
+        color: data.color ?? "#031926",
         description: data.description ?? "",
         coachId: data.coachId ?? "",
         createdAt: data.createdAt ?? firestore.Timestamp.now(),
@@ -91,6 +100,7 @@ export default function AthleteManagerScreen() {
 
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
+    // If selected team is null and there are more than one team, select the first team by default
   }
 
   async function createTeam() {
@@ -105,7 +115,7 @@ export default function AthleteManagerScreen() {
       name,
       color: newTeamColor,
       description: newTeamDesc || "",
-      coachId: "coach-placeholder",
+      coachId: "coach-placeholder", // TODO: replace with actual coach ID
       createdAt: firestore.Timestamp.now(),
       updatedAt: firestore.Timestamp.now(),
     });
@@ -120,7 +130,7 @@ export default function AthleteManagerScreen() {
   function startEdit(team: Team) {
     setEditingTeamId(team.id);
     setEditingName(team.name);
-    setEditingColor(team.color ?? "#468189");
+    setEditingColor(team.color ?? "#031926");
     setEditingDesc(team.description ?? "");
   }
 
@@ -162,7 +172,7 @@ export default function AthleteManagerScreen() {
               .get();
 
             // update each user to remove teamId
-            const batch = db.batch();
+            const batch = db.batch(); // use batch to do multiple updates in one go, no read-modify-write cycle
             snap.docs.forEach((docSnap) => {
               batch.update(db.collection("users").doc(docSnap.id), {
                 teamId: null,
@@ -218,7 +228,7 @@ export default function AthleteManagerScreen() {
 
 
   function ColorPalette({
-    value, onChange,
+    value, onChange, // destructuring prop objects to use them directly
   }: { value: string; onChange: (c:string)=>void }) {
     return (
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
@@ -227,8 +237,8 @@ export default function AthleteManagerScreen() {
             key={c}
             onPress={() => onChange(c)}
             style={{
-              width: 28, height: 28, borderRadius: 14, backgroundColor: c,
-              borderWidth: value === c ? 2 : 0, borderColor: "#333"
+              width: 28, height: 28, borderRadius: 14, backgroundColor: c, // circle with the selected color
+              borderWidth: value === c ? 2 : 0, borderColor: "#031926" // when selected, show border
             }}
           />
         ))}
@@ -241,16 +251,16 @@ export default function AthleteManagerScreen() {
     [teams, selectedTeamId]
   );
 
-  async function assignUser(userId: string) {
+  async function assignAthlete(userId: string) {
     if (!selectedTeamId) return;
     await firestore().collection("users").doc(userId).update({
-      teamId: selectedTeamId,
+      teamId: selectedTeamId, // assign the matching athlete to the selected team
       updatedAt: firestore.Timestamp.now(),
     });
     await reloadAllAthletes();
   }
 
-  async function unassignUser(userId: string) {
+  async function unassignAthlete(userId: string) {
     await firestore().collection("users").doc(userId).update({
       teamId: null,
       updatedAt: firestore.Timestamp.now(),
@@ -359,7 +369,7 @@ export default function AthleteManagerScreen() {
                         width: 10,
                         height: 10,
                         borderRadius: 5,
-                        backgroundColor: item.color ?? "#468189",
+                        backgroundColor: item.color ?? "#031926",
                         marginRight: 8,
                       }}
                     />
@@ -480,7 +490,7 @@ export default function AthleteManagerScreen() {
                     <MemberRow item={item}>
                       <TinyIconBtn
                         icon="minus"
-                        onPress={() => unassignUser(item.id)}
+                        onPress={() => unassignAthlete(item.id)}
                       />
                     </MemberRow>
                   )}
@@ -506,7 +516,7 @@ export default function AthleteManagerScreen() {
                         <MemberRow item={item}>
                           <TinyIconBtn
                             icon="plus"
-                            onPress={() => assignUser(item.id)}
+                            onPress={() => assignAthlete(item.id)}
                           />
                         </MemberRow>
                       )}
