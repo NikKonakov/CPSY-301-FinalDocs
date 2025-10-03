@@ -23,7 +23,9 @@
       "edgeToEdgeEnabled": true,
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyA2-YaPH_K91zJkTNr-QF_e48pgnxSINRQ"
+          // WARNING: Do not commit your API key to GitHub!
+          // Use environment variables or secrets management for sensitive data.
+          "apiKey": "YOUR_API_KEY_HERE"
         }
       }
     },

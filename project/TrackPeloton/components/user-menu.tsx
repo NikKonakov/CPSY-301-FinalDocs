@@ -7,9 +7,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Text } from "@/components/ui/text";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
+import { useSession } from "@/context/ctx";
 import { cn } from "@/lib/utils";
+import { FirebaseAuthUser } from "@/types/auth";
+import { FontAwesome5 } from "@expo/vector-icons";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import type { TriggerRef } from "@rn-primitives/popover";
+import { router, usePathname, useSegments } from "expo-router";
 import { LogOutIcon, PlusIcon, SettingsIcon } from "lucide-react-native";
 import * as React from "react";
 import { View } from "react-native";
@@ -25,16 +30,47 @@ export function UserMenu() {
   const popoverTriggerRef = React.useRef<TriggerRef>(null);
   const [user] = React.useState<User>(GoogleSignin.getCurrentUser() as User);
 
+  const { signOut, session } = useSession();
+
+  const [sessionUser] = React.useState<FirebaseAuthUser>(
+    JSON.parse(session as string)
+  );
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log("[UserMenu] Session user:", sessionUser);
+    console.log("[UserMenu] Google user:", user);
+  }
+
+  const pathname = usePathname();
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log("[UserMenu] Current Path is:", pathname);
+  }
+  const segments = useSegments();
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log("[UserMenu] Current Segments are:", segments);
+  }
+
+  function switchLayouts() {
+    if (segments.includes("(app-coach)")) {
+      router.push("../(app-athlete)");
+    }
+    if (segments.includes("(app-athlete)")) {
+      router.back();
+    }
+  }
+
   async function onSignOut() {
     popoverTriggerRef.current?.close();
-    // TODO: Sign out and navigate to sign in screen
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log("[UserMenu] Signing out user:", user.user.email);
+    }
+    signOut();
   }
 
   return (
     <Popover>
       <PopoverTrigger asChild ref={popoverTriggerRef}>
         <Button variant="ghost" size="icon" className="size-8 rounded-full">
-          <UserAvatar user={user} />
+          <UserAvatar user={user} className="size-14" />
         </Button>
         {/* <TouchableOpacity activeOpacity={0.8} style={{ borderRadius: 999 }}>
           <UserAvatar user={user} />
@@ -43,7 +79,7 @@ export function UserMenu() {
       <PopoverContent align="center" side="bottom" className="w-80 p-0">
         <View className="border-border gap-3 border-b p-3">
           <View className="flex-row items-center gap-3">
-            <UserAvatar user={user} className="size-10" />
+            <UserAvatar user={user} className="size-12" />
             <View className="flex-1">
               <Text className="font-medium leading-5">{user.user.name}</Text>
               {user.user.email?.length ? (
@@ -75,6 +111,25 @@ export function UserMenu() {
             </Button>
           </View>
         </View>
+        {sessionUser.role === "coach" && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1 border rounded-lg"
+            //Problematic solution, but works for now
+            //TODO: Implement proper athlete/coach switching
+            onPress={() => {
+              switchLayouts();
+            }}
+          >
+            <FontAwesome5 name="user-graduate" size={24} color="black" />
+            <Text>
+              {segments.includes("(app-athlete)")
+                ? "Go to Coach Side"
+                : "Go to Athlete Side"}
+            </Text>
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="lg"

@@ -17,7 +17,7 @@ export default function GreetingRow({ name, photo, greeting }: Props) {
         <SmartMessageDisplayer name={name ?? ""} />
         <Text style={styles.headerText}>{greeting}</Text>
       </View>
-      {photo && <UserMenu />}
+      <UserMenu />
     </View>
   );
 }
