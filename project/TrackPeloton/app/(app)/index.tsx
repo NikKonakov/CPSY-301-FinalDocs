@@ -1,9 +1,20 @@
+import styles from "@/_utils/css";
+import { getRandomGreeting } from "@/_utils/randomGreeting";
+import FooterButtons from "@/components/FooterButtons";
+import GreetingRow from "@/components/GreetingRow";
+import { SessionCardProps } from "@/components/SessionCard";
+import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
+import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
-import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
+import { router } from "expo-router";
+import React, { useEffect, useMemo, useState } from "react";
+import { SafeAreaView, ScrollView, Text, View } from "react-native";
+import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 
-export default function Home() {
-  const { signOut } = useSession();
+// --- Date filter helpers ---
+const isToday = (d: Date) => {
+  const now = new Date();
   return (
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&
@@ -19,7 +30,7 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
-// --- Map Firestore doc -> SessionCardProps ---
+
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): (SessionCardProps & { meta?: { eventId?: string }; teamName?: string }) {
@@ -37,7 +48,8 @@ function mapFS(
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
-    teamName: d?.teamName ?? "TBD",
+    teamName: d?.teamName,
+    teamColor: d?.teamColor,
     meta: { eventId: d?.eventId },
   };
 }
@@ -49,7 +61,7 @@ export default function HomeScreen() {
   const [userData, setUserData] = useState<User>(
     GoogleSignin.getCurrentUser() as User
   );
-  const [greeting] = useState<string>(getRandomGreeting());
+  const [greeting] = useState<string>(getRandomGreeting("admin"));
 
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
@@ -85,14 +97,28 @@ export default function HomeScreen() {
     const unsub = firestore()
       .collection("teamSessions")
       .where("createdBy", "==", uid)
-      .where("startAt", ">=", firestore.Timestamp.fromDate(startOfToday))
-      .orderBy("startAt", "asc")
-      .onSnapshot((snapshot) => {
-        setCards(snapshot.docs.map(mapFS));
-      }, (err) => {
-        console.warn("[home sessions] listen error:", err);
-        setCards([]);
-      });
+      .onSnapshot(
+        (snap) => {
+          // map
+          const all = snap.docs.map(mapFS);
+          const filtered = all.filter((c) => {
+            const start = c?.time?.startTime && new Date(c.time.startTime);
+            return start && start >= startOfToday;
+          });
+
+          filtered.sort(
+            (a, b) =>
+              new Date(a.time.startTime).getTime() -
+              new Date(b.time.startTime).getTime()
+          );
+
+          setCards(filtered);
+        },
+        (err) => {
+          console.warn("[home sessions] listen error:", err);
+          setCards([]);
+        }
+      );
 
     return () => unsub();
   }, [userData?.user?.id]);
@@ -155,7 +181,6 @@ export default function HomeScreen() {
             photo={userData.user.photo}
             greeting={greeting}
           />
-
           <SessionFilters
             value={filter}
             onChange={setFilter}

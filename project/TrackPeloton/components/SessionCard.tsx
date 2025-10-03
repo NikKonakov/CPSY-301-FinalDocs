@@ -16,10 +16,6 @@ export type SessionCardLocation = {
   longitude: number;
 };
 
-// export type SessionCardPerms = {
-//   permissionLevel: 0 | 1 | 2 | 3;
-// };
-
 export type SessionCardProps = {
   cardTitle: string;
   time: SessionCardTime;
@@ -57,6 +53,8 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
 
   const [isModalOpen, setIsModalOpen] = React.useState(false);
 
+  const iconColor = teamColor;
+
   return (
     <View style={styles.card}>
       {/* Title */}
@@ -64,10 +62,10 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
         <Text style={styles.sessionTitleText}>{cardTitle}</Text>
       </View>
 
-      {/* Team name (optional) */}
+      {/* Team name */}
       {teamName ? (
         <View style={styles.sessionDetailRow}>
-          <FontAwesome6 name="users" size={15} color="#4b7b7c" />
+          <FontAwesome6 name="users" size={15} color={iconColor} />
           <Text style={styles.sessionDetailText} numberOfLines={1}>
             {teamName}
           </Text>
@@ -107,7 +105,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
             <FontAwesome6 name="pencil" size={15} color="#4b7b7c" />
             <Text
               style={styles.sessionDetailText}
-              numberOfLines={0}
+              numberOfLines={3}
               ellipsizeMode="tail"
             >
               {coachNote}
@@ -115,7 +113,6 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
           </View>
         </View>
       ) : null}
-
 
       {/* Actions */}
       <View style={styles.buttonRow}>
@@ -134,7 +131,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
         </TouchableOpacity>
       </View>
 
-      {/* Edit modal (optional, no-op setters for now) */}
+      {/* Edit modal */}
       {isModalOpen ? (
         <SessionCardEditModal
           isModalOpen={isModalOpen}

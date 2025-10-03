@@ -41,6 +41,7 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
             isTracking={card.isTracking}
             meta={card.meta}
             teamName={card.teamName}
+            teamColor={card.teamColor}
             onStartTracking={props.onStartTracking}
             onOpenCalendar={props.onOpenCalendar}
           />

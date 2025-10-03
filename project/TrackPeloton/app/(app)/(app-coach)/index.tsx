@@ -6,9 +6,6 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
-import { listenToCollection } from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/auth";
-import { Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
@@ -52,19 +49,19 @@ function mapFS(
     permissionLevel: 3,
     isTracking: false,
     teamName: d?.teamName,
-    teamColor: d?.teamColor,
+    teamColor: d?.teamColor ?? d?.color,
     meta: { eventId: d?.eventId },
   };
 }
 
 export default function HomeScreen() {
-  const { signOut: signOutFunc, session } = useSession();
-  const [googleUser] = useState<User>(GoogleSignin.getCurrentUser() as User);
-  //Type assertion for userData as FirebaseAuthUser
-  const [firestoreUser] = useState<FirebaseAuthUser>(
-    JSON.parse(session as string) as FirebaseAuthUser
+  const { signOut: signOutFunc } = useSession();
+
+  // Safe mock for initial render
+  const [userData, setUserData] = useState<User>(
+    GoogleSignin.getCurrentUser() as User
   );
-  const [greeting] = useState<string>(getRandomGreeting(firestoreUser.role));
+  const [greeting] = useState<string>(getRandomGreeting("coach"));
 
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
@@ -89,13 +86,6 @@ export default function HomeScreen() {
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    // const unSub = DB.collection("teamSessions")
-    //   .where("createdBy", "==", userData?.user?.id)
-    //   .where("startAt", ">=", Timestamp.fromDate(startOfToday))
-    //   .orderBy("startAt", "asc")
-    //   .onSnapshot((snapshot) => {
-    //     setCards(snapshot.docs.map(mapFS));
-    //   });
 
     const unsub = firestore()
       .collection("teamSessions")
@@ -169,6 +159,7 @@ export default function HomeScreen() {
         ...c,
         meta: (c as any).meta,
         teamName: (c as any).teamName,
+        teamColor: (c as any).teamColor,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
       };
@@ -180,8 +171,8 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           <GreetingRow
-            name={googleUser.user.name}
-            photo={googleUser.user.photo}
+            name={userData.user.name}
+            photo={userData.user.photo}
             greeting={greeting}
           />
           <SessionFilters

@@ -7,6 +7,7 @@ import {
   toLocalYmd,
   weekdayName,
 } from "@/_utils/timeUtils";
+
 import styles from "@/styles/calendar.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
@@ -35,7 +36,7 @@ const ONE_HOUR = 60 * ONE_MINUTE;
 const COL_TEAM_SESSIONS = "teamSessions";
 const COL_TEAMS = "teams";
 
-const ymdFromDate = (d: Date) => d.toISOString().slice(0, 10);
+const ymdFromDate = (d: Date) => toLocalYmd(d);
 
 // duration in minutes
 function diffMinutes(a: Date, b: Date): number {
@@ -219,6 +220,7 @@ export default function CalendarScreen() {
 
       setDeviceCalendarIds(calendars.map(c => c.id));
 
+      try { await loadAllTeams(); } catch {}
       await refreshMonthDots(chosen, visibleMonth, selectedDate, hasSelection);
       await refreshDayList(selectedDate);
     }
