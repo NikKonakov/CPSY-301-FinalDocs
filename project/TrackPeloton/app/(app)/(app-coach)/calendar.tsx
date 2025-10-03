@@ -7,7 +7,6 @@ import {
   toLocalYmd,
   weekdayName,
 } from "@/_utils/timeUtils";
-
 import styles from "@/styles/calendar.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";

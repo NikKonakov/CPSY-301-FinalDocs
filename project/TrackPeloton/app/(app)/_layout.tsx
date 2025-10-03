@@ -1,3 +1,6 @@
+import { useSession } from "@/context/ctx";
+import { FirebaseAuthUser } from "@/types/auth";
+import { router, Stack } from "expo-router";
 import Drawer from "expo-router/drawer";
 import React from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -5,7 +8,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 const RootDrawerMainLayout = () => {
   return (
     <GestureHandlerRootView>
-      <DrawerLayout></DrawerLayout>
+      <StackLayout />
+      {/* <DrawerLayout></DrawerLayout> */}
     </GestureHandlerRootView>
   );
 };
@@ -48,5 +52,28 @@ const DrawerLayout = () => {
         options={{ drawerItemStyle: { display: "none" } }}
       />
     </Drawer>
+  );
+};
+
+const StackLayout = () => {
+  const { session } = useSession();
+  // Type assertion for userData as FirebaseAuthUser
+  const firebaseUser = JSON.parse(session || "{}") as FirebaseAuthUser;
+  const userRole = firebaseUser?.role;
+  // console.log(`[app/_layout.tsx] Current User: ${JSON.stringify(firebaseUser)}`);
+  // console.log(`[app/_layout.tsx] Current User Role: ${userRole}`);
+  React.useEffect(() => {
+    if (userRole === "athlete") {
+      router.replace("./(app-athlete)");
+    } else if (userRole === "coach") {
+      router.replace("./(app-coach)");
+    }
+  }, [userRole]);
+  return (
+    <Stack>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="(app-coach)" options={{ headerShown: false }} />
+      <Stack.Screen name="(app-athlete)" options={{ headerShown: false }} />
+    </Stack>
   );
 };

@@ -162,9 +162,9 @@ export interface FirebaseReturnedDocumentWithDates
   updatedAt: Timestamp;
 }
 
-export interface FirebaseBaseDocument<T = {}> {
+export interface FirebaseBaseDocument {
   id: string;
-  createdAt: Timestamp;
+  createdAt?: Timestamp;
   updatedAt: Timestamp;
 }
 

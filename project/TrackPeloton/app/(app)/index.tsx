@@ -1,20 +1,9 @@
-import styles from "@/_utils/css";
-import { getRandomGreeting } from "@/_utils/randomGreeting";
-import FooterButtons from "@/components/FooterButtons";
-import GreetingRow from "@/components/GreetingRow";
-import { SessionCardProps } from "@/components/SessionCard";
-import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
-import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
-import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
-import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, Text, View } from "react-native";
-import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
+import React from "react";
+import { Text, TouchableOpacity, View } from "react-native";
 
-// --- Date filter helpers ---
-const isToday = (d: Date) => {
-  const now = new Date();
+export default function Home() {
+  const { signOut } = useSession();
   return (
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&

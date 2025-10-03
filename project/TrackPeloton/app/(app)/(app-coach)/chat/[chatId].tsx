@@ -11,7 +11,7 @@ import { AvatarProps, Message } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { router, useLocalSearchParams } from "expo-router";
-import { collection, query, Timestamp } from "firebase/firestore";
+import { collection, query, Timestamp } from "@react-native-firebase/firestore";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -51,25 +51,29 @@ export default function ChatScreen() {
   const user = useSession().userData;
   const members = 2;
   // Delete chat and its messages.
-  const deleteChat = async () => {
+  const deleteChat = async (isTest: boolean = false) => {
     if (!chatId) return;
-    try {
-      // Use generic getDocuments for messages
-      const messages = await getDocuments<any>(
-        "messages",
-        query(
-          collection(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
-        )
-      );
-      for (const msg of messages) {
-        await deleteDocument(msg, "messages");
+    if (typeof chatId === "string") {
+      try {
+        // Use generic getDocuments for messages
+        const messages = await getDocuments<any>(
+          "messages",
+          //@ts-ignore
+          query(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
+        );
+        for (const msg of messages) {
+          await deleteDocument(msg, "messages");
+        }
+        // Delete the conversation document using generics
+        await deleteDocument({ id: chatId as string }, "conversations");
+        setInfoVisible(false);
+        router.back();
+      } catch (error) {
+        console.error(
+          `[chatId: ${chatId}] Error deleting chat in [chatId].tsx:`,
+          error
+        );
       }
-      // Delete the conversation document using generics
-      await deleteDocument({ id: chatId as string }, "conversations");
-      setInfoVisible(false);
-      router.back();
-    } catch (error) {
-      console.error("Error deleting chat:", error);
     }
   };
 
@@ -86,6 +90,7 @@ export default function ChatScreen() {
         setLoading(false);
         setError(null); // Clear error on success
       },
+      //@ts-ignore
       collection(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
     );
     // Fallback timeout in case Firestore hangs
@@ -187,7 +192,7 @@ export default function ChatScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 className="w-full py-2 px-3 rounded-lg bg-red-100 items-center"
-                onPress={deleteChat}
+                onPress={async () => await deleteChat(true)} // Pass true for test mode
               >
                 <Text className="text-base text-red-700 font-bold">
                   Delete chat

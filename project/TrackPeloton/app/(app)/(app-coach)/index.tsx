@@ -6,6 +6,9 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
+import { listenToCollection } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/auth";
+import { Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
@@ -55,13 +58,13 @@ function mapFS(
 }
 
 export default function HomeScreen() {
-  const { signOut: signOutFunc } = useSession();
-
-  // Safe mock for initial render
-  const [userData, setUserData] = useState<User>(
-    GoogleSignin.getCurrentUser() as User
+  const { signOut: signOutFunc, session } = useSession();
+  const [googleUser] = useState<User>(GoogleSignin.getCurrentUser() as User);
+  //Type assertion for userData as FirebaseAuthUser
+  const [firestoreUser] = useState<FirebaseAuthUser>(
+    JSON.parse(session as string) as FirebaseAuthUser
   );
-  const [greeting] = useState<string>(getRandomGreeting());
+  const [greeting] = useState<string>(getRandomGreeting(firestoreUser.role));
 
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
@@ -177,8 +180,8 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           <GreetingRow
-            name={userData.user.name}
-            photo={userData.user.photo}
+            name={googleUser.user.name}
+            photo={googleUser.user.photo}
             greeting={greeting}
           />
           <SessionFilters
