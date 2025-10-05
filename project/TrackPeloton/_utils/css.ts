@@ -177,9 +177,9 @@ const styles = StyleSheet.create({
   },
 
   greetingLeft: {
-  flex: 1,
-  minWidth: 0,
-  marginRight: 12,
+    flex: 1,
+    minWidth: 0,
+    marginRight: 12,
   },
 
   greetingText: {
@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   },
 
   userImageFixed: {
-  flexShrink: 0,
-  marginLeft: 4,
+    flexShrink: 0,
+    marginLeft: 4,
   },
   card: {
     backgroundColor: appColorPallette.mainColorPallete[100],
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: appColorPallette.buttonSecondaryPallete[500],
     paddingVertical: 8,
-    justifyContent: "center",     
+    justifyContent: "center",
     borderRadius: 8,
     alignItems: "center",
   },
@@ -286,17 +286,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: appColorPallette.buttonMainPallete[500],
     paddingVertical: 8,
-    justifyContent: "center",     
+    justifyContent: "center",
     borderRadius: 8,
     alignItems: "center",
   },
   buttonTextPrimary: {
     color: appColorPallette.mainColorPallete[100],
-    fontWeight: "600",  
+    fontWeight: "600",
     fontSize: 14,
     lineHeight: 16,
     includeFontPadding: false,
-    textAlign: "center",   
+    textAlign: "center",
   },
 
   buttonTextSecondary: {
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 16,
     includeFontPadding: false,
-    textAlign: "center",  
+    textAlign: "center",
   },
   modalBackground: {
     flex: 1,
@@ -473,142 +473,144 @@ const styles = StyleSheet.create({
   },
 
   managerBtnWrap: {
-  marginTop: 16,
-  marginBottom: 8,
-  alignItems: "center",
-},
+    marginTop: 16,
+    marginBottom: 8,
+    alignItems: "center",
+  },
 
-managerBtn: {
-  width: "100%",
-  paddingVertical: 10,
-  borderRadius: 12,
-  alignItems: "center",
-  justifyContent: "center",
+  managerBtn: {
+    width: "100%",
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
 
-  backgroundColor: "#fdf5c3",
-},
+    backgroundColor: "#fdf5c3",
+  },
 
-managerBtnText: {
-  color: "#031926",
-  fontSize: 14,
-  fontWeight: "600",
-},
+  managerBtnText: {
+    color: "#031926",
+    fontSize: 14,
+    fontWeight: "600",
+  },
 
-dayCard: {
-  backgroundColor: "#ffffff",
-  borderRadius: 12,
-  padding: 16,
-  marginBottom: 12,
-  shadowColor: "#000",
-  shadowOpacity: 0.05,
-  shadowOffset: { width: 0, height: 2 },
-  shadowRadius: 12,
-  elevation: 2,
-},
+  dayCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 12,
+    elevation: 2,
+  },
 
-cardRow: {
-  flexDirection: "row",
-  alignItems: "center",
-  marginBottom: 6,
-},
+  cardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+  },
 
-rowFix: {
-  // tiny vertical spacing like calendar list
-},
+  rowFix: {
+    // tiny vertical spacing like calendar list
+  },
 
-iconFix: {
-  marginRight: 6,
-  color: "#031926",
-},
+  iconFix: {
+    marginRight: 6,
+    color: "#031926",
+  },
 
-textFix: {
-  color: "#031926",
-  fontSize: 14,
-},
+  textFix: {
+    color: "#031926",
+    fontSize: 14,
+  },
 
-textPadRight40: {
-  paddingRight: 40,
-},
+  textPadRight40: {
+    paddingRight: 40,
+  },
 
-sectionDivider: {
-  borderBottomWidth: 1,
-  borderBottomColor: "#E5E5EA",
-  marginVertical: 8,
-},
+  sectionDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5E5EA",
+    marginVertical: 8,
+  },
 
-actionFooterBtn: {
-  width: "100%",
-  paddingVertical: 14,
-  borderRadius: 12,
-  alignItems: "center",
-  justifyContent: "center",
-},
-actionFooterText: {
-  fontSize: 14,
-  fontWeight: "600",
-  color: "#333333",
-},
-signOutBtn: {
-  backgroundColor: "#468189",
-  width: "100%",
-  paddingVertical: 10,
-  borderRadius: 12,
-  alignItems: "center",
-  justifyContent: "center",
-},
-signOutText: {
-  color: "#fff",
-  fontSize: 14,
-  fontWeight: "600",
-},
+  actionFooterBtn: {
+    width: "100%",
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionFooterText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#333333",
+  },
+  signOutBtn: {
+    backgroundColor: "#468189",
+    width: "100%",
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  signOutText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
 
-actionRow: {
-  flexDirection: "row",
-  gap: 8,
-  marginTop: 10,
-},
-actionBtn: {
-  flex: 1,
-  paddingVertical: 6,
-  borderRadius: 10,
-  alignItems: "center",
-  justifyContent: "center",
-  borderWidth: 1,
-},
+  actionRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 10,
+  },
+  actionBtn: {
+    flex: 1,
+    paddingVertical: 6,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
 
-editBtn: {
-  backgroundColor: "#468189",
-  borderColor: "#468189",
-},
+  editBtn: {
+    backgroundColor: "#468189",
+    borderColor: "#468189",
+  },
 
-editBtnOutline: {
-  backgroundColor: "transparent",
-  borderColor: "#468189",
-},
+  editBtnOutline: {
+    backgroundColor: "transparent",
+    borderColor: "#468189",
+  },
 
-disabledBtn: {
-  backgroundColor: "#F2F2F7",
-  borderColor: "#E5E5EA",
-},
+  disabledBtn: {
+    backgroundColor: "#F2F2F7",
+    borderColor: "#E5E5EA",
+  },
 
-actionText: {
-  fontWeight: "700",
-  fontSize: 14,
-},
-input: {
-  borderWidth: 1,
-  borderColor: "#E5E5EA",
-  backgroundColor: "#FFFFFF",
-  borderRadius: 10,
-  paddingHorizontal: 12,
-  paddingVertical: 10,
-  fontSize: 14,
-  color: "#323232",
-},
-
-},
-
-);
+  actionText: {
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: "#E5E5EA",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: "#323232",
+  },
+});
 
 export default styles;
 export { appColorPallette, tailwindLikeColorPallette, uiSizes };
+export const DOTS = [
+  { color: "#F59E0B" },
+  { color: "#3B82F6" },
+  { color: "#FF6B6B" },
+];
