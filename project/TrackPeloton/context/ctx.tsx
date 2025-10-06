@@ -36,9 +36,10 @@ import {
 import { useStorageState } from "./useStorageState";
 
 GoogleSignin.configure({
-  webClientId: GOOGLE_CLIENT_WEB_ID, // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
+  // Only set webClientId if provided via env to avoid runtime errors
+  webClientId: GOOGLE_CLIENT_WEB_ID ?? undefined, // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
   scopes: [], // what API you want to access on behalf of the user, default is email and profile
-  offlineAccess: true, // if you want to access Google API on behalf of the user FROM YOUR SERVER
+  offlineAccess: false, // disable offline access to avoid requiring server web ClientID
   hostedDomain: "", // specifies a hosted domain restriction
   forceCodeForRefreshToken: false, // [Android] related to `serverAuthCode`, read the docs link below *.
   accountName: "", // [Android] specifies an account name on the device that should be used
