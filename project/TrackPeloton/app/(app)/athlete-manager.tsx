@@ -226,7 +226,6 @@ export default function AthleteManagerScreen() {
   }
 
   async function unassignUser(userId: string) {
-
     await updateDocument<FirebaseAthleteUser>(
       {
         id: userId,
@@ -264,20 +263,6 @@ export default function AthleteManagerScreen() {
 
   return (
     <View style={styles.page}>
-      {/* Back button row */}
-      <View style={styles.headerRow}>
-        <TouchableOpacity
-          onPress={() => router.replace("/")}
-          style={styles.headerBackBtn}
-        >
-          <Text style={styles.headerBackText}>
-            {" "}
-            <MaterialCommunityIcons name="arrow-left" size={17} /> Back to
-            Dashboard
-          </Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Title + Add row */}
       <View style={styles.headerTitleWrap}>
         <Text style={styles.headerTitle}>Team List</Text>

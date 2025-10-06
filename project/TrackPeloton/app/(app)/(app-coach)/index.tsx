@@ -1,10 +1,10 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
-import FooterButtons from "@/components/FooterButtons";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import { listenToCollection } from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/auth";
@@ -63,8 +63,10 @@ export default function HomeScreen() {
   const [firestoreUser] = useState<FirebaseAuthUser>(
     JSON.parse(session as string) as FirebaseAuthUser
   );
-  const [greeting] = useState<string>(getRandomGreeting(firestoreUser.role));
-
+  const [greeting] = useState<string>(getRandomGreeting("coach"));
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log("[COACH HOME] Greeting:", greeting);
+  }
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
@@ -150,11 +152,7 @@ export default function HomeScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
-          <GreetingRow
-            name={googleUser.user.name}
-            photo={googleUser.user.photo}
-            greeting={greeting}
-          />
+          <GreetingRow name={googleUser.user.name} greeting={greeting} />
 
           <SessionFilters
             value={filter}
@@ -179,10 +177,6 @@ export default function HomeScreen() {
               </Text>
             </View>
           )}
-          <FooterButtons
-            onManageTeams={() => router.push("/athlete-manager")}
-            onSignOut={signOutFunc}
-          />
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -25,17 +25,7 @@ type SessionCardMapperExtendedProps = {
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
   const [pProps] = React.useState<SessionCardMapperProps>(props);
   //Sort all the cards by starting time in desc order
-  const [listOfCards] = React.useState(
-    pProps.sessionCards.sort((a, b) => {
-      if (a.time.startTime > b.time.startTime) {
-        return 1;
-      } else if (a.time.startTime < b.time.startTime) {
-        return -1;
-      } else {
-        return 0;
-      }
-    })
-  );
+  const [listOfCards] = React.useState(pProps.sessionCards);
   return (
     //Better to use flatList to parse long list of data.
     //Since Scrollview loads all the data at the same time
@@ -93,7 +83,9 @@ export const SessionCardMapperByDate = (
   return (
     <SessionCardMapper
       title={pProps.title}
-      sessionCards={pProps.sessionCards}
+      sessionCards={pProps.sessionCards.sort((a, b) =>
+        a.time.startTime > b.time.startTime ? 1 : -1
+      )}
       onStartTracking={pProps.onStartTracking}
       onOpenCalendar={pProps.onOpenCalendar}
     ></SessionCardMapper>

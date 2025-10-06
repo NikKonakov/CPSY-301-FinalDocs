@@ -11,7 +11,7 @@ import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import { cn } from "@/lib/utils";
 import { FirebaseAuthUser } from "@/types/auth";
-import { FontAwesome5 } from "@expo/vector-icons";
+import { FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import type { TriggerRef } from "@rn-primitives/popover";
 import { router, usePathname, useSegments } from "expo-router";
@@ -44,7 +44,7 @@ export function UserMenu() {
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[UserMenu] Current Path is:", pathname);
   }
-  const segments = useSegments();
+  const segments = useSegments() as string[];
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[UserMenu] Current Segments are:", segments);
   }
@@ -82,6 +82,11 @@ export function UserMenu() {
             <UserAvatar user={user} className="size-12" />
             <View className="flex-1">
               <Text className="font-medium leading-5">{user.user.name}</Text>
+              <Text className="text-muted-foreground text-sm font-normal leading-4">
+                Role:{" "}
+                {sessionUser.role.charAt(0).toUpperCase() +
+                  sessionUser.role.slice(1)}
+              </Text>
               {user.user.email?.length ? (
                 <Text className="text-muted-foreground text-sm font-normal leading-4">
                   {user.user.email}
@@ -110,26 +115,45 @@ export function UserMenu() {
               <Text>Sign Out</Text>
             </Button>
           </View>
+
+          {sessionUser.role === "coach" && (
+            <View className="flex flex-1 gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1 border border-slate-100"
+                //Problematic solution, but works for now
+                //TODO: Implement proper athlete/coach switching
+                onPress={() => {
+                  switchLayouts();
+                }}
+              >
+                <FontAwesome5 name="user-graduate" size={14} color="black" />
+                <Text className="text-center text-sm">
+                  {segments.includes("(app-athlete)")
+                    ? "Go to Coach Side"
+                    : "Go to Athlete Side"}
+                </Text>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1 border border-slate-100 mx-1"
+                onPress={() => {
+                  router.push({
+                    pathname: "../(app)/athlete-manager",
+                  });
+                }}
+              >
+                <FontAwesome6 name="people-group" size={14} color="black" />
+                <Text className="text-center text-sm">
+                  Go To Athlete Manager
+                </Text>
+              </Button>
+            </View>
+          )}
         </View>
-        {sessionUser.role === "coach" && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 border rounded-lg"
-            //Problematic solution, but works for now
-            //TODO: Implement proper athlete/coach switching
-            onPress={() => {
-              switchLayouts();
-            }}
-          >
-            <FontAwesome5 name="user-graduate" size={24} color="black" />
-            <Text>
-              {segments.includes("(app-athlete)")
-                ? "Go to Coach Side"
-                : "Go to Athlete Side"}
-            </Text>
-          </Button>
-        )}
+
         <Button
           variant="ghost"
           size="lg"
@@ -162,7 +186,9 @@ function UserAvatar({
       {...props}
     >
       <AvatarImage source={{ uri: user.user.photo as string }} />
-      <AvatarFallback>{/* <Text>{user.user.}</Text> */}</AvatarFallback>
+      <AvatarFallback>
+        <Text>{user.user.name}</Text>
+      </AvatarFallback>
     </Avatar>
   );
 }

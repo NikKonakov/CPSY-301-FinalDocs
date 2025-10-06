@@ -1,8 +1,7 @@
-import styles from "@/_utils/css";
 import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
 import React from "react";
 import { Text, View } from "react-native";
-import { UserMenu } from "./user-menu";
+import { UserMenu } from "./user-menu-TP-APP";
 
 type Props = {
   name: string | null;
@@ -10,12 +9,12 @@ type Props = {
   greeting: string;
 };
 
-export default function GreetingRow({ name, photo, greeting }: Props) {
+export default function GreetingRow({ name, greeting }: Props) {
   return (
-    <View style={styles.greetingRow}>
-      <View style={styles.greetingLeft}>
+    <View className="flex-row items-center justify-between ">
+      <View className="flex-1">
         <SmartMessageDisplayer name={name ?? ""} />
-        <Text style={styles.headerText}>{greeting}</Text>
+        <Text className="text-lg font-medium mr-4">{greeting}</Text>
       </View>
       <UserMenu />
     </View>
