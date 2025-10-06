@@ -36,7 +36,8 @@ const isNext7Days = (d: Date) => {
 function mapFS(
   doc: any
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const d = doc.data();
+  // Support both DocumentSnapshot and plain object from listener
+  const d = typeof doc?.data === "function" ? doc.data() : doc;
   const start = (d.startAt as Timestamp).toDate();
   const end = (d.endAt as Timestamp).toDate();
   //TODO Change Location Setter
@@ -46,7 +47,7 @@ function mapFS(
     //@ts-ignore
     location: d.location
       ? { locationName: d.location, latitude: 0, longitude: 0 }
-      : { locationName: String },
+      : { locationName: "" },
     coachNote: d.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 3,
@@ -92,7 +93,9 @@ export default function HomeScreen() {
     //   orderBy("startAt", "asc")
     // );
 
-    const unSub = listenToCollection(setCards, "teamSessions");
+    const unSub = listenToCollection((docs: any[]) => {
+      setCards(docs.map((doc) => mapFS(doc)));
+    }, "teamSessions");
 
     return () => unSub();
   }, [googleUser?.user?.id]);

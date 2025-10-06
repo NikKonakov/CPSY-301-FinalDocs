@@ -1,6 +1,9 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   FlatList,
+  PermissionsAndroid,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -16,8 +19,8 @@ import { BleManager } from "react-native-ble-plx";
 const Livetracking = () => {
   // Bluetooth state management
   const bleManagerRef = useRef(new BleManager());
-  const [devices, setDevices] = useState([]);
-  const [connectedDevice, setConnectedDevice] = useState(null);
+  const [devices, setDevices] = useState<any[]>([]);
+  const [connectedDevice, setConnectedDevice] = useState<any | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
   // Data from connected device
@@ -32,168 +35,168 @@ const Livetracking = () => {
     signalStrength: 0,
   });
 
-  // useEffect(() => {
-  //   const requestBluetoothPermissions = async () => {
-  //     try {
-  //       if (Platform.OS === "android") {
-  //         const permissionsToRequest = [
-  //           PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-  //           ...(Platform.Version >= 31
-  //             ? [
-  //                 PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-  //                 PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-  //               ]
-  //             : []),
-  //         ];
+   useEffect(() => {
+     const requestBluetoothPermissions = async () => {
+       try {
+         if (Platform.OS === "android") {
+           const permissionsToRequest = [
+             PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+             ...(Platform.Version >= 31
+               ? [
+                   PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+                   PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+                 ]
+               : []),
+           ];
 
-  //         const granted =
-  //           await PermissionsAndroid.requestMultiple(permissionsToRequest);
-  //         const allGranted = Object.values(granted).every(
-  //           (value) => value === PermissionsAndroid.RESULTS.GRANTED
-  //         );
+           const granted =
+             await PermissionsAndroid.requestMultiple(permissionsToRequest);
+           const allGranted = Object.values(granted).every(
+             (value) => value === PermissionsAndroid.RESULTS.GRANTED
+           );
 
-  //         if (allGranted) {
-  //           console.log("Bluetooth permissions granted");
-  //         } else {
-  //           console.log("Bluetooth permissions denied");
-  //           Alert.alert(
-  //             "Permissions Denied",
-  //             "Bluetooth permissions are required to scan and connect to devices."
-  //           );
-  //         }
-  //       }
-  //     } catch (err) {
-  //       console.warn("Permission error:", err);
-  //     }
-  //   };
+           if (allGranted) {
+             console.log("Bluetooth permissions granted");
+           } else {
+             console.log("Bluetooth permissions denied");
+             Alert.alert(
+               "Permissions Denied",
+               "Bluetooth permissions are required to scan and connect to devices."
+             );
+           }
+         }
+       } catch (err) {
+         console.warn("Permission error:", err);
+       }
+     };
 
-  //   requestBluetoothPermissions();
+     requestBluetoothPermissions();
 
-  //   return () => {
-  //     try {
-  //       bleManagerRef.current.stopDeviceScan();
-  //     } catch {}
-  //     bleManagerRef.current.destroy();
-  //   };
-  // }, []);
+     return () => {
+       try {
+         bleManagerRef.current.stopDeviceScan();
+       } catch {}
+       bleManagerRef.current.destroy();
+     };
+   }, []);
 
-  // const scanForDevices = () => {
-  //   if (isScanning) {
-  //     Alert.alert(
-  //       "Stop Scanning",
-  //       "Are you sure you want to stop scanning for devices?",
-  //       [
-  //         { text: "Cancel", style: "cancel" },
-  //         { text: "Stop", style: "destructive", onPress: stopScan },
-  //       ]
-  //     );
-  //     return;
-  //   }
+   const scanForDevices = () => {
+     if (isScanning) {
+       Alert.alert(
+         "Stop Scanning",
+         "Are you sure you want to stop scanning for devices?",
+         [
+           { text: "Cancel", style: "cancel" },
+           { text: "Stop", style: "destructive", onPress: stopScan },
+         ]
+       );
+       return;
+     }
 
-  //   console.log("Starting device scan...");
-  //   setDevices([]);
-  //   setIsScanning(true);
+     console.log("Starting device scan...");
+     setDevices([]);
+     setIsScanning(true);
 
-  //   bleManagerRef.current.startDeviceScan(null, null, (error, device) => {
-  //     if (error) {
-  //       console.log("Scan error:", error.message);
-  //       setIsScanning(false);
-  //       return;
-  //     }
-  //     if (device && device.id) {
-  //       console.log("Found device:", device.name, device.id);
-  //       setDevices((prevDevices) => {
-  //         const deviceExists =
-  //           Array.isArray(prevDevices) &&
-  //           prevDevices.some((d) => d.id === device.id);
-  //         if (!deviceExists) {
-  //           console.log("Adding new device to list:", device.name);
-  //           return Array.isArray(prevDevices)
-  //             ? [...prevDevices, device]
-  //             : [device];
-  //         }
-  //         return Array.isArray(prevDevices) ? prevDevices : [];
-  //       });
-  //     } else {
-  //       console.log("Invalid device received:", device);
-  //     }
-  //   });
+    bleManagerRef.current.startDeviceScan(null, null, (error: any, device: any) => {
+       if (error) {
+         console.log("Scan error:", error.message);
+         setIsScanning(false);
+         return;
+       }
+       if (device && device.id) {
+         console.log("Found device:", device.name, device.id);
+         setDevices((prevDevices: any[]) => {
+           const deviceExists =
+             Array.isArray(prevDevices) &&
+             prevDevices.some((d: any) => d.id === device.id);
+           if (!deviceExists) {
+             console.log("Adding new device to list:", device.name);
+             return Array.isArray(prevDevices)
+               ? [...prevDevices, device]
+               : [device];
+           }
+           return Array.isArray(prevDevices) ? prevDevices : [];
+         });
+       } else {
+         console.log("Invalid device received:", device);
+       }
+     });
 
-  //   setTimeout(() => {
-  //     try {
-  //       console.log("Auto-stopping scan after 30 seconds");
-  //       bleManagerRef.current.stopDeviceScan();
-  //       setIsScanning(false);
-  //     } catch (error) {
-  //       console.log("Error stopping scan:", error);
-  //     }
-  //   }, 30000);
-  // };
+     setTimeout(() => {
+       try {
+         console.log("Auto-stopping scan after 30 seconds");
+         bleManagerRef.current.stopDeviceScan();
+         setIsScanning(false);
+       } catch (error) {
+         console.log("Error stopping scan:", error);
+       }
+     }, 30000);
+   };
 
-  // const stopScan = () => {
-  //   try {
-  //     bleManagerRef.current.stopDeviceScan();
-  //     setIsScanning(false);
-  //   } catch {}
-  // };
+   const stopScan = () => {
+     try {
+       bleManagerRef.current.stopDeviceScan();
+       setIsScanning(false);
+     } catch {}
+   };
 
-  // const connectToDevice = async (device) => {
-  //   try {
-  //     console.log("Connecting to device:", device.name, device.id);
-  //     await device.connect();
-  //     setConnectedDevice(device);
-  //     console.log("Connected to device:", device.name);
-  //     await startDeviceMonitoring(device);
-  //   } catch (error) {
-  //     console.error("Failed to connect to device:", error);
-  //   }
-  // };
+  const connectToDevice = async (device: any) => {
+     try {
+       console.log("Connecting to device:", device.name, device.id);
+       await device.connect();
+       setConnectedDevice(device);
+       console.log("Connected to device:", device.name);
+       await startDeviceMonitoring(device);
+     } catch (error) {
+       console.error("Failed to connect to device:", error);
+     }
+   };
 
-  // const disconnectDevice = async () => {
-  //   if (connectedDevice) {
-  //     try {
-  //       await connectedDevice.cancelConnection();
-  //       setConnectedDevice(null);
-  //       setDeviceData({
-  //         heartRate: 0,
-  //         cadence: 0,
-  //         power: 0,
-  //         speed: 0,
-  //         distance: 0,
-  //         calories: 0,
-  //         battery: 0,
-  //         signalStrength: 0,
-  //       });
-  //       console.log("Disconnected from device");
-  //     } catch (error) {
-  //       console.error("Failed to disconnect:", error);
-  //     }
-  //   }
-  // };
+  const disconnectDevice = async () => {
+     if (connectedDevice) {
+       try {
+         await connectedDevice.cancelConnection();
+         setConnectedDevice(null);
+         setDeviceData({
+           heartRate: 0,
+           cadence: 0,
+           power: 0,
+           speed: 0,
+           distance: 0,
+           calories: 0,
+           battery: 0,
+           signalStrength: 0,
+         });
+         console.log("Disconnected from device");
+       } catch (error) {
+         console.error("Failed to disconnect:", error);
+       }
+     }
+   };
 
-  // const startDeviceMonitoring = async (device) => {
-  //   try {
-  //     await device.discoverAllServicesAndCharacteristics();
-  //     const interval = setInterval(() => {
-  //       if (connectedDevice) {
-  //         setDeviceData((prev) => ({
-  //           heartRate: Math.floor(Math.random() * 40) + 120,
-  //           cadence: Math.floor(Math.random() * 20) + 80,
-  //           power: Math.floor(Math.random() * 100) + 150,
-  //           speed: Math.random() * 10 + 20,
-  //           distance: prev.distance + 0.1,
-  //           calories: prev.calories + Math.floor(Math.random() * 3) + 1,
-  //           battery: Math.floor(Math.random() * 20) + 80,
-  //           signalStrength: Math.floor(Math.random() * 20) + 80,
-  //         }));
-  //       } else {
-  //         clearInterval(interval);
-  //       }
-  //     }, 1000);
-  //   } catch (error) {
-  //     console.error("Failed to start monitoring:", error);
-  //   }
-  // };
+  const startDeviceMonitoring = async (device: any) => {
+     try {
+       await device.discoverAllServicesAndCharacteristics();
+       const interval = setInterval(() => {
+         if (connectedDevice) {
+           setDeviceData((prev) => ({
+             heartRate: Math.floor(Math.random() * 40) + 120,
+             cadence: Math.floor(Math.random() * 20) + 80,
+             power: Math.floor(Math.random() * 100) + 150,
+             speed: Math.random() * 10 + 20,
+             distance: prev.distance + 0.1,
+             calories: prev.calories + Math.floor(Math.random() * 3) + 1,
+             battery: Math.floor(Math.random() * 20) + 80,
+             signalStrength: Math.floor(Math.random() * 20) + 80,
+           }));
+         } else {
+           clearInterval(interval);
+         }
+       }, 1000);
+     } catch (error) {
+       console.error("Failed to start monitoring:", error);
+     }
+   };
 
   return (
     <View style={styles.container}>
