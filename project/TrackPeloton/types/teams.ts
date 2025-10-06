@@ -15,6 +15,10 @@ export interface TeamMember extends FirebaseBaseDocument {
   roleInTeam: "COACH" | "ATHLETE";
 }
 export interface Team extends FirebaseBaseDocument {
-  name: string;
-  coachId: string; // user ID of the coach who created the team
+    name: string;
+    coachId: string;
+    color: string;
+    description?: string | undefined;
+    createdAt: any;
+    updatedAt: any;
 }
