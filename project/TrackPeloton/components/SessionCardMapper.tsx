@@ -55,7 +55,7 @@ export const SessionCardMapperByDate = (
   return (
     <SessionCardMapper
       title={pProps.title}
-      sessionCards={pProps.sessionCards.sort((a, b) =>
+      sessionCards={[...pProps.sessionCards].sort((a, b) =>
         a.time.startTime > b.time.startTime ? 1 : -1
       )}
       onStartTracking={pProps.onStartTracking}
