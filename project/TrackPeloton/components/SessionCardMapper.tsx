@@ -17,7 +17,6 @@ type SessionCardMapperExtendedProps = {
 
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
   const [pProps] = React.useState<SessionCardMapperProps>(props);
-  //Sort all the cards by starting time in desc order
   const [listOfCards] = React.useState(pProps.sessionCards);
   return (
     // For really long lists, consider FlatList for better perf.
