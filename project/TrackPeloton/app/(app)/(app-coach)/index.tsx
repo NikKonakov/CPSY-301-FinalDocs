@@ -46,23 +46,26 @@ function mapFS(
     time: { startTime: start, endTime: end },
     location: d.location
       ? { locationName: d.location, latitude: 0, longitude: 0 }
-      : { locationName: "" },
+      : { locationName: "", latitude: 0, longitude: 0 },
     coachNote: d.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
     teamName: d.teamName ?? "TBD",
+    teamColor: d.teamColor ?? d.color,
     meta: { eventId: d.eventId },
   };
 }
 
 export default function HomeScreen() {
   const { signOut: signOutFunc, session } = useSession();
+
   const [googleUser] = useState<User>(GoogleSignin.getCurrentUser() as User);
   //Type assertion for userData as FirebaseAuthUser
   const [firestoreUser] = useState<FirebaseAuthUser>(
     JSON.parse(session as string) as FirebaseAuthUser
   );
+
   const [greeting] = useState<string>(getRandomGreeting(firestoreUser.role));
 
   // Firestore-driven cards
@@ -85,12 +88,6 @@ export default function HomeScreen() {
   useEffect(() => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    // const teamSessionsQuery = query(
-    //   DB_COLLECTION_TEAMSESSIONS,
-    //   where("createdBy", "==", userData?.user?.id),
-    //   where("startAt", ">=", Timestamp.fromDate(startOfToday)),
-    //   orderBy("startAt", "asc")
-    // );
 
     const unSub = listenToCollection((docs: any[]) => {
       setCards(docs.map((doc) => mapFS(doc)));
@@ -142,6 +139,7 @@ export default function HomeScreen() {
         ...c,
         meta: (c as any).meta,
         teamName: (c as any).teamName,
+        teamColor: (c as any).teamColor,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
       };
