@@ -35,26 +35,85 @@ cd ios && pod install && cd ..
 
 ```bash
 # Start the development server
-npm start
+npx expo start
 
-# Run on Android
-npm run android
+# Run on Android emulator or device
+npx expo start --android
 
-# Run on iOS (macOS only)
-npm run ios
+# Run on iOS simulator or device (macOS only)
+npx expo start --ios
 
-# Run on web
-npm run web
+# Run on web browser
+npx expo start --web
 ```
 
 ## Available Scripts
 
-- `npm start` - Start the Expo development server
-- `npm run android` - Build and run on Android
-- `npm run ios` - Build and run on iOS
-- `npm run web` - Run in web browser
+### Development Commands
+- `npx expo start` - Start the Expo development server
+- `npx expo start --android` - Start development server and run on Android
+- `npx expo start --ios` - Start development server and run on iOS
+- `npx expo start --web` - Start development server and run in web browser
+- `npx expo start -c` - Start with cache cleared
+
+### Build Commands
+- `npx expo prebuild` - Generate native Android and iOS directories
+- `npx expo prebuild --platform android` - Generate native Android directory
+- `npx expo prebuild --platform ios` - Generate native iOS directory
+- `npx expo run:android` - Build and run native Android app
+- `npx expo run:ios` - Build and run native iOS app
+
+### Production Builds (EAS)
+- `eas build --platform android` - Create production build for Android
+- `eas build --platform ios` - Create production build for iOS
+- `eas build --platform all` - Create production builds for all platforms
+
+### Other Commands
 - `npm run lint` - Run ESLint to check code quality
 - `npm run reset-project` - Reset project to blank state (development tool)
+
+## Build Process
+
+### Development Builds
+For development, use the Expo Go app or create a development build:
+
+```bash
+# Using Expo Go (no native code modifications)
+npx expo start
+```
+
+### Native Development Builds
+If you need to modify native code or add custom native modules:
+
+```bash
+# Generate native directories
+npx expo prebuild
+
+# Build and run on Android
+npx expo run:android
+
+# Build and run on iOS
+npx expo run:ios
+```
+
+### Production Builds with EAS
+For production-ready builds, use Expo Application Services (EAS):
+
+```bash
+# Install EAS CLI (first time only)
+npm install -g eas-cli
+
+# Login to your Expo account
+eas login
+
+# Configure EAS Build
+eas build:configure
+
+# Create production build
+eas build --platform android
+eas build --platform ios
+eas build --platform all
+```
 
 ## Technology Stack
 
