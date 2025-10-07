@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
+import { Buffer } from "buffer";
 
 const Livetracking = () => {
   const bleManagerRef = useRef(new BleManager());
@@ -18,6 +19,7 @@ const Livetracking = () => {
   const [connectedDevice, setConnectedDevice] = useState<any | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [showDeviceModal, setShowDeviceModal] = useState(false);
+
 
   // Data from connected device
   const [deviceData, setDeviceData] = useState({
@@ -152,7 +154,9 @@ const Livetracking = () => {
       const services = await device.services();
       console.log("Available services:", services.map((s: any) => s.uuid));
       
-      // Standard Bluetooth SIG Service UUIDs
+
+      const WAHOO_ELEMENT_BOLT_UUID = '84597096-390E-5945-4858-66BC0936FFAF';
+      const WAHOO_ELEMENT_BOLT_Characteristic = 'A026EE06-0A7D-4AB3-97FA-F1500F9FEB8B'
       const HEART_RATE_SERVICE = '0000180D-0000-1000-8000-00805F9B34FB';
       const CYCLING_SPEED_CADENCE_SERVICE = '00001816-0000-1000-8000-00805F9B34FB';
       const CYCLING_POWER_SERVICE = '00001818-0000-1000-8000-00805F9B34FB';
@@ -267,7 +271,7 @@ const Livetracking = () => {
             console.log("Found battery service:", service.uuid);
             const characteristics = await service.characteristics();
             console.log("Battery characteristics:", characteristics.map((c: any) => c.uuid));
-            
+
             for (const char of characteristics) {
               if (char.uuid.toLowerCase().includes('2a19') || char.uuid === BATTERY_CHARACTERISTIC) {
                 console.log("Setting up battery monitoring on characteristic:", char.uuid);
@@ -293,15 +297,11 @@ const Livetracking = () => {
       // Start time duration tracking (real time only)
       const startTime = Date.now();
       const timeInterval = setInterval(() => {
-        if (connectedDevice) {
           const elapsed = Math.floor((Date.now() - startTime) / 1000);
           setDeviceData((prev) => ({
-            ...prev,
-            timeDuration: elapsed
+              ...prev,
+              timeDuration: elapsed,
           }));
-        } else {
-          clearInterval(timeInterval);
-        }
       }, 1000);
 
       (device as any).timeInterval = timeInterval;
@@ -359,7 +359,7 @@ const Livetracking = () => {
   const parseHeartRateData = (data: any): number => {
     try {
       if (!data || data.length < 2) return 0;
-      const bytes = new Uint8Array(data);
+      const bytes = Buffer.from(data, "base64")
       const flags = bytes[0];
       let heartRate = 0;
 
@@ -379,7 +379,7 @@ const Livetracking = () => {
   const parseSpeedCadenceData = (data: any): { speed: number; cadence: number } => {
     try {
       if (!data || data.length < 7) return { speed: 0, cadence: 0 };
-      const bytes = new Uint8Array(data);
+      const bytes = Buffer.from(data, "base64");
       const flags = bytes[0];
 
       let speed = 0;
@@ -410,7 +410,7 @@ const Livetracking = () => {
   const parsePowerData = (data: any): number => {
     try {
       if (!data || data.length < 4) return 0;
-      const bytes = new Uint8Array(data);
+      const bytes = Buffer.from(data, "base64");
       const power = bytes[0] | (bytes[1] << 8);
       return power > 0 && power < 2000 ? power : 0;
     } catch (error) {
@@ -422,7 +422,7 @@ const Livetracking = () => {
   const parseBatteryData = (data: any): number => {
     try {
       if (!data || data.length < 1) return 0;
-      const bytes = new Uint8Array(data);
+      const bytes = Buffer.from(data, "base64");
       return bytes[0];
     } catch (error) {
       return 0;

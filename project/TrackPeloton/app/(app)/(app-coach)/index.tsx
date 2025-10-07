@@ -44,7 +44,6 @@ function mapFS(
   return {
     cardTitle: d.title ?? "TBD",
     time: { startTime: start, endTime: end },
-    //@ts-ignore
     location: d.location
       ? { locationName: d.location, latitude: 0, longitude: 0 }
       : { locationName: "" },
@@ -154,8 +153,8 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           <GreetingRow
-            name={googleUser.user.name}
-            photo={googleUser.user.photo}
+            name={googleUser?.user?.name ?? "User"}
+            photo={googleUser?.user?.photo ?? null}
             greeting={greeting}
           />
 
