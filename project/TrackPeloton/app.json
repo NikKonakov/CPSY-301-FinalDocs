@@ -52,8 +52,8 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "TrackPeleton needs to access your calendar.",
-          "remindersPermission": "TrackPeleton needs to access your reminders."
+          "calendarPermission": "TrackPeloton needs to access your calendar.",
+          "remindersPermission": "TrackPeloton needs to access your reminders."
         }
       ],
       "expo-web-browser",
