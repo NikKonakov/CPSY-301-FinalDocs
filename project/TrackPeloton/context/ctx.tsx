@@ -281,7 +281,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
             );
           }
           const unsubscribe = listenToCollection(
-            setUserData,
+            (docs: FirebaseAuthUser[]) => {
+              setUserData(docs[0] ?? null);
+            },
             "authUsers",
             RNFB_DB.query(
               RNFB_DB.collection(DB, "authUsers"),
@@ -289,15 +291,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
             ),
             IS_TEST_LOGGING_ENABLED
           );
-  
+
           return unsubscribe;
         } catch (e) {
           console.error(`[ctx.tsx:fetchAndSubscribe] Error occurred: ${e}`);
         }
       };
-  
+
       const unsubscribePromise = fetchAndSubscribe();
-  
+
       // Cleanup function
       return () => {
         unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());

@@ -1,6 +1,7 @@
 import { SessionCardProps } from "@/components/SessionCard";
 import { FirebaseAuthUser } from "@/types/auth";
 import { Timestamp } from "@react-native-firebase/firestore";
+import { User } from "@react-native-google-signin/google-signin";
 
 // Generated mock data by AI.
 // Chat-GPT 4.1
@@ -167,7 +168,7 @@ export const sessionCards: SessionCardProps[] = [
   },
 ];
 
-export const MOCK_USER: FirebaseAuthUser = {
+export const MOCK_FIREBASE_AUTH_USER: FirebaseAuthUser = {
   email: "mockUser@example.com",
   name: "John Doe",
   role: "athlete",
@@ -175,4 +176,18 @@ export const MOCK_USER: FirebaseAuthUser = {
   id: "user_12345",
   updatedAt: Timestamp.now(),
   createdAt: Timestamp.now(),
+};
+
+export const MOCK_GOOGLE_USER: User = {
+  idToken: "mock_id_token",
+  serverAuthCode: "mock_server_auth_code",
+  scopes: ["email", "profile"],
+  user: {
+    id: "mock_user_id",
+    name: "John Doe",
+    givenName: "John",
+    familyName: "Doe",
+    email: "john.doe@example.com",
+    photo: "https://example.com/john_doe.png",
+  },
 };

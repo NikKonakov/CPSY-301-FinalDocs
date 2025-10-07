@@ -10,7 +10,7 @@ import { Text } from "@/components/ui/text";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import { cn } from "@/lib/utils";
-import { MOCK_USER } from "@/mock/constants";
+import { MOCK_FIREBASE_AUTH_USER, MOCK_GOOGLE_USER } from "@/mock/constants";
 import { FirebaseAuthUser } from "@/types/auth";
 import { FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
@@ -22,7 +22,14 @@ import { View } from "react-native";
 
 export function UserMenu() {
   const popoverTriggerRef = React.useRef<TriggerRef>(null);
-  const [user] = React.useState<User>(GoogleSignin.getCurrentUser() as User);
+  const [user] = React.useState<User>(() => {
+    try {
+      return GoogleSignin.getCurrentUser() as User;
+    } catch (e) {
+      console.error("[UserMenu] Failed to get current user:", e);
+      return MOCK_GOOGLE_USER; // Fallback to mock user if retrieval fails
+    }
+  });
 
   const { signOut, session } = useSession();
 
@@ -32,7 +39,7 @@ export function UserMenu() {
       return JSON.parse(session as string);
     } catch (e) {
       console.error("[UserMenu] Failed to parse session:", e);
-      return MOCK_USER; // Fallback to mock user if parsing fails
+      return MOCK_FIREBASE_AUTH_USER; // Fallback to mock user if parsing fails
     }
   });
   if (IS_TEST_LOGGING_ENABLED) {
@@ -183,7 +190,12 @@ function UserAvatar({
       className={cn("size-8", className)}
       {...props}
     >
-      <AvatarImage source={{ uri: user.user.photo as string }} />
+      {user.user?.photo ? (
+        <AvatarImage source={{ uri: user.user.photo }} />
+      ) : (
+        //Default Image if no photo is provided
+        <AvatarImage source={{ uri: "https://github.com/mrzachnugent.png" }} />
+      )}
       <AvatarFallback>
         <Text>{user.user.name}</Text>
       </AvatarFallback>

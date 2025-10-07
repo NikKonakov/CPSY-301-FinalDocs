@@ -11,8 +11,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/ctx";
 import { listenToCollection } from "@/firebase/firestoreFunctions";
+import { MOCK_GOOGLE_USER } from "@/mock/constants";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
@@ -62,11 +62,14 @@ function mapFS(
 }
 
 export default function HomeScreen() {
-  const { signOut: signOutFunc } = useSession();
-
-  // Safe mock for initial render
-  const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
-
+  const [userData] = useState<User>(() => {
+    try {
+      return GoogleSignin.getCurrentUser() as User;
+    } catch (e) {
+      console.error("[ATHLETE HOME] Failed to get current user:", e);
+      return MOCK_GOOGLE_USER; // Fallback to mock user if retrieval fails
+    }
+  });
   const [greeting] = useState<string>(getRandomGreeting("athlete"));
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[ATHLETE HOME] Greeting:", greeting);
