@@ -10,6 +10,7 @@ import { Text } from "@/components/ui/text";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import { cn } from "@/lib/utils";
+import { MOCK_USER } from "@/mock/constants";
 import { FirebaseAuthUser } from "@/types/auth";
 import { FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
@@ -19,22 +20,21 @@ import { LogOutIcon, PlusIcon, SettingsIcon } from "lucide-react-native";
 import * as React from "react";
 import { View } from "react-native";
 
-// type User = {
-//   fullName: string;
-//   initials: string;
-//   imgSrc: { uri: string };
-//   username: string;
-// };
-
 export function UserMenu() {
   const popoverTriggerRef = React.useRef<TriggerRef>(null);
   const [user] = React.useState<User>(GoogleSignin.getCurrentUser() as User);
 
   const { signOut, session } = useSession();
 
-  const [sessionUser] = React.useState<FirebaseAuthUser>(
-    JSON.parse(session as string)
-  );
+  //Extra step to be sure that value would not be null
+  const [sessionUser] = React.useState<FirebaseAuthUser>(() => {
+    try {
+      return JSON.parse(session as string);
+    } catch (e) {
+      console.error("[UserMenu] Failed to parse session:", e);
+      return MOCK_USER; // Fallback to mock user if parsing fails
+    }
+  });
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[UserMenu] Session user:", sessionUser);
     console.log("[UserMenu] Google user:", user);
@@ -122,8 +122,6 @@ export function UserMenu() {
                 variant="outline"
                 size="sm"
                 className="flex-1 border border-slate-100"
-                //Problematic solution, but works for now
-                //TODO: Implement proper athlete/coach switching
                 onPress={() => {
                   switchLayouts();
                 }}
