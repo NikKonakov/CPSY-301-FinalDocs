@@ -23,9 +23,9 @@
       "edgeToEdgeEnabled": true,
       "config": {
         "googleMaps": {
-          // WARNING: Do not commit your API key to GitHub!
-          // Use environment variables or secrets management for sensitive data.
           "apiKey": "YOUR_API_KEY_HERE"
+        }
+      }
         }
       }
     },
