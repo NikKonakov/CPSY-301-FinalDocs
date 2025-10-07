@@ -55,8 +55,8 @@ headerTitleWrap: {
     borderRadius: 12,
   },
   teamCardActive: { borderColor: "#468189", backgroundColor: "#F0F6F7" },
-  teamRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  teamNameTap: { flex: 1 },
+  teamRow: { gap: 10, flexDirection: "row", alignItems: "center" },
+  teamNameTap: { flex: 1, paddingRight: 12 },
   teamNameText: { fontWeight: "700", color: "#031926" },
   teamNameInput: {
     borderWidth: 1,
@@ -67,7 +67,7 @@ headerTitleWrap: {
   },
 
   // tiny buttons
-  tinyBtnsRow: { flexDirection: "row", gap: 6 },
+  tinyBtnsRow: { flexDirection: "row", gap: 6, alignItems: "center" },
   tinyBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -174,6 +174,27 @@ headerTitleWrap: {
   memberTextWrap: { flex: 1 },
   memberName: { fontWeight: "700", color: "#031926" },
   memberEmail: { color: "#6B7280", fontSize: 12 },
+
+  modalLabel: {
+  fontSize: 14,
+  fontWeight: "600",
+  color: "#031926",
+  marginBottom: 6,
+},
+
+cardEdit: {
+  flexDirection: "column",
+  gap: 8, 
+},
+
+editBtnsRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "flex-end",
+  gap: 8,
+  marginTop: 8,
+},
+
 
   // icon btn (+ / −)
   iconBtn: {
