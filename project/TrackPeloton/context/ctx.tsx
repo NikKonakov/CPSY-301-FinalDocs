@@ -1,10 +1,9 @@
-import { AUTH_KEY } from "@/constants/storage";
-
 import {
   GOOGLE_CLIENT_IOS_ID,
   GOOGLE_CLIENT_WEB_ID,
   IS_TEST_LOGGING_ENABLED,
 } from "@/constants/constants";
+import { AUTH_KEY } from "@/constants/storage";
 import {
   addDocument,
   DB,
@@ -13,6 +12,7 @@ import {
   listenToCollection,
   updateDocument,
 } from "@/firebase/firestoreFunctions";
+import { useStorageState } from "@/hooks/useStorageState";
 import { FirebaseAuthUser, type AuthPayload } from "@/types/auth";
 import {
   getAuth,
@@ -35,7 +35,6 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
-import { useStorageState } from "../hooks/useStorageState";
 
 GoogleSignin.configure({
   webClientId: GOOGLE_CLIENT_WEB_ID, // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
@@ -289,15 +288,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
             ),
             IS_TEST_LOGGING_ENABLED
           );
-  
+
           return unsubscribe;
         } catch (e) {
           console.error(`[ctx.tsx:fetchAndSubscribe] Error occurred: ${e}`);
         }
       };
-  
+
       const unsubscribePromise = fetchAndSubscribe();
-  
+
       // Cleanup function
       return () => {
         unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
