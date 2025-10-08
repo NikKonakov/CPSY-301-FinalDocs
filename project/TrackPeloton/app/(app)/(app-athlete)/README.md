@@ -1,62 +1,142 @@
-# Athlete Portal
+# Athlete Side
 
 This directory contains the screens and components specific to the Athlete user role in the TrackPeloton application.
 
 ## Overview
 
-Athletes can use this portal to track their fitness goals, view assigned training sessions from coaches, log workout progress, and monitor their performance over time.
+The Athlete Side provides athletes with tools to view and manage their training sessions, track performance metrics, communicate with coaches and team members, and optionally sign up as a coach.
 
-## Key Features
+## Available Screens
 
-### Goal Tracking
-- View all active fitness goals
-- Set personal goals and targets
-- Track progress toward goal completion
-- Receive notifications and reminders for goals
+### Home (`index.tsx`)
+The main dashboard for athletes featuring:
+- **Personalized Greeting**: Dynamic greeting messages based on time of day
+- **Session Filters**: Filter training sessions by:
+  - Today's sessions
+  - Next 7 days
+  - All upcoming sessions
+- **Session Cards**: Display training sessions with:
+  - Session title and time
+  - Location information
+  - Coach notes
+  - Team association
+- **Session Management**: View sessions fetched from Firebase Firestore
+- **Date-based Filtering**: Automatically categorizes sessions by date
+- **Team-based Organization**: Sessions grouped by team membership
 
-### Session Management
-- View training sessions assigned by coaches
-- Log workout completions
-- Edit session details and notes
-- Mark sessions as complete
+### Calendar (`calendar.tsx`)
+Comprehensive calendar and session creation interface:
+- **Monthly Calendar View**: Visual calendar with marked event dates
+- **Session Creation**: Create new training sessions with:
+  - Team selection (chip-based multi-team selector)
+  - Event title and description
+  - Start and end date/time selection
+  - Location input
+  - Duration calculation (in minutes)
+- **Team Integration**: 
+  - Load teams from Firestore
+  - Display team colors and descriptions
+  - Filter by selected team
+- **Event Management**: 
+  - View events on specific dates
+  - Edit existing sessions
+  - Integration with device calendar (expo-calendar)
+- **Real-time Sync**: Automatic updates from Firebase Firestore
+- **Date Navigation**: Navigate months and select specific dates
 
-### Performance Monitoring
-- View historical workout data
-- Track performance metrics over time
-- Visualize progress with charts and statistics
+### Performance (`performance.tsx`)
+Performance tracking and visualization:
+- **Route Visualization**: 
+  - Google Maps integration showing workout routes
+  - Polyline rendering for run/cycle paths (e.g., Nose Creek Loop)
+  - Interactive map with custom zoom and positioning
+- **Performance Metrics**:
+  - Average Power (watts)
+  - Distance covered (km)
+  - Elapsed time
+  - Paused time
+  - Heart Rate data
+  - Cadence (rpm)
+  - Calories burned
+- **Statistics Grid**: Visual display of key performance indicators
+- **Real-time Date Display**: Shows current workout date
 
-## Screens
+### Messenger (`messenger.tsx`)
+Team communication and chat functionality:
+- **Chat List**: View all active conversations
+- **Chat Creation**: Create new chat rooms with custom names
+- **Avatar System**: 
+  - Color-coded avatars based on user names
+  - Pastel color generation for visual distinction
+- **Real-time Updates**: Live chat updates via Firebase Firestore
+- **Message Threading**: Navigate to individual chat rooms
+- **Input Sanitization**: Security measures for chat names (max 32 chars, alphanumeric only)
+- **Duplicate Prevention**: Checks for existing chat names before creation
 
-- **`index.tsx`** - Athlete home/dashboard screen
-  - Displays active goals
-  - Shows upcoming training sessions
-  - Provides quick access to key features
-  
-- Additional screens for:
-  - Goal creation and management
-  - Session details and logging
-  - Performance analytics
-  - Profile settings
+### Sign Up as Coach (`signUpAsCoach.tsx`)
+Role transition functionality:
+- Allows athletes to register as coaches
+- Available only for users with "athlete" role
+- Conditional rendering in tab navigation
+
+### Chat Detail (`chat/[chatId].tsx`)
+Individual chat room interface:
+- Dynamic routing for specific conversations
+- Hidden from tab bar (direct navigation only)
+
+## Technical Implementation
+
+### Authentication & Authorization
+- Uses Firebase Authentication via `useSession()` context
+- Role-based access control (athlete role validation)
+- Google Sign-in integration
+
+### Data Management
+- **Firebase Firestore**: Real-time database for sessions, teams, and chats
+- **Collections Used**:
+  - `teamSessions`: Training session data
+  - `teams`: Team information
+  - `chats`: Conversation data
+- **Real-time Listeners**: `onSnapshot` for live data updates
+- **Query Optimization**: Ordered queries and filtered results
+
+### UI Components
+- Tab-based navigation with 5 main tabs (Home, Calendar, Performance, Messenger, Sign Up)
+- Haptic feedback on tab interactions
+- Platform-specific styling (iOS blur effects)
+- Color scheme support (light/dark mode)
+- Material Community Icons and FontAwesome icons
+
+### Key Features
+- **Date Filtering**: Helper functions for "today" and "next 7 days" filtering
+- **Session Mapping**: Transform Firestore documents to UI-friendly format
+- **Team Chips**: Multi-select team interface with color coding
+- **Time Calculations**: Duration and time difference computations
+- **Safe Input Handling**: Sanitization for user-generated content
 
 ## User Permissions
 
 Athletes can:
-- Create and modify their own goals
-- View and complete assigned sessions
-- Edit their own session logs and notes
-- View their performance data
-- Update their profile information
+- View all assigned training sessions
+- Create new training sessions via calendar
+- Track their own performance metrics
+- Communicate via team messenger
+- Sign up as a coach (role elevation)
+- Edit session details they have permission for
 
 Athletes cannot:
-- Create sessions for other athletes
-- Access coach-specific features
-- Modify other athletes' data
+- Modify other athletes' performance data
+- Delete team sessions created by coaches
+- Access administrative features
 
-## Development Notes
+## Development Guidelines
 
-When adding new athlete features:
-1. Ensure proper authentication checks
-2. Validate athlete role before allowing access
-3. Follow the existing UI/UX patterns
-4. Test on multiple screen sizes
-5. Consider offline functionality where applicable
+When extending athlete functionality:
+1. **Authentication**: Always validate user session and role before data operations
+2. **Firebase Integration**: Use real-time listeners for dynamic data
+3. **Error Handling**: Implement proper error states and loading indicators
+4. **Input Validation**: Sanitize all user inputs before storage
+5. **Performance**: Consider pagination for large datasets
+6. **Offline Support**: Handle network disconnections gracefully
+7. **UI Consistency**: Follow established color scheme and icon patterns
+8. **Testing**: Test on both iOS and Android platforms
