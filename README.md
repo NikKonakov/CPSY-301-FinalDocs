@@ -12,7 +12,7 @@ This repository contains coursework, assignments, and resources for the CPSY-301
 
 1. Clone the repository:
     ```bash
-    git clone https://github.com/your-username/CPSY-301.git
+    git clone https://github.com/NikKonakov/CPSY-301-FinalDocs.git
     ```
 2. Navigate to the project directory:
     ```bash
@@ -24,9 +24,21 @@ This repository contains coursework, assignments, and resources for the CPSY-301
 
 Feel free to submit pull requests or open issues for improvements or questions.
 
+## Project Structure
+
+```
+CPSY-301-FinalDocs/
+├── project/
+│   └── TrackPeloton/        # Main mobile application project
+│       ├── app/             # Application screens and routes
+│       ├── components/      # Reusable UI components
+│       ├── firebase/        # Firebase configuration
+│       ├── hooks/           # Custom React hooks
+│       └── ...
+├── oldProjectSchemes/       # Legacy project documentation
+└── README.md               # This file
+```
+
 ## License
 
 This repository is for educational purposes only.
-
-
-Created by ChatGPT-4.1
