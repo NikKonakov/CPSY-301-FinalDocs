@@ -1,40 +1,26 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Alert,
-  Modal,
-  PermissionsAndroid,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, Modal, PermissionsAndroid, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View,} from "react-native";
 import { BleManager } from "react-native-ble-plx";
 import { Buffer } from "buffer";
 
 const Livetracking = () => {
+  // useRef hook: Creates a persistent refrence to BLE Manager
   const bleManagerRef = useRef(new BleManager());
+  // useState hook: Manages the state of the devices array 
   const [devices, setDevices] = useState<any[]>([]);
-  const [connectedDevice, setConnectedDevice] = useState<any | null>(null);
+  // Simple state management
+  const [connectedDevices, setConnectedDevices] = useState<any[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [showDeviceModal, setShowDeviceModal] = useState(false);
+  const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
 
-
-  // Data from connected device
-  const [deviceData, setDeviceData] = useState({
+  // Live data from all sensors
+  const [liveData, setLiveData] = useState({
     heartRate: 0,
     cadence: 0,
     power: 0,
     speed: 0,
-    distance: 0,
-    calories: 0,
-    battery: 0,
-    signalStrength: 0,
     timeDuration: 0,
-    gpsLatitude: 0,
-    gpsLongitude: 0,
-    gpsAccuracy: 0,
   });
 
   useEffect(() => {
@@ -71,6 +57,22 @@ const Livetracking = () => {
     requestBluetoothPermissions();
   }, []);
 
+  // Global time tracking effect
+  useEffect(() => {
+    let timeInterval: NodeJS.Timeout;
+    
+    if (sessionStartTime) {
+      timeInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
+        setLiveData((prev) => ({ ...prev, timeDuration: elapsed }));
+      }, 1000);
+    }
+    
+    return () => {
+      if (timeInterval) clearInterval(timeInterval);
+    };
+  }, [sessionStartTime]);
+
   const scanForDevices = () => {
     if (isScanning) {
       stopScan();
@@ -86,7 +88,7 @@ const Livetracking = () => {
         setIsScanning(false);
         return;
       }
-      
+
       if (device && device.name) {
         setDevices((prevDevices: any[]) => {
           const exists = prevDevices.some(d => d.id === device.id);
@@ -107,67 +109,69 @@ const Livetracking = () => {
   const connectToDevice = async (device: any) => {
     try {
       await device.connect();
-      setConnectedDevice(device);
+      
+      // Add device to connected list
+      setConnectedDevices(prev => [...prev, device]);
+      
+      // Start session timer when first device connects
+      if (connectedDevices.length === 0) {
+        setSessionStartTime(Date.now());
+      }
+      
       setShowDeviceModal(false);
+      
+      // Start monitoring this device
       await startDeviceMonitoring(device);
     } catch (error) {
       console.error("Failed to connect to device:", error);
     }
   };
 
-  const disconnectDevice = async () => {
-    if (connectedDevice) {
-      try {
-        // Clear monitoring intervals
-        if ((connectedDevice as any).timeInterval) {
-          clearInterval((connectedDevice as any).timeInterval);
-        }
-        
-        await connectedDevice.cancelConnection();
-        setConnectedDevice(null);
-        setDeviceData({
-          heartRate: 0,
-          cadence: 0,
-          power: 0,
-          speed: 0,
-          distance: 0,
-          calories: 0,
-          battery: 0,
-          signalStrength: 0,
-          timeDuration: 0,
-          gpsLatitude: 0,
-          gpsLongitude: 0,
-          gpsAccuracy: 0,
-        });
-      } catch (error) {
-        console.error("Failed to disconnect:", error);
-      }
+  const disconnectDevice = async (device: any) => {
+    try {
+      await device.cancelConnection();
+      setConnectedDevices(prev => prev.filter(d => d.id !== device.id));
+    } catch (error) {
+      console.error("Failed to disconnect:", error);
     }
+  };
+
+  const disconnectAllDevices = async () => {
+    for (const device of connectedDevices) {
+      await disconnectDevice(device);
+    }
+    setLiveData({ heartRate: 0, cadence: 0, power: 0, speed: 0, timeDuration: 0 });
+    setSessionStartTime(null);
+  };
+
+  const addMoreSensors = () => {
+    setShowDeviceModal(true);
+    scanForDevices();
   };
 
   const startDeviceMonitoring = async (device: any) => {
     try {
       console.log("Starting device monitoring for:", device.name);
       await device.discoverAllServicesAndCharacteristics();
-      
+
       // Get all available services
       const services = await device.services();
       console.log("Available services:", services.map((s: any) => s.uuid));
-      
 
-      const WAHOO_ELEMENT_BOLT_UUID = '84597096-390E-5945-4858-66BC0936FFAF';
-      const WAHOO_ELEMENT_BOLT_Characteristic = 'A026EE06-0A7D-4AB3-97FA-F1500F9FEB8B'
+      // Simple device type detection
+      const deviceName = (device.name || '').toLowerCase();
+      const isCadenceDevice = deviceName.includes('cadence');
+      const isSpeedDevice = deviceName.includes('speed');
+
+      // Standard Bluetooth SIG Service UUIDs
       const HEART_RATE_SERVICE = '0000180D-0000-1000-8000-00805F9B34FB';
       const CYCLING_SPEED_CADENCE_SERVICE = '00001816-0000-1000-8000-00805F9B34FB';
       const CYCLING_POWER_SERVICE = '00001818-0000-1000-8000-00805F9B34FB';
-      const BATTERY_SERVICE = '0000180F-0000-1000-8000-00805F9B34FB';
-      const DEVICE_INFORMATION_SERVICE = '0000180A-0000-1000-8000-00805F9B34FB';
-      
+
       // Standard Bluetooth SIG Characteristic UUIDs
       const HEART_RATE_CHARACTERISTIC = '00002A37-0000-1000-8000-00805F9B34FB';
       const CYCLING_SPEED_CADENCE_CHARACTERISTIC = '00002A5B-0000-1000-8000-00805F9B34FB';
       const CYCLING_POWER_CHARACTERISTIC = '00002A63-0000-1000-8000-00805F9B34FB';
-      const BATTERY_CHARACTERISTIC = '00002A19-0000-1000-8000-00805F9B34FB';
 
       // Find and monitor heart rate
       try {
@@ -176,7 +180,7 @@ const Livetracking = () => {
             console.log("Found heart rate service:", service.uuid);
             const characteristics = await service.characteristics();
             console.log("Heart rate characteristics:", characteristics.map((c: any) => c.uuid));
-            
+
             for (const char of characteristics) {
               if (char.uuid.toLowerCase().includes('2a37') || char.uuid === HEART_RATE_CHARACTERISTIC) {
                 console.log("Setting up heart rate monitoring on characteristic:", char.uuid);
@@ -188,7 +192,9 @@ const Livetracking = () => {
                   if (characteristic && characteristic.value) {
                     const heartRate = parseHeartRateData(characteristic.value);
                     console.log("Real heart rate data received:", heartRate);
-                    setDeviceData((prev) => ({ ...prev, heartRate }));
+                    
+                    // Update live data
+                    setLiveData((prev) => ({ ...prev, heartRate }));
                   }
                 });
               }
@@ -199,14 +205,14 @@ const Livetracking = () => {
         console.log("Heart rate service not available:", error);
       }
 
-      // Find and monitor cycling speed and cadence
+      // Find and monitor cycling speed and cadence (monitor all devices)
       try {
         for (const service of services) {
           if (service.uuid.toLowerCase().includes('1816') || service.uuid === CYCLING_SPEED_CADENCE_SERVICE) {
             console.log("Found speed/cadence service:", service.uuid);
             const characteristics = await service.characteristics();
             console.log("Speed/cadence characteristics:", characteristics.map((c: any) => c.uuid));
-            
+
             for (const char of characteristics) {
               if (char.uuid.toLowerCase().includes('2a5b') || char.uuid === CYCLING_SPEED_CADENCE_CHARACTERISTIC) {
                 console.log("Setting up speed/cadence monitoring on characteristic:", char.uuid);
@@ -218,12 +224,14 @@ const Livetracking = () => {
                   if (characteristic && characteristic.value) {
                     const { speed, cadence } = parseSpeedCadenceData(characteristic.value);
                     console.log("Real speed/cadence data received:", { speed, cadence });
-                    setDeviceData((prev) => ({
-                      ...prev,
-                      speed: speed > 0 ? speed : prev.speed,
-                      cadence: cadence > 0 ? cadence : prev.cadence,
-                      distance: prev.distance + (speed > 0 ? speed / 3600 : 0)
-                    }));
+
+                    // Update live data - always update if data is available
+                    setLiveData((prev) => {
+                      const newData = { ...prev };
+                      if (speed > 0) newData.speed = speed;
+                      if (cadence > 0) newData.cadence = cadence;
+                      return newData;
+                    });
                   }
                 });
               }
@@ -241,7 +249,7 @@ const Livetracking = () => {
             console.log("Found power service:", service.uuid);
             const characteristics = await service.characteristics();
             console.log("Power characteristics:", characteristics.map((c: any) => c.uuid));
-            
+
             for (const char of characteristics) {
               if (char.uuid.toLowerCase().includes('2a63') || char.uuid === CYCLING_POWER_CHARACTERISTIC) {
                 console.log("Setting up power monitoring on characteristic:", char.uuid);
@@ -253,7 +261,9 @@ const Livetracking = () => {
                   if (characteristic && characteristic.value) {
                     const power = parsePowerData(characteristic.value);
                     console.log("Real power data received:", power);
-                    setDeviceData((prev) => ({ ...prev, power }));
+                    
+                    // Update live data
+                    setLiveData((prev) => ({ ...prev, power }));
                   }
                 });
               }
@@ -264,47 +274,8 @@ const Livetracking = () => {
         console.log("Power service not available:", error);
       }
 
-      // Find and monitor battery
-      try {
-        for (const service of services) {
-          if (service.uuid.toLowerCase().includes('180f') || service.uuid === BATTERY_SERVICE) {
-            console.log("Found battery service:", service.uuid);
-            const characteristics = await service.characteristics();
-            console.log("Battery characteristics:", characteristics.map((c: any) => c.uuid));
 
-            for (const char of characteristics) {
-              if (char.uuid.toLowerCase().includes('2a19') || char.uuid === BATTERY_CHARACTERISTIC) {
-                console.log("Setting up battery monitoring on characteristic:", char.uuid);
-                char.monitor((error: any, characteristic: any) => {
-                  if (error) {
-                    console.log("Battery monitoring error:", error);
-                    return;
-                  }
-                  if (characteristic && characteristic.value) {
-                    const battery = parseBatteryData(characteristic.value);
-                    console.log("Real battery data received:", battery);
-                    setDeviceData((prev) => ({ ...prev, battery }));
-                  }
-                });
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.log("Battery service not available:", error);
-      }
-
-      // Start time duration tracking (real time only)
-      const startTime = Date.now();
-      const timeInterval = setInterval(() => {
-          const elapsed = Math.floor((Date.now() - startTime) / 1000);
-          setDeviceData((prev) => ({
-              ...prev,
-              timeDuration: elapsed,
-          }));
-      }, 1000);
-
-      (device as any).timeInterval = timeInterval;
+      // Time tracking is handled globally, not per device
 
       // Fallback: Try to monitor all characteristics for any data
       console.log("Setting up fallback monitoring for all characteristics...");
@@ -339,14 +310,10 @@ const Livetracking = () => {
         }
       }
 
-      // Check if no real data is received after 10 seconds
+      // Check if no data received after 10 seconds
       setTimeout(() => {
-        if (connectedDevice && deviceData.heartRate === 0 && deviceData.power === 0 && deviceData.speed === 0) {
-          Alert.alert(
-            "No Live Data",
-            "Connected to device but no live data is being received. Make sure your cycling computer is actively recording and has sensors connected.",
-            [{ text: "OK" }]
-          );
+        if (connectedDevices.length > 0 && liveData.heartRate === 0 && liveData.power === 0 && liveData.speed === 0) {
+          Alert.alert("No Data", "Connected but no live data received. Check your sensors.", [{ text: "OK" }]);
         }
       }, 10000);
 
@@ -378,30 +345,75 @@ const Livetracking = () => {
   // Parse speed and cadence data from Bluetooth characteristic
   const parseSpeedCadenceData = (data: any): { speed: number; cadence: number } => {
     try {
-      if (!data || data.length < 7) return { speed: 0, cadence: 0 };
+      if (!data) return { speed: 0, cadence: 0 };
       const bytes = Buffer.from(data, "base64");
+      console.log("Speed/cadence raw bytes:", Array.from(bytes));
+
+      if (bytes.length < 1) return { speed: 0, cadence: 0 };
       const flags = bytes[0];
 
       let speed = 0;
       let cadence = 0;
 
-      if (flags & 0x01) {
+      // Check if wheel data is present (bit 0)
+      if ((flags & 0x01) && bytes.length >= 7) {
         const wheelRevolutions = bytes[1] | (bytes[2] << 8) | (bytes[3] << 16) | (bytes[4] << 24);
         const lastWheelEventTime = bytes[5] | (bytes[6] << 8);
-        speed = (wheelRevolutions * 2.1 * 3.6) / (lastWheelEventTime / 1024);
+        console.log("Wheel data:", { wheelRevolutions, lastWheelEventTime });
+
+        if (lastWheelEventTime > 0) {
+          const wheelCircumference = 2.1; // meters
+          const timeInSeconds = lastWheelEventTime / 1024;
+          speed = (wheelRevolutions * wheelCircumference * 3.6) / timeInSeconds;
+        }
       }
 
-      if (flags & 0x02) {
+      // Check if crank data is present (bit 1)
+      if ((flags & 0x02) && bytes.length >= 11) {
         const crankRevolutions = bytes[7] | (bytes[8] << 8);
         const lastCrankEventTime = bytes[9] | (bytes[10] << 8);
-        cadence = (crankRevolutions * 60) / (lastCrankEventTime / 1024);
+        console.log("Crank data:", { crankRevolutions, lastCrankEventTime });
+
+        if (lastCrankEventTime > 0) {
+          const timeInSeconds = lastCrankEventTime / 1024;
+          cadence = (crankRevolutions * 60) / timeInSeconds;
+        }
       }
 
+      // For cadence-only sensors, try alternative parsing
+      if (cadence === 0 && bytes.length >= 3) {
+        // Try different parsing methods for cadence
+        const possibleCadence1 = bytes[1] | (bytes[2] << 8);
+        const possibleCadence2 = bytes[2];
+        const possibleCadence3 = bytes[1];
+        
+        console.log("Trying alternative cadence parsing:", { 
+          bytes: Array.from(bytes), 
+          method1: possibleCadence1, 
+          method2: possibleCadence2, 
+          method3: possibleCadence3 
+        });
+        
+        if (possibleCadence1 > 0 && possibleCadence1 < 300) {
+          cadence = possibleCadence1;
+        } else if (possibleCadence2 > 0 && possibleCadence2 < 300) {
+          cadence = possibleCadence2;
+        } else if (possibleCadence3 > 0 && possibleCadence3 < 300) {
+          cadence = possibleCadence3;
+        }
+        
+        if (cadence > 0) {
+          console.log("Alternative cadence parsing successful:", cadence);
+        }
+      }
+
+      console.log("Parsed speed/cadence:", { speed, cadence });
       return {
         speed: speed > 0 && speed < 200 ? speed : 0,
         cadence: cadence > 0 && cadence < 300 ? cadence : 0
       };
     } catch (error) {
+      console.log("Speed/cadence parsing error:", error);
       return { speed: 0, cadence: 0 };
     }
   };
@@ -459,49 +471,72 @@ const Livetracking = () => {
     <View style={styles.container}>
       <Text style={styles.title}>Live Tracking</Text>
 
-      {connectedDevice ? (
+      {connectedDevices.length > 0 ? (
         <View style={styles.connectedContainer}>
           <View style={styles.connectedHeader}>
             <Text style={styles.connectedTitle}>
-               {connectedDevice.name}
+              Connected Devices ({connectedDevices.length})
             </Text>
-            <TouchableOpacity
-              style={styles.disconnectButton}
-              onPress={disconnectDevice}
-            >
-              <Text style={styles.disconnectButtonText}>Disconnect</Text>
-            </TouchableOpacity>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity
+                style={styles.addButton}
+                onPress={addMoreSensors}
+              >
+                <Text style={styles.addButtonText}>+ Add Sensor</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.disconnectButton}
+                onPress={disconnectAllDevices}
+              >
+                <Text style={styles.disconnectButtonText}>Disconnect All</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Simple connected devices list */}
+          <View style={styles.devicesList}>
+            {connectedDevices.map((device) => (
+              <View key={device.id} style={styles.deviceItem}>
+                <Text style={styles.deviceName}>{device.name}</Text>
+                <TouchableOpacity
+                  style={styles.disconnectBtn}
+                  onPress={() => disconnectDevice(device)}
+                >
+                  <Text style={styles.disconnectBtnText}>Disconnect</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
           </View>
 
           <View style={styles.dataGrid}>
             <View style={styles.dataRow}>
               <View style={styles.dataItem}>
                 <Text style={styles.dataLabel}>Heart Rate</Text>
-                <Text style={styles.dataValue}>{deviceData.heartRate} bpm</Text>
+                <Text style={styles.dataValue}>{liveData.heartRate} bpm</Text>
               </View>
               <View style={styles.dataItem}>
                 <Text style={styles.dataLabel}>Speed</Text>
-                <Text style={styles.dataValue}>{deviceData.speed.toFixed(1)} km/h</Text>
+                <Text style={styles.dataValue}>{liveData.speed.toFixed(1)} km/h</Text>
               </View>
             </View>
             <View style={styles.dataRow}>
               <View style={styles.dataItem}>
                 <Text style={styles.dataLabel}>Power</Text>
-                <Text style={styles.dataValue}>{deviceData.power} W</Text>
+                <Text style={styles.dataValue}>{liveData.power} W</Text>
               </View>
               <View style={styles.dataItem}>
                 <Text style={styles.dataLabel}>Cadence</Text>
-                <Text style={styles.dataValue}>{deviceData.cadence} rpm</Text>
+                <Text style={styles.dataValue}>{liveData.cadence} rpm</Text>
               </View>
             </View>
             <View style={styles.dataRow}>
               <View style={styles.dataItem}>
                 <Text style={styles.dataLabel}>Time</Text>
-                <Text style={styles.dataValue}>{formatTimeDuration(deviceData.timeDuration)}</Text>
+                <Text style={styles.dataValue}>{formatTimeDuration(liveData.timeDuration)}</Text>
               </View>
               <View style={styles.dataItem}>
-                <Text style={styles.dataLabel}>Battery</Text>
-                <Text style={styles.dataValue}>{deviceData.battery}%</Text>
+                <Text style={styles.dataLabel}>Devices</Text>
+                <Text style={styles.dataValue}>{connectedDevices.length}</Text>
               </View>
             </View>
           </View>
@@ -516,7 +551,7 @@ const Livetracking = () => {
               {isScanning ? "Stop Scanning" : "Scan for Devices"}
             </Text>
           </TouchableOpacity>
-          
+
           <Text style={styles.emptyText}>
             {isScanning
               ? "Scanning for Bluetooth devices..."
@@ -540,7 +575,7 @@ const Livetracking = () => {
                 <Text style={styles.closeButtonText}>✕</Text>
               </TouchableOpacity>
             </View>
-            
+
             <View style={styles.modalContent}>
               <Text style={styles.scanStatusText}>
                 {isScanning
@@ -550,7 +585,7 @@ const Livetracking = () => {
               <Text style={styles.deviceCountText}>
                 Found {devices.length} device{devices.length !== 1 ? 's' : ''}
               </Text>
-              
+
               {devices.length > 0 ? (
                 <ScrollView style={styles.modalDeviceList}>
                   {devices.map((device) => (
@@ -567,7 +602,7 @@ const Livetracking = () => {
                           ID: {device.id}
                         </Text>
                       </View>
-                      <TouchableOpacity 
+                      <TouchableOpacity
                         style={styles.modalConnectButton}
                         onPress={() => connectToDevice(device)}
                       >
@@ -606,13 +641,26 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   connectedHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 20,
     padding: 15,
     backgroundColor: "#e8f5e8",
     borderRadius: 10,
+  },
+  headerButtons: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  addButton: {
+    backgroundColor: "#4caf50",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 5,
+  },
+  addButtonText: {
+    color: "white",
+    fontWeight: "600",
   },
   connectedTitle: {
     fontSize: 16,
@@ -778,6 +826,33 @@ const styles = StyleSheet.create({
     color: "#666",
     textAlign: "center",
     fontStyle: "italic",
+  },
+  devicesList: {
+    marginBottom: 20,
+  },
+  deviceItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "white",
+    padding: 15,
+    marginBottom: 10,
+    borderRadius: 10,
+  },
+  deviceName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#333",
+  },
+  disconnectBtn: {
+    backgroundColor: "#f44336",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 5,
+  },
+  disconnectBtnText: {
+    color: "white",
+    fontWeight: "600",
   },
 });
 
