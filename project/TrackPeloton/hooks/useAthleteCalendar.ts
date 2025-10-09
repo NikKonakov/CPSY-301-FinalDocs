@@ -12,7 +12,7 @@ export function useAthleteCalendar(opts: {
 }) {
   const { teamIds, from, to } = opts;
   const [sessions, setSessions] = useState<SessionItem[]>([]);
-  const unsubRef = useRef<Array<() => void>>([]);
+  const unsubRef = useRef<(() => void)[]>([]);
 
   const chunks = useMemo(() => {
     const arr: string[][] = [];

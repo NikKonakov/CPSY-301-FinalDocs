@@ -29,10 +29,6 @@ export default function RootLayout() {
 
 function RootLayoutNavigator() {
   const { session, isLoading } = useSession();
-  // console.log(
-  //   `ROOT_LAYOUT:=> GoogleSignIn: Prev Sign In => ${GoogleSignin.hasPreviousSignIn()}`
-  // );
-  // console.log(`ROOT_LAYOUT:=> Session ${session}`);
   return (
     <Stack>
       <Stack.Protected guard={session !== null && !isLoading}>

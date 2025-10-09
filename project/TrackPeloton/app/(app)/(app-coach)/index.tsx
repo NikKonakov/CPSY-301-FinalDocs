@@ -1,16 +1,18 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
-import FooterButtons from "@/components/FooterButtons";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
+import firestore, {
+  FirebaseFirestoreTypes,
+} from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
-import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 
 // --- Date filter helpers ---
 const isToday = (d: Date) => {
@@ -30,10 +32,9 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
-
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
-): (SessionCardProps & { meta?: { eventId?: string }; teamName?: string }) {
+): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
   const d: any = doc.data();
   const start = d?.startAt?.toDate?.() as Date | undefined;
   const end = d?.endAt?.toDate?.() as Date | undefined;
@@ -62,7 +63,9 @@ export default function HomeScreen() {
     GoogleSignin.getCurrentUser() as User
   );
   const [greeting] = useState<string>(getRandomGreeting("coach"));
-
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log("[COACH HOME] Greeting:", greeting);
+  }
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
@@ -198,10 +201,6 @@ export default function HomeScreen() {
               </Text>
             </View>
           )}
-          <FooterButtons
-            onManageTeams={() => router.push("/athlete-manager")}
-            onSignOut={signOutFunc}
-          />
         </View>
       </ScrollView>
     </SafeAreaView>
