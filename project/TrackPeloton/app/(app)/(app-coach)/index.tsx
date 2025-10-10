@@ -15,6 +15,7 @@ import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firest
 // --- Date filter helpers ---
 const isToday = (d: Date) => {
   const now = new Date();
+  // when year, month, date are matching, return true
   return (
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&
@@ -23,14 +24,14 @@ const isToday = (d: Date) => {
 };
 const isNext7Days = (d: Date) => {
   const start = new Date();
-  start.setHours(0, 0, 0, 0);
+  start.setHours(0, 0, 0, 0); // reset(remove) the time part, comparisons are only based on the date
   const end = new Date(start);
-  end.setDate(start.getDate() + 7);
-  end.setMilliseconds(end.getMilliseconds() - 1);
+  end.setDate(start.getDate() + 7); // 7 days later
+  end.setMilliseconds(end.getMilliseconds() - 1); // 7 days later 23:59:59.999
   return d >= start && d <= end;
 };
 
-
+// Map Firestore document to SessionCardProps
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): (SessionCardProps & { meta?: { eventId?: string }; teamName?: string }) {
@@ -39,7 +40,7 @@ function mapFS(
   const end = d?.endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: d?.title ?? "TBD",
+    cardTitle: d?.title,
     time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
     location: d?.location
       ? { locationName: String(d.location), latitude: 0, longitude: 0 }

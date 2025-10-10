@@ -33,8 +33,8 @@ import firestore from "@react-native-firebase/firestore";
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
 
-const COL_TEAM_SESSIONS = "teamSessions";
-const COL_TEAMS = "teams";
+const TEAM_SESSIONS = "teamSessions";
+const TEAMS = "teams";
 
 const ymdFromDate = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -260,7 +260,7 @@ export default function CalendarScreen() {
     try {
       setLoadingTeams(true);
       // Use generic getDocuments for teams
-      const snap = await firestore().collection(COL_TEAMS).get();
+      const snap = await firestore().collection(TEAMS).get();
       const result = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as CoachTeam[];
       setCoachTeams(result);
       setSelectedTeamId((prev) => prev ?? result[0]?.id ?? null);
@@ -275,10 +275,9 @@ export default function CalendarScreen() {
   useEffect(() => {
     (async () => {
       if (!focusEventId) return;
-
-        // Use generic getDocuments for Firestore query
+      
         const snap = await firestore()
-          .collection(COL_TEAM_SESSIONS)
+          .collection(TEAM_SESSIONS)
           .where("eventId", "==", String(focusEventId))
           .limit(1)
           .get();
@@ -312,7 +311,7 @@ export default function CalendarScreen() {
 
       // Use generic getDocuments for Firestore query
       const snap = await firestore()
-        .collection(COL_TEAM_SESSIONS)
+        .collection(TEAM_SESSIONS)
         .where("startAt", ">=", firestore.Timestamp.fromDate(start))
         .where("startAt", "<=", firestore.Timestamp.fromDate(end))
         .get();
@@ -372,7 +371,7 @@ export default function CalendarScreen() {
     // Use generic getDocuments for Firestore query
       const eExclusive = new Date(e.getTime() + 1);
       const snap = await firestore()
-        .collection(COL_TEAM_SESSIONS)
+        .collection(TEAM_SESSIONS)
         .where("startAt", ">=", firestore.Timestamp.fromDate(s))
         .where("startAt", "<", firestore.Timestamp.fromDate(eExclusive))
         .get();
@@ -437,7 +436,7 @@ export default function CalendarScreen() {
     (async () => {
       // Use generic getDocuments for Firestore query
       const snap = await firestore()
-        .collection(COL_TEAM_SESSIONS)
+        .collection(TEAM_SESSIONS)
         .where("eventId", "==", event.id)
         .limit(1)
         .get();
@@ -499,7 +498,7 @@ export default function CalendarScreen() {
 
       // 2) Update Firestore
       const q = await firestore()
-        .collection(COL_TEAM_SESSIONS)
+        .collection(TEAM_SESSIONS)
         .where("eventId", "==", editingEventId)
         .get();
 
@@ -559,7 +558,7 @@ export default function CalendarScreen() {
         "#999999";
 
       // 2) Create Firestore doc
-      await firestore().collection(COL_TEAM_SESSIONS).add({
+      await firestore().collection(TEAM_SESSIONS).add({
         teamId: selectedTeamId,
         teamName: teamNameSafe,
         teamColor: teamColorSafe,
@@ -611,7 +610,7 @@ export default function CalendarScreen() {
 
               // Use generic getDocuments for Firestore query
               const q = await firestore()
-                .collection(COL_TEAM_SESSIONS)
+                .collection(TEAM_SESSIONS)
                 .where("eventId", "==", event.id)
                 .get();
 

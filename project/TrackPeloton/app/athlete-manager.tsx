@@ -95,7 +95,10 @@ export default function AthleteManagerScreen() {
 
   async function createTeam() {
     const name = newTeamName.trim();
-    if (!name) return;
+    if (!name) {
+      Alert.alert("Team name required", "Please enter a team name.");
+      return;
+    }
     if (!newTeamColor) {
       Alert.alert("Pick a color", "Please select a team color.");
       return;

@@ -40,17 +40,16 @@ function mapFS(
   const end = (d.endAt as Timestamp).toDate();
   //TODO Change Location Setter
   return {
-    cardTitle: d.title ?? "TBD",
-    time: { startTime: start, endTime: end },
-    //@ts-ignore
-    location: d.location
-      ? { locationName: d.location, latitude: 0, longitude: 0 }
-      : { locationName: String },
-    coachNote: d.coachNote ?? "",
+    cardTitle: d?.title,
+    time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
+    location: d?.location
+      ? { locationName: String(d.location), latitude: 0, longitude: 0 }
+      : { locationName: "", latitude: 0, longitude: 0 },
+    coachNote: d?.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
-    teamName: d.teamName ?? "TBD",
+    teamName: d.teamName,
     meta: { eventId: d.eventId },
   };
 }

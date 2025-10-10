@@ -6,11 +6,11 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { useSession } from "@/context/ctx";
+import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
-import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 
 // --- Date filter helpers ---
 const isToday = (d: Date) => {
@@ -39,7 +39,7 @@ function mapFS(
   const end = d?.endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: d?.title ?? "TBD",
+    cardTitle: d?.title,
     time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
     location: d?.location
       ? { locationName: String(d.location), latitude: 0, longitude: 0 }
@@ -48,7 +48,8 @@ function mapFS(
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
-    teamName: d?.teamName ?? "TBD",
+    teamName: d?.teamName,
+    teamColor: d?.teamColor ?? d?.color,
     meta: { eventId: d?.eventId },
   };
 }
@@ -85,13 +86,6 @@ export default function HomeScreen() {
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    // const unSub = DB.collection("teamSessions")
-    //   .where("createdBy", "==", userData?.user?.id)
-    //   .where("startAt", ">=", Timestamp.fromDate(startOfToday))
-    //   .orderBy("startAt", "asc")
-    //   .onSnapshot((snapshot) => {
-    //     setCards(snapshot.docs.map(mapFS));
-    //   });
 
     const unsub = firestore()
       .collection("teamSessions")
@@ -151,6 +145,7 @@ export default function HomeScreen() {
         ...c,
         meta: (c as any).meta,
         teamName: (c as any).teamName,
+        teamColor: (c as any).teamColor,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
       };
