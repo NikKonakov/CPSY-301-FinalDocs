@@ -1,17 +1,18 @@
 import { Tabs } from "expo-router";
-import React from "react";
 import { Platform } from "react-native";
 
 import { HapticTab } from "@/components/HapticTab";
 import TabBarBackground from "@/components/ui/TabBarBackground";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { FontAwesome } from "@expo/vector-icons";
+import { PortalHost } from "@rn-primitives/portal";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export default function RootTabbedCoachLayout() {
   return (
     <GestureHandlerRootView>
-      <CoachTabLayout></CoachTabLayout>
+      <CoachTabLayout />
+      <PortalHost />
     </GestureHandlerRootView>
   );
 }
@@ -63,7 +64,7 @@ function CoachTabLayout() {
       <Tabs.Screen
         name="performance"
         options={{
-          title: "Performance",
+          title: "My Performance",
           tabBarIcon: ({ color }) => (
             <FontAwesome size={28} name="line-chart" color={color} />
           ),
@@ -78,6 +79,7 @@ function CoachTabLayout() {
           ),
         }}
       />
+      <Tabs.Screen name="chat/[chatId]" options={{ href: null }} />
     </Tabs>
   );
 }

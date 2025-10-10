@@ -1,16 +1,18 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
-import FooterButtons from "@/components/FooterButtons";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
+import firestore, {
+  FirebaseFirestoreTypes,
+} from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
-import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 
 // --- Date filter helpers ---
 const isToday = (d: Date) => {
@@ -31,10 +33,9 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
-// Map Firestore document to SessionCardProps
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
-): (SessionCardProps & { meta?: { eventId?: string }; teamName?: string }) {
+): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
   const d: any = doc.data();
   const start = d?.startAt?.toDate?.() as Date | undefined;
   const end = d?.endAt?.toDate?.() as Date | undefined;
@@ -50,7 +51,7 @@ function mapFS(
     permissionLevel: 3,
     isTracking: false,
     teamName: d?.teamName,
-    teamColor: d?.teamColor,
+    teamColor: d?.teamColor ?? d?.color,
     meta: { eventId: d?.eventId },
   };
 }
@@ -62,8 +63,10 @@ export default function HomeScreen() {
   const [userData, setUserData] = useState<User>(
     GoogleSignin.getCurrentUser() as User
   );
-  const [greeting] = useState<string>(getRandomGreeting());
-
+  const [greeting] = useState<string>(getRandomGreeting("coach"));
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log("[COACH HOME] Greeting:", greeting);
+  }
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
@@ -87,13 +90,6 @@ export default function HomeScreen() {
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    // const unSub = DB.collection("teamSessions")
-    //   .where("createdBy", "==", userData?.user?.id)
-    //   .where("startAt", ">=", Timestamp.fromDate(startOfToday))
-    //   .orderBy("startAt", "asc")
-    //   .onSnapshot((snapshot) => {
-    //     setCards(snapshot.docs.map(mapFS));
-    //   });
 
     const unsub = firestore()
       .collection("teamSessions")
@@ -167,6 +163,7 @@ export default function HomeScreen() {
         ...c,
         meta: (c as any).meta,
         teamName: (c as any).teamName,
+        teamColor: (c as any).teamColor,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
       };
@@ -205,10 +202,6 @@ export default function HomeScreen() {
               </Text>
             </View>
           )}
-          <FooterButtons
-            onManageTeams={() => router.push("/athlete-manager")}
-            onSignOut={signOutFunc}
-          />
         </View>
       </ScrollView>
     </SafeAreaView>

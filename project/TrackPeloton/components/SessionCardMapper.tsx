@@ -16,14 +16,8 @@ type SessionCardMapperExtendedProps = {
 };
 
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
-  // Recompute the sorted list whenever the input list changes.
-  const listOfCards = React.useMemo(() => {
-    // Clone then sort to avoid mutating the incoming array
-    return [...props.sessionCards].sort(
-      (a, b) => a.time.startTime.getTime() - b.time.startTime.getTime()
-    );
-  }, [props.sessionCards]);
-
+  const [pProps] = React.useState<SessionCardMapperProps>(props);
+  const [listOfCards] = React.useState(pProps.sessionCards);
   return (
     // For really long lists, consider FlatList for better perf.
     <View>
@@ -31,7 +25,10 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
         {listOfCards.map((card) => (
           <SessionCard
             // Prefer a stable unique key (eventId if available, otherwise a composite fallback)
-            key={card.meta?.eventId ?? `${card.cardTitle}-${card.time.startTime.getTime()}`}
+            key={
+              card.meta?.eventId ??
+              `${card.cardTitle}-${card.time.startTime.getTime()}`
+            }
             cardTitle={card.cardTitle}
             time={card.time}
             location={card.location}
@@ -41,6 +38,7 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
             isTracking={card.isTracking}
             meta={card.meta}
             teamName={card.teamName}
+            teamColor={card.teamColor}
             onStartTracking={props.onStartTracking}
             onOpenCalendar={props.onOpenCalendar}
           />
@@ -49,13 +47,16 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
     </View>
   );
 };
-export const SessionCardMapperByDate = (props: SessionCardMapperExtendedProps) => {
+export const SessionCardMapperByDate = (
+  props: SessionCardMapperExtendedProps
+) => {
   const pProps = props.childrenProps;
-
   return (
     <SessionCardMapper
       title={pProps.title}
-      sessionCards={pProps.sessionCards}
+      sessionCards={[...pProps.sessionCards].sort((a, b) =>
+        a.time.startTime > b.time.startTime ? 1 : -1
+      )}
       onStartTracking={pProps.onStartTracking}
       onOpenCalendar={pProps.onOpenCalendar}
     />

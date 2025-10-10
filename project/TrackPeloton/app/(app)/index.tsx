@@ -30,7 +30,7 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
-// --- Map Firestore doc -> SessionCardProps ---
+
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): (SessionCardProps & { meta?: { eventId?: string }; teamName?: string }) {
@@ -49,7 +49,7 @@ function mapFS(
     permissionLevel: 3,
     isTracking: false,
     teamName: d?.teamName,
-    teamColor: d?.teamColor ?? d?.color,
+    teamColor: d?.teamColor,
     meta: { eventId: d?.eventId },
   };
 }
@@ -61,7 +61,7 @@ export default function HomeScreen() {
   const [userData, setUserData] = useState<User>(
     GoogleSignin.getCurrentUser() as User
   );
-  const [greeting] = useState<string>(getRandomGreeting());
+  const [greeting] = useState<string>(getRandomGreeting("admin"));
 
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
@@ -90,14 +90,28 @@ export default function HomeScreen() {
     const unsub = firestore()
       .collection("teamSessions")
       .where("createdBy", "==", uid)
-      .where("startAt", ">=", firestore.Timestamp.fromDate(startOfToday))
-      .orderBy("startAt", "asc")
-      .onSnapshot((snapshot) => {
-        setCards(snapshot.docs.map(mapFS));
-      }, (err) => {
-        console.warn("[home sessions] listen error:", err);
-        setCards([]);
-      });
+      .onSnapshot(
+        (snap) => {
+          // map
+          const all = snap.docs.map(mapFS);
+          const filtered = all.filter((c) => {
+            const start = c?.time?.startTime && new Date(c.time.startTime);
+            return start && start >= startOfToday;
+          });
+
+          filtered.sort(
+            (a, b) =>
+              new Date(a.time.startTime).getTime() -
+              new Date(b.time.startTime).getTime()
+          );
+
+          setCards(filtered);
+        },
+        (err) => {
+          console.warn("[home sessions] listen error:", err);
+          setCards([]);
+        }
+      );
 
     return () => unsub();
   }, [userData?.user?.id]);
@@ -161,7 +175,6 @@ export default function HomeScreen() {
             photo={userData.user.photo}
             greeting={greeting}
           />
-
           <SessionFilters
             value={filter}
             onChange={setFilter}

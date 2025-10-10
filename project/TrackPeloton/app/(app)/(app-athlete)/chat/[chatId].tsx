@@ -2,6 +2,7 @@ import { getAvatarColor } from "@/app/(app)/(app-athlete)/messenger";
 import { useSession } from "@/context/ctx";
 import {
   addDocument,
+  DB,
   DB_COLLECTION_CONVERSATIONS,
   deleteDocument,
   getDocuments,
@@ -57,9 +58,7 @@ export default function ChatScreen() {
       // Use generic getDocuments for messages
       const messages = await getDocuments<any>(
         "messages",
-        query(
-          collection(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
-        )
+        query(collection(DB, "conversations", chatId as string, "messages"))
       );
       for (const msg of messages) {
         await deleteDocument(msg, "messages");

@@ -36,7 +36,7 @@ const ONE_HOUR = 60 * ONE_MINUTE;
 const TEAM_SESSIONS = "teamSessions";
 const TEAMS = "teams";
 
-const ymdFromDate = (d: Date) => d.toISOString().slice(0, 10);
+const ymdFromDate = (d: Date) => toLocalYmd(d);
 
 // duration in minutes
 function diffMinutes(a: Date, b: Date): number {
@@ -220,6 +220,7 @@ export default function CalendarScreen() {
 
       setDeviceCalendarIds(calendars.map(c => c.id));
 
+      try { await loadAllTeams(); } catch {}
       await refreshMonthDots(chosen, visibleMonth, selectedDate, hasSelection);
       await refreshDayList(selectedDate);
     }

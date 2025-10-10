@@ -13,7 +13,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginPage() {
   const { signIn, session } = useSession();
-  // verifyInstallation();
+  
   return (
     <View style={styles.background}>
       <Text>Welcome</Text>
