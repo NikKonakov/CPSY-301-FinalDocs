@@ -1,16 +1,18 @@
-import { AUTH_KEY } from "@/constants/storage";
-
 import {
   GOOGLE_CLIENT_IOS_ID,
   GOOGLE_CLIENT_WEB_ID,
+  IS_TEST_LOGGING_ENABLED,
 } from "@/constants/constants";
+import { AUTH_KEY } from "@/constants/storage";
 import {
   addDocument,
   DB,
   getDocument,
   getDocuments,
+  listenToCollection,
   updateDocument,
 } from "@/firebase/firestoreFunctions";
+import { useStorageState } from "@/hooks/useStorageState";
 import { FirebaseAuthUser, type AuthPayload } from "@/types/auth";
 import {
   getAuth,
@@ -33,12 +35,12 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
-import { useStorageState } from "./useStorageState";
 
 GoogleSignin.configure({
-  webClientId: GOOGLE_CLIENT_WEB_ID, // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
+  // Only set webClientId if provided via env to avoid runtime errors
+  webClientId: GOOGLE_CLIENT_WEB_ID ?? undefined, // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
   scopes: [], // what API you want to access on behalf of the user, default is email and profile
-  offlineAccess: true, // if you want to access Google API on behalf of the user FROM YOUR SERVER
+  offlineAccess: false, // disable offline access to avoid requiring server web ClientID
   hostedDomain: "", // specifies a hosted domain restriction
   forceCodeForRefreshToken: false, // [Android] related to `serverAuthCode`, read the docs link below *.
   accountName: "", // [Android] specifies an account name on the device that should be used
@@ -264,42 +266,44 @@ export function SessionProvider({ children }: PropsWithChildren) {
   //Fires only after session is updated
 
   //TODO: Fix subscription to userData changes
-  // React.useEffect(() => {
-  //   console.log("[SessionProvider] useEffect fired for userData subscription");
-  //   if (userData !== null) {
-  //     const email = userData.email as string;
+  React.useEffect(() => {
+    console.log("[SessionProvider] useEffect fired for userData subscription");
+    const email = userData?.email as string;
+    if (email) {
+      const fetchAndSubscribe = async () => {
+        try {
+          if (IS_TEST_LOGGING_ENABLED) {
+            console.log(
+              `[ctx.tsx:fetchAndSubscribe] Subscribed to changes for user ${email}`
+            );
+            console.log(
+              `[ctx.tsx:fetchAndSubscribe] Current userData: ${JSON.stringify(userData)}`
+            );
+          }
+          const unsubscribe = listenToCollection(
+            setUserData,
+            "authUsers",
+            RNFB_DB.query(
+              RNFB_DB.collection(DB, "authUsers"),
+              RNFB_DB.where("email", "==", email)
+            ),
+            IS_TEST_LOGGING_ENABLED
+          );
 
-  //     const fetchAndSubscribe = async () => {
-  //       try {
-  //         // console.log(
-  //         //   `[ctx.tsx:fetchAndSubscribe] Subscribed to changes for user ${email}`
-  //         // );
-  //         // console.log(
-  //         //   `[ctx.tsx:fetchAndSubscribe] Current userData: ${JSON.stringify(userData)}`
-  //         // );
-  //         const unsubscribe = listenToCollection<FirebaseAuthUser[]>(
-  //           setUserData,
-  //           "authUsers",
-  //           RNFB_DB.query(
-  //             DB_COLLECTION_AUTHUSERS,
-  //             RNFB_DB.where("email", "==", email)
-  //           )
-  //         );
+          return unsubscribe;
+        } catch (e) {
+          console.error(`[ctx.tsx:fetchAndSubscribe] Error occurred: ${e}`);
+        }
+      };
 
-  //         return unsubscribe;
-  //       } catch (e) {
-  //         console.error(`[ctx.tsx:fetchAndSubscribe] Error occurred: ${e}`);
-  //       }
-  //     };
+      const unsubscribePromise = fetchAndSubscribe();
 
-  //     const unsubscribePromise = fetchAndSubscribe();
-
-  //     // Cleanup function
-  //     return () => {
-  //       unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
-  //     };
-  //   }
-  // }, [userData]);
+      // Cleanup function
+      return () => {
+        unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
+      };
+    }
+  }, [userData]);
   return (
     <AuthContext.Provider
       value={{

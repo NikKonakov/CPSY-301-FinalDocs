@@ -244,6 +244,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: appColorPallette.mainColorPallete[800],
     marginLeft: 8,
+    flexShrink: 1,
+    maxWidth: "95%",
+    flexWrap: "wrap",
   },
   divider: {
     borderBottomWidth: 1,
