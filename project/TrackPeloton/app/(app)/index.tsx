@@ -49,7 +49,7 @@ function mapFS(
     permissionLevel: 3,
     isTracking: false,
     teamName: d?.teamName,
-    teamColor: d?.teamColor,
+    teamColor: d?.teamColor ?? d?.color,
     meta: { eventId: d?.eventId },
   };
 }
@@ -199,7 +199,6 @@ export default function HomeScreen() {
             </View>
           )}
           <FooterButtons
-            onManageTeams={() => router.push("/athlete-manager")}
             onSignOut={signOutFunc}
           />
         </View>

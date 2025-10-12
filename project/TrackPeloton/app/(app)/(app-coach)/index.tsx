@@ -33,6 +33,7 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
+
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
