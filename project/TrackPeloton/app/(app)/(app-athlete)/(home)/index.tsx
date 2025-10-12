@@ -1,14 +1,20 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
-import FooterButtons from "@/components/FooterButtons";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordionAthlete";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import { listenToCollection } from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/auth";
-import { Timestamp } from "@react-native-firebase/firestore";
+import { FontAwesome6 } from "@expo/vector-icons";
+import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
@@ -32,43 +38,39 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
-// --- Map Firestore doc → SessionCardProps ---
 function mapFS(
-  doc: any
+  doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  // Support both DocumentSnapshot and plain object from listener
-  const d = typeof doc?.data === "function" ? doc.data() : doc;
-  const start = (d.startAt as Timestamp).toDate();
-  const end = (d.endAt as Timestamp).toDate();
-  //TODO Change Location Setter
+  const d: any = doc.data();
+  const start = d?.startAt?.toDate?.() as Date | undefined;
+  const end = d?.endAt?.toDate?.() as Date | undefined;
+
   return {
-    cardTitle: d.title ?? "TBD",
-    time: { startTime: start, endTime: end },
-    //@ts-ignore
-    location: d.location
-      ? { locationName: d.location, latitude: 0, longitude: 0 }
+    cardTitle: d?.title ?? "TBD",
+    time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
+    location: d?.location
+      ? { locationName: String(d.location), latitude: 0, longitude: 0 }
       : { locationName: "", latitude: 0, longitude: 0 },
-    coachNote: d.coachNote ?? "",
+    coachNote: d?.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
-    teamName: d.teamName ?? "TBD",
-    teamColor: d.teamColor ?? d.color,
-    meta: { eventId: d.eventId },
+    teamName: d?.teamName,
+    teamColor: d?.teamColor ?? d?.color,
+    meta: { eventId: d?.eventId },
   };
 }
 
 export default function HomeScreen() {
-  const { signOut: signOutFunc, session } = useSession();
+  const { signOut: signOutFunc } = useSession();
 
-  const [googleUser] = useState<User>(GoogleSignin.getCurrentUser() as User);
-  //Type assertion for userData as FirebaseAuthUser
-  const [firestoreUser] = useState<FirebaseAuthUser>(
-    JSON.parse(session as string) as FirebaseAuthUser
-  );
+  // Safe mock for initial render
+  const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
 
-  const [greeting] = useState<string>(getRandomGreeting(firestoreUser.role));
-
+  const [greeting] = useState<string>(getRandomGreeting("athlete"));
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log("[ATHLETE HOME] Greeting:", greeting);
+  }
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
@@ -85,17 +87,16 @@ export default function HomeScreen() {
     return diffMin <= 30;
   };
 
-  // Subscribe to upcoming sessions created by me
+  // Subscribe to upcoming sessions created by me (RN Firebase)
   useEffect(() => {
+    const uid = userData?.user?.id;
+    if (!uid) return;
+
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-
-    const unSub = listenToCollection((docs: any[]) => {
-      setCards(docs.map((doc) => mapFS(doc)));
-    }, "teamSessions");
-
+    const unSub = listenToCollection(setCards, "teamSessions");
     return () => unSub();
-  }, [googleUser?.user?.id]);
+  }, [userData]);
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
@@ -151,39 +152,48 @@ export default function HomeScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
-          <GreetingRow
-            name={googleUser.user.name}
-            photo={googleUser.user.photo}
-            greeting={greeting}
-          />
-
-          <SessionFilters
-            value={filter}
-            onChange={setFilter}
-            count={filteredCards.length}
-          />
-
-          {cardsForUI.length ? (
-            <SessionCardMapperByDate
-              childrenProps={{
-                title: "Upcoming Sessions",
-                sessionCards: cardsForUI,
-                onStartTracking: startTracking,
-                onOpenCalendar: openInCalendar,
-              }}
-            />
-          ) : (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>No sessions found</Text>
-              <Text style={styles.emptyDesc}>
-                Create a session from the Calendar.
-              </Text>
-            </View>
-          )}
-          <FooterButtons
-            onManageTeams={() => router.push("/athlete-manager")}
-            onSignOut={signOutFunc}
-          />
+          <GreetingRow name={userData.user.name} greeting={greeting} />
+          <Accordion type="multiple">
+            <AccordionItem value="sessionsFilters">
+              <AccordionTrigger>
+                <Text className="text-lg font-medium">
+                  Upcoming Sessions ({filteredCards.length})
+                </Text>
+              </AccordionTrigger>
+              <AccordionContent>
+                <View className="mb-4 mt-2 bg-yellow-50 rounded-lg p-4">
+                  {cardsForUI.length ? (
+                    <>
+                      <SessionFilters
+                        value={filter}
+                        onChange={setFilter}
+                        count={filteredCards.length}
+                      />
+                      <SessionCardMapperByDate
+                        childrenProps={{
+                          title: "Upcoming Sessions",
+                          sessionCards: cardsForUI,
+                          onStartTracking: startTracking,
+                          onOpenCalendar: openInCalendar,
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <View className="flex flex-row items-center justify-center gap-2">
+                      <Text className="text-md text-slate-900 text-center">
+                        Oops, no sessions found
+                      </Text>
+                      <FontAwesome6
+                        name="beer-mug-empty"
+                        size={14}
+                        color="black"
+                      />
+                    </View>
+                  )}
+                </View>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </View>
       </ScrollView>
     </SafeAreaView>
