@@ -37,7 +37,6 @@ function AtheleteTabLayout() {
         tabBarBackground: TabBarBackground,
         tabBarStyle: Platform.select({
           ios: {
-            // Use a transparent background on iOS to show the blur effect
             position: "absolute",
           },
           default: {},
@@ -45,7 +44,7 @@ function AtheleteTabLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="(home)"
         options={{
           title: "Home",
           tabBarIcon: ({ focused }) => (
@@ -58,7 +57,7 @@ function AtheleteTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="calendar" //The name of the screen has to match the file name of the page
+        name="calendar"
         options={{
           title: "Calendar",
           tabBarIcon: ({ color }) => (
@@ -84,17 +83,19 @@ function AtheleteTabLayout() {
           ),
         }}
       />
-      {firebaseUser.role === "athlete" && (
-        <Tabs.Screen
-          name="signUpAsCoach"
-          options={{
-            title: "Sign Up",
-            tabBarIcon: ({ color }) => (
-              <FontAwesome size={28} name="user-plus" color={color} />
-            ),
-          }}
-        />
-      )}
+      <Tabs.Screen
+        name="signUpAsCoach"
+        options={{
+          title: "Sign Up",
+          tabBarIcon: ({ color }) => (
+            <FontAwesome size={28} name="user-plus" color={color} />
+          ),
+          tabBarStyle: {
+            display: firebaseUser.role === "coach" ? "none" : "flex",
+          },
+          href: firebaseUser.role === "coach" ? null : undefined,
+        }}
+      />
       <Tabs.Screen name="chat/[chatId]" options={{ href: null }} />
     </Tabs>
   );
