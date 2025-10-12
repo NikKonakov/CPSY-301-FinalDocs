@@ -1,4 +1,6 @@
 import { SessionCardProps } from "@/components/SessionCard";
+import { FirebaseAuthUser } from "@/types/auth";
+import { Timestamp } from "@react-native-firebase/firestore";
 
 // Generated mock data by AI.
 // Chat-GPT 4.1
@@ -28,7 +30,7 @@ export const sessionCards: SessionCardProps[] = [
     location: {
       locationName: "Track Field",
       latitude: 40.810109,
-      longitude: -73.957070,
+      longitude: -73.95707,
     },
     coachNote: "Alternate sprints and recovery.",
     timeFormat: 12,
@@ -107,7 +109,7 @@ export const sessionCards: SessionCardProps[] = [
     },
     location: {
       locationName: "City Loop",
-      latitude: 40.730610,
+      latitude: 40.73061,
       longitude: -73.935242,
     },
     coachNote: "Steady pace, hydrate.",
@@ -164,3 +166,13 @@ export const sessionCards: SessionCardProps[] = [
     isTracking: true,
   },
 ];
+
+export const MOCK_USER: FirebaseAuthUser = {
+  email: "mockUser@example.com",
+  name: "John Doe",
+  role: "athlete",
+  lastSignedIn: Timestamp.now(),
+  id: "user_12345",
+  updatedAt: Timestamp.now(),
+  createdAt: Timestamp.now(),
+};
