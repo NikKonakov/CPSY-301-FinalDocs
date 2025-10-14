@@ -1,19 +1,13 @@
 import styles from "@/_utils/css";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
+import FooterButtons from "@/components/FooterButtons";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import { listenToCollection } from "@/firebase/firestoreFunctions";
-import { FontAwesome6 } from "@expo/vector-icons";
 import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
@@ -151,48 +145,39 @@ export default function HomeScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
-          <GreetingRow name={userData.user.name} greeting={greeting} />
-          <Accordion type="multiple">
-            <AccordionItem value="sessionsFilters">
-              <AccordionTrigger>
-                <Text className="text-lg font-medium">
-                  Upcoming Sessions ({filteredCards.length})
-                </Text>
-              </AccordionTrigger>
-              <AccordionContent>
-                <View className="mb-4 mt-2 bg-yellow-50 rounded-lg p-4">
-                  {cardsForUI.length ? (
-                    <>
-                      <SessionFilters
-                        value={filter}
-                        onChange={setFilter}
-                        count={filteredCards.length}
-                      />
-                      <SessionCardMapperByDate
-                        childrenProps={{
-                          title: "Upcoming Sessions",
-                          sessionCards: cardsForUI,
-                          onStartTracking: startTracking,
-                          onOpenCalendar: openInCalendar,
-                        }}
-                      />
-                    </>
-                  ) : (
-                    <View className="flex flex-row items-center justify-center gap-2">
-                      <Text className="text-md text-slate-900 text-center">
-                        Oops, no sessions found
-                      </Text>
-                      <FontAwesome6
-                        name="beer-mug-empty"
-                        size={14}
-                        color="black"
-                      />
-                    </View>
-                  )}
-                </View>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+          <GreetingRow
+            name={userData.user.name}
+            photo={userData.user.photo}
+            greeting={greeting}
+          />
+
+          <SessionFilters
+            value={filter}
+            onChange={setFilter}
+            count={filteredCards.length}
+          />
+
+          {cardsForUI.length ? (
+            <SessionCardMapperByDate
+              childrenProps={{
+                title: "Upcoming Sessions",
+                sessionCards: cardsForUI,
+                onStartTracking: startTracking,
+                onOpenCalendar: openInCalendar,
+              }}
+            />
+          ) : (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No sessions found</Text>
+              <Text style={styles.emptyDesc}>
+                Create a session from the Calendar.
+              </Text>
+            </View>
+          )}
+          <FooterButtons
+            onManageTeams={() => router.push("/athlete-manager")}
+            onSignOut={signOutFunc}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
