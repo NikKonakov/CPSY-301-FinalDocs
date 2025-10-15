@@ -202,10 +202,6 @@ export default function CalendarScreen() {
 
   const { focusDate } = useLocalSearchParams<{ focusDate?: string }>();
 
-
-  const selectedTeamColor =
-  coachTeams.find(t => t.id === selectedTeamId)?.color ?? "#031926";
-
   // Device calendar init
   useEffect(() => {
     async function initCalendar() {
@@ -343,7 +339,7 @@ useEffect(() => {
       const snap = await getDocs(q);
 
       const dayDots = new Map<string, Map<string, true>>();
-      snap.forEach(docx => {
+      snap.forEach((docx: FirebaseFirestoreTypes.QueryDocumentSnapshot) => {
         const data = docx.data() as any;
         const teamId = data.teamId as string | undefined;
         const startAt: Date | undefined = data.startAt?.toDate?.();
