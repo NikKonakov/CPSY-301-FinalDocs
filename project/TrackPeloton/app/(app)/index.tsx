@@ -198,9 +198,6 @@ export default function HomeScreen() {
               </Text>
             </View>
           )}
-          <FooterButtons
-            onSignOut={signOutFunc}
-          />
         </View>
       </ScrollView>
     </SafeAreaView>
