@@ -6,7 +6,7 @@ import { BleManager } from "react-native-ble-plx";
 import { Buffer } from "buffer";
 
 const Livetracking = () => {
-  // useRef hook: Creates a persistent refrence to BLE Manager
+  // useRef hook: Creates a persistent reference to BLE Manager
   const bleManagerRef = useRef(new BleManager());
   // useState hook: Manages the state of the devices array 
   const [devices, setDevices] = useState<any[]>([]);
