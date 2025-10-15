@@ -1,4 +1,4 @@
-import { styles } from "@/_utils/css";
+import { liveTrackingStyles } from "@/_utils/css";
 import AthleteSelect from "@/components/AthleteSelect";
 import LiveSessionHeader from "@/components/LiveSessionHeader";
 import { MOCK_ATHLETE_LIVE_TRACKING } from "@/mock/constants";
@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Modal,
+  Permission,
   PermissionsAndroid,
   Platform,
   ScrollView,
@@ -49,12 +50,32 @@ const Livetracking = () => {
     const requestBluetoothPermissions = async () => {
       try {
         if (Platform.OS === "android") {
-          const permissionsToRequest = [
-            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-            PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
-            PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-            PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-          ];
+          let permissionsToRequest: Permission[] = [];
+          // API 31+ (Android 12+)
+          if (Platform.Version >= 31) {
+            // If location is needed for BLE scanning, include these:
+            permissionsToRequest.push(
+              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+            );
+            permissionsToRequest.push(
+              PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION
+            );
+            // BLUETOOTH_SCAN and BLUETOOTH_CONNECT only on API 31+
+            permissionsToRequest.push(
+              PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN
+            );
+            permissionsToRequest.push(
+              PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT
+            );
+          } else {
+            // On lower APIs, only location permissions are needed
+            permissionsToRequest.push(
+              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+            );
+            permissionsToRequest.push(
+              PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION
+            );
+          }
 
           const granted =
             await PermissionsAndroid.requestMultiple(permissionsToRequest);
@@ -78,6 +99,16 @@ const Livetracking = () => {
     };
 
     requestBluetoothPermissions();
+    return () => {
+      // Cleanup BLE manager and stop scans to prevent leaks
+      try {
+        bleManagerRef.current.stopDeviceScan();
+      } catch (e) {
+        // Ignore if scan was not running
+        console.error("Error stopping scan:", e);
+      }
+      bleManagerRef.current.destroy();
+    };
   }, []);
 
   // Global time tracking effect
@@ -606,7 +637,7 @@ const Livetracking = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={liveTrackingStyles.container}>
       {/* Header */}
       <LiveSessionHeader
         sessionTitle="Hill Climb Interval" // to be fetched from firestore later (session info)
@@ -625,94 +656,111 @@ const Livetracking = () => {
         />
       </View>
 
-      <Text style={styles.title}>Live Tracking</Text>
+      <Text style={liveTrackingStyles.title}>Live Tracking</Text>
 
       {connectedDevices.length > 0 ? (
-        <View style={styles.connectedContainer}>
-          <View style={styles.connectedHeader}>
-            <Text style={styles.connectedTitle}>
+        <View style={liveTrackingStyles.connectedContainer}>
+          <View style={liveTrackingStyles.connectedHeader}>
+            <Text style={liveTrackingStyles.connectedTitle}>
               Connected Devices ({connectedDevices.length})
             </Text>
-            <View style={styles.headerButtons}>
+            <View style={liveTrackingStyles.headerButtons}>
               <TouchableOpacity
-                style={styles.addButton}
+                style={liveTrackingStyles.addButton}
                 onPress={addMoreSensors}
               >
-                <Text style={styles.addButtonText}>+ Add Sensor</Text>
+                <Text style={liveTrackingStyles.addButtonText}>
+                  + Add Sensor
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.disconnectButton}
+                style={liveTrackingStyles.disconnectButton}
                 onPress={disconnectAllDevices}
               >
-                <Text style={styles.disconnectButtonText}>Disconnect All</Text>
+                <Text style={liveTrackingStyles.disconnectButtonText}>
+                  Disconnect All
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
 
           {/* Simple connected devices list */}
-          <View style={styles.devicesList}>
+          <View style={liveTrackingStyles.devicesList}>
             {connectedDevices.map((device) => (
-              <View key={device.id} style={styles.deviceItem}>
-                <Text style={styles.deviceName}>{device.name}</Text>
+              <View key={device.id} style={liveTrackingStyles.deviceItem}>
+                <Text style={liveTrackingStyles.deviceName}>{device.name}</Text>
                 <TouchableOpacity
-                  style={styles.disconnectBtn}
+                  style={liveTrackingStyles.disconnectBtn}
                   onPress={() => disconnectDevice(device)}
                 >
-                  <Text style={styles.disconnectBtnText}>Disconnect</Text>
+                  <Text style={liveTrackingStyles.disconnectBtnText}>
+                    Disconnect
+                  </Text>
                 </TouchableOpacity>
               </View>
             ))}
           </View>
 
-          <View style={styles.dataGrid}>
-            <View style={styles.dataRow}>
-              <View style={styles.dataItem}>
-                <Text style={styles.dataLabel}>Heart Rate</Text>
-                <Text style={styles.dataValue}>{liveData.heartRate} bpm</Text>
+          <View style={liveTrackingStyles.dataGrid}>
+            <View style={liveTrackingStyles.dataRow}>
+              <View style={liveTrackingStyles.dataItem}>
+                <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
+                <Text style={liveTrackingStyles.dataValue}>
+                  {liveData.heartRate} bpm
+                </Text>
               </View>
-              <View style={styles.dataItem}>
-                <Text style={styles.dataLabel}>Speed</Text>
-                <Text style={styles.dataValue}>
+              <View style={liveTrackingStyles.dataItem}>
+                <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
+                <Text style={liveTrackingStyles.dataValue}>
                   {liveData.speed.toFixed(1)} km/h
                 </Text>
               </View>
             </View>
-            <View style={styles.dataRow}>
-              <View style={styles.dataItem}>
-                <Text style={styles.dataLabel}>Power</Text>
-                <Text style={styles.dataValue}>{liveData.power} W</Text>
+            <View style={liveTrackingStyles.dataRow}>
+              <View style={liveTrackingStyles.dataItem}>
+                <Text style={liveTrackingStyles.dataLabel}>Power</Text>
+                <Text style={liveTrackingStyles.dataValue}>
+                  {liveData.power} W
+                </Text>
               </View>
-              <View style={styles.dataItem}>
-                <Text style={styles.dataLabel}>Cadence</Text>
-                <Text style={styles.dataValue}>{liveData.cadence} rpm</Text>
+              <View style={liveTrackingStyles.dataItem}>
+                <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
+                <Text style={liveTrackingStyles.dataValue}>
+                  {liveData.cadence} rpm
+                </Text>
               </View>
             </View>
-            <View style={styles.dataRow}>
-              <View style={styles.dataItem}>
-                <Text style={styles.dataLabel}>Time</Text>
-                <Text style={styles.dataValue}>
+            <View style={liveTrackingStyles.dataRow}>
+              <View style={liveTrackingStyles.dataItem}>
+                <Text style={liveTrackingStyles.dataLabel}>Time</Text>
+                <Text style={liveTrackingStyles.dataValue}>
                   {formatTimeDuration(liveData.timeDuration)}
                 </Text>
               </View>
-              <View style={styles.dataItem}>
-                <Text style={styles.dataLabel}>Devices</Text>
-                <Text style={styles.dataValue}>{connectedDevices.length}</Text>
+              <View style={liveTrackingStyles.dataItem}>
+                <Text style={liveTrackingStyles.dataLabel}>Devices</Text>
+                <Text style={liveTrackingStyles.dataValue}>
+                  {connectedDevices.length}
+                </Text>
               </View>
             </View>
           </View>
         </View>
       ) : (
-        <View style={styles.buttonContainer}>
+        <View style={liveTrackingStyles.buttonContainer}>
           <TouchableOpacity
-            style={[styles.button, isScanning && styles.scanningButton]}
+            style={[
+              liveTrackingStyles.button,
+              isScanning && liveTrackingStyles.scanningButton,
+            ]}
             onPress={scanForDevices}
           >
-            <Text style={styles.buttonText}>
+            <Text style={liveTrackingStyles.buttonText}>
               {isScanning ? "Stop Scanning" : "Scan for Devices"}
             </Text>
           </TouchableOpacity>
 
-          <Text style={styles.emptyText}>
+          <Text style={liveTrackingStyles.emptyText}>
             {isScanning
               ? "Scanning for Bluetooth devices..."
               : 'No devices found. Tap "Scan for Devices" to start.'}
@@ -727,49 +775,51 @@ const Livetracking = () => {
         transparent={true}
         onRequestClose={closeDeviceModal}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Device to Connect</Text>
+        <View style={liveTrackingStyles.modalOverlay}>
+          <View style={liveTrackingStyles.modalContainer}>
+            <View style={liveTrackingStyles.modalHeader}>
+              <Text style={liveTrackingStyles.modalTitle}>
+                Select Device to Connect
+              </Text>
               <TouchableOpacity
                 onPress={closeDeviceModal}
-                style={styles.closeButton}
+                style={liveTrackingStyles.closeButton}
               >
-                <Text style={styles.closeButtonText}>✕</Text>
+                <Text style={liveTrackingStyles.closeButtonText}>✕</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.modalContent}>
-              <Text style={styles.scanStatusText}>
+            <View style={liveTrackingStyles.modalContent}>
+              <Text style={liveTrackingStyles.scanStatusText}>
                 {isScanning
                   ? "Scanning for Bluetooth devices..."
                   : "Scan completed"}
               </Text>
-              <Text style={styles.deviceCountText}>
+              <Text style={liveTrackingStyles.deviceCountText}>
                 Found {devices.length} device{devices.length !== 1 ? "s" : ""}
               </Text>
 
               {devices.length > 0 ? (
-                <ScrollView style={styles.modalDeviceList}>
+                <ScrollView style={liveTrackingStyles.modalDeviceList}>
                   {devices.map((device) => (
                     <TouchableOpacity
                       key={device.id}
-                      style={styles.modalDeviceItem}
+                      style={liveTrackingStyles.modalDeviceItem}
                       onPress={() => connectToDevice(device)}
                     >
-                      <View style={styles.modalDeviceInfo}>
-                        <Text style={styles.modalDeviceName}>
+                      <View style={liveTrackingStyles.modalDeviceInfo}>
+                        <Text style={liveTrackingStyles.modalDeviceName}>
                           {device.name || "Unknown Device"}
                         </Text>
-                        <Text style={styles.modalDeviceId}>
+                        <Text style={liveTrackingStyles.modalDeviceId}>
                           ID: {device.id}
                         </Text>
                       </View>
                       <TouchableOpacity
-                        style={styles.modalConnectButton}
+                        style={liveTrackingStyles.modalConnectButton}
                         onPress={() => connectToDevice(device)}
                       >
-                        <Text style={styles.modalConnectButtonText}>
+                        <Text style={liveTrackingStyles.modalConnectButtonText}>
                           Connect
                         </Text>
                       </TouchableOpacity>
@@ -777,7 +827,7 @@ const Livetracking = () => {
                   ))}
                 </ScrollView>
               ) : (
-                <Text style={styles.noDevicesText}>
+                <Text style={liveTrackingStyles.noDevicesText}>
                   No devices found. Make sure your device is discoverable.
                 </Text>
               )}

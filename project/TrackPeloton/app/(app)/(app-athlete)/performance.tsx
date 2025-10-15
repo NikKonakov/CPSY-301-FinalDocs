@@ -1,4 +1,4 @@
-import { noseCreekLoop } from "@/routes/nose_creek_loop_polyline";
+import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { GoogleMaps } from "expo-maps";
 import React from "react";
@@ -12,8 +12,8 @@ export default function Performance() {
     day: "numeric",
   });
 
-  const midIndex = Math.floor((noseCreekLoop.length / 5) * 3.5);
-  const midPoint = noseCreekLoop[midIndex];
+  const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
+  const midPoint = NOSE_CREEK_LOOP[midIndex];
 
   return (
     <ScrollView
@@ -37,7 +37,7 @@ export default function Performance() {
             {
               color: "#e10531",
               width: 10,
-              coordinates: noseCreekLoop,
+              coordinates: NOSE_CREEK_LOOP,
             },
           ]}
         />

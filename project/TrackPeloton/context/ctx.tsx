@@ -3,7 +3,6 @@ import {
   GOOGLE_CLIENT_WEB_ID,
   IS_TEST_LOGGING_ENABLED,
 } from "@/constants/constants";
-import { AUTH_KEY } from "@/constants/storage";
 import {
   addDocument,
   DB,
@@ -151,7 +150,7 @@ export function parseUserToPayload(rnUser: User): AuthPayload {
 }
 
 export function SessionProvider({ children }: PropsWithChildren) {
-  const [[isLoading, session], setSession] = useStorageState(AUTH_KEY);
+  const [[isLoading, session], setSession] = useStorageState("auth");
   const [trigger, setTrigger] = useState(0);
   const [userData, setUserData] = useState<FirebaseAuthUser | null>(null);
 

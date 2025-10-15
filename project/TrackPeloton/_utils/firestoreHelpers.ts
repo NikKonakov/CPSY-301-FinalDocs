@@ -1,5 +1,8 @@
-import { query, FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import type { SessionCardProps } from "@/components/SessionCard";
+import {
+  FirebaseFirestoreTypes,
+  query,
+} from "@react-native-firebase/firestore";
 
 export function fsQuery(
   collectionRef: FirebaseFirestoreTypes.CollectionReference,
@@ -8,9 +11,7 @@ export function fsQuery(
   return query(collectionRef, ...queryConstraints);
 }
 
-export function mapDataToSessionCard(
-  value: any
-): SessionCardProps {
+export function mapDataToSessionCard(value: any): SessionCardProps {
   return {
     cardTitle: value?.title ?? "",
     time: {
