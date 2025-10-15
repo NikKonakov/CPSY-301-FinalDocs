@@ -6,6 +6,7 @@ import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
+import { listenToCollection } from "@/firebase/firestoreFunctions";
 import firestore, {
   FirebaseFirestoreTypes,
 } from "@react-native-firebase/firestore";
@@ -61,10 +62,9 @@ export function mapFS(
 }
 
 export default function HomeScreen() {
-  const { signOut: signOutFunc } = useSession();
 
   // Safe mock for initial render
-  const [userData, setUserData] = useState<User>(
+  const [userData] = useState<User>(
     GoogleSignin.getCurrentUser() as User
   );
   const [greeting] = useState<string>(getRandomGreeting("coach"));
@@ -87,7 +87,6 @@ export default function HomeScreen() {
     return diffMin <= 30;
   };
 
-  // Subscribe to upcoming sessions created by me (RN Firebase)
   useEffect(() => {
     const uid = userData?.user?.id;
     if (!uid) return;
@@ -95,6 +94,8 @@ export default function HomeScreen() {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
+    //To Generics
+    // listenToCollection()
     const unsub = firestore()
       .collection("teamSessions")
       .where("createdBy", "==", uid)
