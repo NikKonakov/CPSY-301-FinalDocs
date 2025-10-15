@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import baseStyles from "@/_utils/css";
 
 export type Athlete = { id: string; name: string };
 
@@ -41,9 +42,9 @@ export default function AthleteSelect({
         <TouchableOpacity
         disabled={disabled}
         onPress={() => setOpen(true)}
-        style={[styles.trigger, disabled && styles.triggerDisabled]}
+        style={[baseStyles.trigger, disabled && baseStyles.triggerDisabled]}
         >
-        <Text style={styles.currentValue} numberOfLines={1}>
+        <Text style={baseStyles.currentValue} numberOfLines={1}>
             {current?.name ?? placeholder}
         </Text>
 
@@ -62,10 +63,10 @@ export default function AthleteSelect({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
-        <View style={styles.sheet}>
-          <Text style={styles.sheetTitle}>Select athlete</Text>
-          <View style={styles.divider} />
+        <Pressable style={baseStyles.backdrop} onPress={() => setOpen(false)} />
+        <View style={baseStyles.sheet}>
+          <Text style={baseStyles.sheetTitle}>Select athlete</Text>
+          <View style={baseStyles.athleteDivider} />
           {athletes.map((a) => {
             const selected = a.id === value;
             return (
@@ -75,11 +76,11 @@ export default function AthleteSelect({
                   onChange(a.id);
                   setOpen(false);
                 }}
-                style={[styles.item, selected && styles.itemSelected]}
+                style={[baseStyles.item, selected && baseStyles.itemSelected]}
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${a.name}`}
               >
-                <Text style={[styles.itemText, selected && styles.itemTextSelected]}>
+                <Text style={[baseStyles.itemText, selected && baseStyles.itemTextSelected]}>
                   {a.name}
                 </Text>
                 {selected && (
@@ -93,8 +94,8 @@ export default function AthleteSelect({
             );
           })}
           {athletes.length === 0 && (
-            <View style={styles.emptyWrap}>
-              <Text style={styles.emptyText}>No athletes available</Text>
+            <View style={baseStyles.emptyWrap}>
+              <Text style={baseStyles.emptyText}>No athletes available</Text>
             </View>
           )}
         </View>

@@ -27,7 +27,19 @@ import { CalendarDate, CoachTeam } from "@/types/calendar";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useLocalSearchParams } from "expo-router";
 
-import firestore from "@react-native-firebase/firestore";
+import { DB, getDocuments } from "@/firebase/firestoreFunctions";
+import firestore, {
+  collection,
+  query as fsQuery,
+  where,
+  limit,
+  FirebaseFirestoreTypes,
+  getDocs,
+  orderBy,
+  Timestamp,
+  getFirestore,
+} from "@react-native-firebase/firestore";
+import type { TeamSession } from "@/types/teams";
 
 // time constants in milliseconds
 const ONE_MINUTE = 60 * 1000;
@@ -265,47 +277,50 @@ export default function CalendarScreen() {
   }, [calendarId, focusDate]);
 
   async function loadAllTeams() {
-    try {
-      setLoadingTeams(true);
-      // Use generic getDocuments for teams
-      const snap = await firestore().collection(TEAMS).get();
-      const result = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as CoachTeam[];
-      setCoachTeams(result);
-      setSelectedTeamId((prev) => prev ?? result[0]?.id ?? null);
-    } catch (e) {
-      console.warn("[teams] load error", e);
-      setCoachTeams([]);
-    } finally {
-      setLoadingTeams(false);
-    }
+  try {
+    setLoadingTeams(true);
+
+    const teams = await getDocuments<CoachTeam>("teams");
+
+    setCoachTeams(teams);
+    setSelectedTeamId((prev) => prev ?? teams[0]?.id ?? null);
+  } catch (e) {
+    console.warn("[teams] load error", e);
+    setCoachTeams([]);
+  } finally {
+    setLoadingTeams(false);
   }
+}
 
-  useEffect(() => {
-    (async () => {
-      if (!focusEventId) return;
-      
-        const snap = await firestore()
-          .collection(TEAM_SESSIONS)
-          .where("eventId", "==", String(focusEventId))
-          .limit(1)
-          .get();
 
-      const d = snap.empty ? null : (snap.docs[0].data() as any);
-      const startAt: Date | null = d?.startAt?.toDate?.() ?? null;
+useEffect(() => {
+  (async () => {
+    if (!focusEventId) return;
 
-      if (!startAt) return;
+    const q = fsQuery(
+      collection(DB, TEAM_SESSIONS),
+      where("eventId", "==", String(focusEventId)),
+      limit(1)
+    ) as FirebaseFirestoreTypes.Query<TeamSession>;
 
-      const ymd = ymdFromDate(startAt);
-      setSelectedDate(ymd);
-      setHasSelection?.(true);
-      if (calendarId) {
-        await refreshDayList(ymd);
-      }
-      if (calendarId) {
-        await refreshMonthDots(calendarId, ymd, ymd, true);
-      }
-    })();
-  }, [focusEventId, calendarId]);
+    const [doc] = await getDocuments<TeamSession>(TEAM_SESSIONS, q);
+
+    const startAt: Date | null =
+      (doc as any)?.startAt?.toDate?.() ?? null;
+
+    if (!startAt) return;
+
+    const ymd = ymdFromDate(startAt);
+    setSelectedDate(ymd);
+    setHasSelection?.(true);
+
+    if (calendarId) {
+      await refreshDayList(ymd);
+      await refreshMonthDots(calendarId, ymd, ymd, true);
+    }
+  })();
+}, [focusEventId, calendarId]);
+
 
   async function refreshMonthDots(
     calId: string,
@@ -317,12 +332,15 @@ export default function CalendarScreen() {
       const start = firstDayOfMonth(yyyyMmDd);
       const end = lastDayOfMonth(yyyyMmDd);
 
-      // Use generic getDocuments for Firestore query
-      const snap = await firestore()
-        .collection(TEAM_SESSIONS)
-        .where("startAt", ">=", firestore.Timestamp.fromDate(start))
-        .where("startAt", "<=", firestore.Timestamp.fromDate(end))
-        .get();
+      const DB = getFirestore();
+      const q = fsQuery(
+        collection(DB, TEAM_SESSIONS),
+        where("startAt", ">=", Timestamp.fromDate(start)),
+        where("startAt", "<=", Timestamp.fromDate(end)),
+        orderBy("startAt", "asc")
+      );
+
+      const snap = await getDocs(q);
 
       const dayDots = new Map<string, Map<string, true>>();
       snap.forEach(docx => {

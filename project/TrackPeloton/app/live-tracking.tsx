@@ -73,18 +73,6 @@ const Livetracking = () => {
 
   return (
     <View style={styles.container}>
-      {/* Back button row - Temporary for testing - turn into a cancel and back to dashboard button later*/}
-      <View>
-        <TouchableOpacity
-          onPress={() => router.replace("/(app)/(app-coach)")} // to Coach Dashboard
-        >
-          <Text>
-            {" "}
-            <MaterialCommunityIcons name="arrow-left" size={17} /> Back to
-            Dashboard
-          </Text>
-        </TouchableOpacity>
-      </View>
 
       {/* Header */}
       <LiveSessionHeader

@@ -608,6 +608,93 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#323232",
   },
+    trigger: {
+    backgroundColor: "#fff",
+    borderColor: "#e5e5e5",
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  triggerDisabled: {
+    opacity: 0.6,
+  },
+  triggerLeft: {
+    flexDirection: "column",
+    flex: 1,
+    gap: 2,
+  },
+  placeholder: {
+    fontSize: 12,
+    color: "#737373",
+  },
+  currentValue: {
+    fontSize: 14,
+    color: "#171717",
+    fontWeight: "600",
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  sheet: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    top: 120,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 10,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  sheetTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#262626",
+    paddingHorizontal: 6,
+    paddingTop: 6,
+    paddingBottom: 8,
+  },
+  athleteDivider: {
+    height: 1,
+    backgroundColor: "#f4f4f5",
+    marginBottom: 4,
+  },
+  item: {
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  itemSelected: {
+    backgroundColor: "#EEF6F7",
+  },
+  itemText: {
+    fontSize: 15,
+    color: "#111827",
+  },
+  itemTextSelected: {
+    color: "#2f5c61",
+    fontWeight: "700",
+  },
+  emptyWrap: {
+    paddingHorizontal: 10,
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  emptyText: {
+    fontSize: 13,
+    color: "#737373",
+  },
 });
 
 export default styles;

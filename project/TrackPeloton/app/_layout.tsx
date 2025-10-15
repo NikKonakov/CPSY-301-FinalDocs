@@ -44,11 +44,6 @@ function RootLayoutNavigator() {
           options={{ headerShown: false }}
         ></Stack.Screen>
       </Stack.Protected>
-
-      <Stack.Screen
-          name="live-tracking"
-          options={{ headerShown: false }}
-        />
     </Stack>
   );
 }

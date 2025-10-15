@@ -28,6 +28,7 @@ import {
 import { Calendar as MyCalendar } from "react-native-calendars";
 
 import firestore from "@react-native-firebase/firestore";
+import { getDocuments } from "@/firebase/firestoreFunctions";
 
 // time constants in milliseconds
 const ONE_MINUTE = 60 * 1000;
