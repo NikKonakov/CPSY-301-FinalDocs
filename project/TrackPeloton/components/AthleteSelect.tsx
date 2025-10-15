@@ -1,4 +1,7 @@
 // components/AthleteSelect.tsx
+import baseStyles from "@/_utils/css";
+import { Athlete } from "@/types/livetracking";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import React, { useMemo } from "react";
 import {
   Modal,
@@ -8,10 +11,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import baseStyles from "@/_utils/css";
-
-export type Athlete = { id: string; name: string };
 
 type Props = {
   athletes: Athlete[];
@@ -39,22 +38,21 @@ export default function AthleteSelect({
   return (
     <>
       {/* Trigger */}
-        <TouchableOpacity
+      <TouchableOpacity
         disabled={disabled}
         onPress={() => setOpen(true)}
         style={[baseStyles.trigger, disabled && baseStyles.triggerDisabled]}
-        >
+      >
         <Text style={baseStyles.currentValue} numberOfLines={1}>
-            {current?.name ?? placeholder}
+          {current?.name ?? placeholder}
         </Text>
 
         <MaterialCommunityIcons
-            name={open ? "chevron-up" : "chevron-down"}
-            size={22}
-            color="#525252"
+          name={open ? "chevron-up" : "chevron-down"}
+          size={22}
+          color="#525252"
         />
-        </TouchableOpacity>
-
+      </TouchableOpacity>
 
       {/* Modal List */}
       <Modal
@@ -80,7 +78,12 @@ export default function AthleteSelect({
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${a.name}`}
               >
-                <Text style={[baseStyles.itemText, selected && baseStyles.itemTextSelected]}>
+                <Text
+                  style={[
+                    baseStyles.itemText,
+                    selected && baseStyles.itemTextSelected,
+                  ]}
+                >
                   {a.name}
                 </Text>
                 {selected && (
