@@ -1,6 +1,5 @@
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-import { GoogleMaps } from "expo-maps";
 import React from "react";
 import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -24,7 +23,7 @@ export default function Performance() {
       <Text style={styles.date}>{currentDate}</Text>
 
       <View style={styles.mapContainer}>
-        <GoogleMaps.View
+        {/* <GoogleMaps.View
           style={{ flex: 1 }}
           cameraPosition={{
             coordinates: {
@@ -40,7 +39,7 @@ export default function Performance() {
               coordinates: NOSE_CREEK_LOOP,
             },
           ]}
-        />
+        /> */}
       </View>
 
       <View style={styles.statsGrid}>

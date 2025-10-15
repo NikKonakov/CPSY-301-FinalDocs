@@ -24,7 +24,7 @@ export default function Performance() {
       <Text style={styles.date}>{currentDate}</Text>
 
       <View style={styles.mapContainer}>
-        <GoogleMaps.View
+        {/* <GoogleMaps.View
           style={{ flex: 1 }}
           cameraPosition={{
             coordinates: {
@@ -40,7 +40,7 @@ export default function Performance() {
               coordinates: NOSE_CREEK_LOOP,
             },
           ]}
-        />
+        /> */}
       </View>
 
       <View style={styles.statsGrid}>
