@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import "@/global.css";
 import { Alert, Modal, PermissionsAndroid, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View,} from "react-native";
 import { BleManager } from "react-native-ble-plx";
 import { Buffer } from "buffer";
