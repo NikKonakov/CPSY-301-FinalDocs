@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, ScrollView, Dimensions, ActivityIndicator } from "react-native";
 import { Picker } from "@react-native-picker/picker";
-import { GoogleMaps } from "expo-maps";
+import { WebView } from "react-native-webview";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { noseCreekLoop } from "@/routes/nose_creek_loop_polyline";
 import { getDocuments } from "@/firebase/firestoreFunctions";
@@ -15,14 +15,12 @@ export default function CoachPerformance() {
   const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  //firebase data
   useEffect(() => {
     (async () => {
       try {
         const teamData = await getDocuments<Team>("teams");
         const athleteData = await getDocuments<FirebaseAthleteUser>("users");
 
-        //proper role athletes
         const filtered = athleteData.filter(
           (a) => a.role?.toLowerCase() === "athlete"
         );
@@ -63,6 +61,62 @@ export default function CoachPerformance() {
 
   const midIndex = Math.floor((noseCreekLoop.length / 5) * 3.5);
   const midPoint = noseCreekLoop[midIndex];
+  const routeCoords = JSON.stringify(
+    noseCreekLoop.map((p) => [p.latitude, p.longitude])
+  );
+
+   const leafletHTML = `
+  <!DOCTYPE html>
+  <html>
+    <head>
+      <meta name="viewport" content="initial-scale=1, maximum-scale=1">
+      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+      <style>
+        html, body, #map { height: 100%; margin: 0; padding: 0; }
+        .leaflet-container { background: #fff; }
+      </style>
+    </head>
+    <body>
+      <div id="map"></div>
+      <script>
+        const map = L.map('map').setView([${midPoint.latitude}, ${midPoint.longitude}], 14);
+
+        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        const tileUrl = isDark
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+
+        L.tileLayer(tileUrl, {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+
+        const route = ${routeCoords};
+
+        // Draw the polyline (the route)
+        const polyline = L.polyline(route, { color: '#e10531', weight: 3 }).addTo(map);
+        map.fitBounds(polyline.getBounds());
+
+        // Add marker at the starting point
+        const startPoint = route[0];
+        
+        const startIcon = L.icon({
+        iconUrl: "https://cdn-icons-png.flaticon.com/512/149/149059.png", // small red map pin
+        iconSize: [20, 20], // smaller size
+        iconAnchor: [12, 20], // anchor point (bottom center)
+        popupAnchor: [-3, -20], // popup above the pin
+        });
+
+        L.marker(startPoint, {icon: startIcon})
+          .addTo(map)
+          .bindPopup('🏁 Start Point')
+          .openPopup() // maybe remove this one
+      </script>
+    </body>
+  </html>
+`;
 
   if (loading) {
     return (
@@ -80,7 +134,7 @@ export default function CoachPerformance() {
       </Text>
       <Text className="text-sm text-gray-500 mb-4">{currentDate}</Text>
 
-      {/* Team Dropdown */}
+      {/* Team Picker */}
       <View className="bg-gray-100 rounded-xl px-3 py-2 mb-3 shadow-sm">
         <Text className="text-gray-700 font-semibold mb-1">Select Team</Text>
         <View className="bg-white rounded-lg border border-gray-300 overflow-hidden">
@@ -99,7 +153,7 @@ export default function CoachPerformance() {
         </View>
       </View>
 
-      {/* Athlete Dropdown */}
+      {/* Athlete Picker */}
       <View className="bg-gray-100 rounded-xl px-3 py-2 mb-4 shadow-sm">
         <Text className="text-gray-700 font-semibold mb-1">Select Athlete</Text>
         <View className="bg-white rounded-lg border border-gray-300 overflow-hidden">
@@ -110,7 +164,11 @@ export default function CoachPerformance() {
               dropdownIconColor="#333"
             >
               {teamAthletes.map((ath) => (
-                <Picker.Item key={ath.id} label={ath.name || "Unnamed"} value={ath.id} />
+                <Picker.Item
+                  key={ath.id}
+                  label={ath.name || "Unnamed"}
+                  value={ath.id}
+                />
               ))}
             </Picker>
           ) : (
@@ -121,7 +179,7 @@ export default function CoachPerformance() {
         </View>
       </View>
 
-      {/* Map */}
+      {/* Map (Leaflet via WebView) */}
       <View
         className="rounded-xl overflow-hidden mb-5 self-center"
         style={{
@@ -129,22 +187,16 @@ export default function CoachPerformance() {
           height: Dimensions.get("window").height * 0.35,
         }}
       >
-        <GoogleMaps.View
-          style={{ flex: 1 }}
-          cameraPosition={{
-            coordinates: {
-              latitude: midPoint.latitude,
-              longitude: midPoint.longitude,
-            },
-            zoom: 14,
-          }}
-          polylines={[
-            { color: "#e10531", width: 10, coordinates: noseCreekLoop },
-          ]}
+        <WebView
+          originWhitelist={["*"]}
+          source={{ html: leafletHTML }}
+          style={{ flex: 1, borderRadius: 12 }}
+          javaScriptEnabled
+          domStorageEnabled
         />
       </View>
 
-      {/* Stats Grid */}
+      {/* Stats */}
       <View className="flex-row flex-wrap justify-between mb-6">
         <StatCard icon="lightning-bolt" color="#ff9800" label="Avg Power" value={`${mockStats.power} w`} />
         <StatCard icon="map-marker-distance" color="#2196f3" label="Distance" value={`${mockStats.distance} km`} />
