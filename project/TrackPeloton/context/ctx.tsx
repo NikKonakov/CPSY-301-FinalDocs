@@ -53,7 +53,7 @@ type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
   session: string | null;
-  userData: FirebaseAuthUser | null;
+  userData: FirebaseAuthUser[] | null;
   isLoading: boolean;
 };
 

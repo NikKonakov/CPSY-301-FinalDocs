@@ -1,3 +1,4 @@
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import {
   addDocument,
   DB,
@@ -12,7 +13,7 @@ import {
   query,
   Timestamp,
 } from "@react-native-firebase/firestore";
-import { useRouter } from "expo-router";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -60,13 +61,31 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
+// Redirects to the chat screen with the given chatId and optional chatName.
+export function redirectToChat(
+  chatId: string,
+  chatName: string = "",
+  isTest: boolean = false
+) {
+  if (isTest) {
+    console.log(
+      `[redirectToChat] Test mode: Navigating to chat ${chatId} with name "${chatName}"`
+    );
+    return;
+  }
+  router.push({
+    pathname: `./chat/${chatId}`, // navigate to the dynamic [chatId] route in the same folder
+    params: { name: chatName },
+  });
+  if (isTest) {
+    console.log(
+      `[redirectToChat] Navigating to chat ${chatId} with name "${chatName}"`
+    );
+  }
+}
+
 // Messenger main component for chat list and chat creation.
 export default function Messenger() {
-  const router = useRouter();
-  const currentRoute = "/(app)/messenger";
-  const activeColor = "#4B7B7C";
-  const inactiveColor = "#7c8a9a";
-
   // Popup state and input
   const [showInput, setShowInput] = useState(false);
   const [chatName, setChatName] = useState("");
@@ -85,54 +104,62 @@ export default function Messenger() {
   };
 
   // Handles adding a new chat or redirecting to an existing one.
-  const handleAddChat = async () => {
+  const handleAddChat = async (
+    memberIds: string[],
+    isGroupChat: boolean,
+    chatname: string = ""
+  ) => {
     console.log(
-      `[handleAddChat] Attempting to add chat with name: "${chatName}"`
+      `[handleAddChat] Attempting to add chat with name: "${chatname}"`
     );
     // Sanitize user input before using it
     //TODO: Create normal sanitization function, instead of just trimming
-    const trimmedName = sanitizeChatName(chatName.trim());
+    const trimmedName = sanitizeChatName(chatname.trim());
+    if (memberIds.length < 2) {
+      return alert("Please select at least one member to start a chat.");
+    }
     if (trimmedName) {
       // Check if a chat with this name already exists (case-insensitive)
       const existingChat = conversations.find(
         (conv) => conv.name && conv.name.trim() === trimmedName
       );
       if (existingChat) {
-        console.log(`[handleAddChat] Chat already exists:`, existingChat);
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log(`[handleAddChat] Chat already exists:`, existingChat);
+        }
         // Redirect to existing chat
         setChatName("");
         setShowInput(false);
-        router.push({
-          pathname: "/chat/[chatId]",
-          params: { chatId: existingChat.id, name: existingChat.name },
-        });
+        redirectToChat(existingChat.id, existingChat.name);
         return;
       }
       try {
         const avatarColor = getRandomPastelColor();
-        console.log(
-          `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
-        );
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log(
+            `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
+          );
+        }
         const chatId = await addDocument<Chat>(
           {
             id: "",
             name: trimmedName,
-            memberIds: [], // Initially empty, can be populated later
+            memberIds: memberIds, // Initially empty, can be populated later
             createdAt: Timestamp.now(),
             updatedAt: Timestamp.now(),
             avatarColor: avatarColor, // Store the generated color with the chat
+            isGroupChat: isGroupChat,
           },
           "conversations"
         );
-        console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
+        }
         setChatName("");
         setShowInput(false);
         // Navigate to the real chat
         //TODO: Fix docRef parsing
-        router.push({
-          pathname: "/chat/[chatId]",
-          params: { chatId: chatId, name: trimmedName },
-        });
+        redirectToChat(chatId);
       } catch (error) {
         console.error("[handleAddChat] Error adding chat:", error);
       }
@@ -148,7 +175,7 @@ export default function Messenger() {
     const db_collection = "conversations";
 
     // Use generic listenToCollection for conversations
-    const unsubscribe = listenToCollection<any[]>((convsSnapshot: any[]) => {
+    const unsubscribe = listenToCollection((convsSnapshot) => {
       console.log(
         `[Messenger] listenToCollection: Received conversations snapshot. Length: ${convsSnapshot.length}`
       );
@@ -161,7 +188,7 @@ export default function Messenger() {
         console.log("[Messenger] No conversations found.");
         return;
       }
-      const convs: any[] = [];
+      const convs = [];
       convsSnapshot.forEach((chatData) => {
         console.log(`[Messenger] Processing chatData:`, chatData);
         // Use Firestore generics for messages query
@@ -187,10 +214,12 @@ export default function Messenger() {
             lastMessageTime = chatData.createdAt
               ? chatData.createdAt
               : new Date();
-            console.log(
-              `[Messenger] No messages for chatId "${chatData.id}". Using createdAt:`,
-              lastMessageTime
-            );
+            if (IS_TEST_LOGGING_ENABLED) {
+              console.log(
+                `[Messenger] No messages for chatId "${chatData.id}". Using createdAt:`,
+                lastMessageTime
+              );
+            }
           }
           const idx = convs.findIndex((c) => c.id === chatData.id);
           const convObj = { ...chatData, lastMessage, lastMessageTime };
@@ -220,14 +249,16 @@ export default function Messenger() {
             };
             return getTime(b) - getTime(a);
           });
-          console.log(
-            `[Messenger] Sorted conversations:`,
-            sortedConvs.map((c) => ({
-              id: c.id,
-              name: c.name,
-              lastMessage: c.lastMessage,
-            }))
-          );
+          if (IS_TEST_LOGGING_ENABLED) {
+            console.log(
+              `[Messenger] Sorted conversations:`,
+              sortedConvs.map((c) => ({
+                id: c.id,
+                name: c.name,
+                lastMessage: c.lastMessage,
+              }))
+            );
+          }
           setConversations(sortedConvs);
           setLoading(false);
         });
@@ -236,15 +267,19 @@ export default function Messenger() {
     }, db_collection);
 
     return () => {
-      console.log("[Messenger] useEffect cleanup: Unsubscribing listeners.");
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log("[Messenger] useEffect cleanup: Unsubscribing listeners.");
+      }
       unsubscribe();
       messageUnsubscribers.forEach((unsub) => unsub());
     };
   }, []);
 
-  console.log(
-    `[Messenger] Rendering. loading: ${loading}, conversations: ${conversations.length}, showInput: ${showInput}`
-  );
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log(
+      `[Messenger] Rendering. loading: ${loading}, conversations: ${conversations.length}, showInput: ${showInput}`
+    );
+  }
 
   return (
     <View className="flex-1 bg-gray-50 mt-12">
@@ -282,10 +317,7 @@ export default function Messenger() {
                 console.log(
                   `[Messenger] Conversation pressed. id: "${conv.id}", name: "${conv.name}"`
                 );
-                router.push({
-                  pathname: "./chat/[chatId]",
-                  params: { chatId: conv.id, name: conv.name },
-                });
+                redirectToChat(conv.id, conv.name);
               }}
             >
               <Avatar name={conv.name} />
@@ -329,7 +361,7 @@ export default function Messenger() {
       {/* New Chat Popup */}
       {showInput && (
         <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
-          <View className="bg-white rounded-xl p-6 w-72 items-center shadow">
+          <View className="bg-white rounded-xl border p-6 w-72 items-center shadow">
             <TextInput
               value={chatName}
               onChangeText={(text) => {
@@ -342,7 +374,9 @@ export default function Messenger() {
             />
             <TouchableOpacity
               onPress={() => {
-                console.log("[Messenger] Add button pressed in popup.");
+                if (IS_TEST_LOGGING_ENABLED) {
+                  console.log("[Messenger] Add button pressed in popup.");
+                }
                 handleAddChat();
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
@@ -351,7 +385,9 @@ export default function Messenger() {
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => {
-                console.log("[Messenger] Cancel button pressed in popup.");
+                if (IS_TEST_LOGGING_ENABLED) {
+                  console.log("[Messenger] Cancel button pressed in popup.");
+                }
                 setShowInput(false);
               }}
               className="py-1.5 px-6"
