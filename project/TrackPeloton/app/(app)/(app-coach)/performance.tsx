@@ -1,8 +1,6 @@
-import { noseCreekLoop } from "@/routes/nose_creek_loop_polyline";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-import { GoogleMaps } from "expo-maps";
 import React from "react";
-import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Dimensions, ScrollView, StyleSheet, Text, View, Image } from "react-native";
 
 export default function Performance() {
   const currentDate = new Date().toLocaleDateString("en-US", {
@@ -12,9 +10,6 @@ export default function Performance() {
     day: "numeric",
   });
 
-  const midIndex = Math.floor((noseCreekLoop.length / 5) * 3.5);
-  const midPoint = noseCreekLoop[midIndex];
-
   return (
     <ScrollView
       style={styles.container}
@@ -23,23 +18,12 @@ export default function Performance() {
       <Text style={styles.title}>My Performance</Text>
       <Text style={styles.date}>{currentDate}</Text>
 
-      <View style={styles.mapContainer}>
-        <GoogleMaps.View
-          style={{ flex: 1 }}
-          cameraPosition={{
-            coordinates: {
-              latitude: midPoint.latitude,
-              longitude: midPoint.longitude,
-            },
-            zoom: 14,
-          }}
-          polylines={[
-            {
-              color: "#e10531",
-              width: 10,
-              coordinates: noseCreekLoop,
-            },
-          ]}
+      {/* mock maps picture*/}
+      <View style={styles.imageBox}>
+        <Image
+          source={require("@/assets/fakemap/map.png")} // map mock image
+          style={styles.image}
+          resizeMode="cover"
         />
       </View>
 
@@ -128,14 +112,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff", padding: 16, marginTop: 40 },
   title: { fontSize: 22, fontWeight: "bold", marginBottom: 4 },
   date: { fontSize: 14, color: "#777", marginBottom: 16 },
-  mapContainer: {
+  imageBox: {
     width: Dimensions.get("window").width - 32,
     height: Dimensions.get("window").height * 0.35,
     marginBottom: 16,
     borderRadius: 12,
     overflow: "hidden",
     alignSelf: "center",
+    backgroundColor: "#f0f0f0", // placeholder background
+    justifyContent: "center",
+    alignItems: "center",
   },
+  image: { width: "100%", height: "100%" },
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
