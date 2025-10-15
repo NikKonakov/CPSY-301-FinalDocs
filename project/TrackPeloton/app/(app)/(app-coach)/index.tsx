@@ -34,7 +34,7 @@ const isNext7Days = (d: Date) => {
 
 
 
-function mapFS(
+export function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
   const d: any = doc.data();
@@ -43,7 +43,10 @@ function mapFS(
 
   return {
     cardTitle: d?.title,
-    time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
+    time: {
+      startTime: start ?? new Date(),
+      endTime: end ?? new Date(),
+    },
     location: d?.location
       ? { locationName: String(d.location), latitude: 0, longitude: 0 }
       : { locationName: "", latitude: 0, longitude: 0 },
