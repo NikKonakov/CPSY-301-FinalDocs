@@ -1,94 +1,83 @@
-import { Tabs } from "expo-router";
+import { useSession } from "@/context/ctx";
+import { FirebaseAuthUser } from "@/types/auth";
+import { router, Stack } from "expo-router";
+import Drawer from "expo-router/drawer";
 import React from "react";
-import { Platform } from "react-native";
-
-import { HapticTab } from "@/components/HapticTab";
-import TabBarBackground from "@/components/ui/TabBarBackground";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { FontAwesome } from "@expo/vector-icons";
-import { Drawer } from "expo-router/drawer";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-export default function RootTabbedAppLayout() {
+const RootDrawerMainLayout = () => {
   return (
     <GestureHandlerRootView>
-      <TabLayout></TabLayout>
+      <StackLayout />
       {/* <DrawerLayout></DrawerLayout> */}
     </GestureHandlerRootView>
   );
-}
+};
 
-function DrawerLayout() {
+export default RootDrawerMainLayout;
+
+const DrawerLayout = () => {
   return (
     <Drawer>
-      <Drawer.Screen name="(app)/_layout" options={{ headerShown: false }} />
-    </Drawer>
-  );
-}
-
-export function TabLayout() {
-  const colorScheme = useColorScheme();
-  const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c";
-  const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c";
-
-  return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inActiveColor,
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: "absolute",
-          },
-          default: {},
-        }),
-      }}
-    >
-      <Tabs.Screen
+      <Drawer.Screen
         name="index"
         options={{
+          drawerLabel: "Home Page",
           title: "Home",
-          tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="home"
-              color={focused ? activeColor : inActiveColor}
-            />
-          ),
+          drawerItemStyle: { display: "none" },
         }}
       />
-      <Tabs.Screen
-        name="calendar" //The name of the screen has to match the file name of the page
+      <Drawer.Screen
+        name="(app-coach)"
         options={{
-          title: "Calendar",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="calendar" color={color} />
-          ),
+          drawerLabel: "Coach Side View",
+          title: "Coach",
+          headerShown: false,
         }}
       />
-      <Tabs.Screen
-        name="performance"
+      <Drawer.Screen
+        name="(app-athlete)"
         options={{
-          title: "Performance",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="line-chart" color={color} />
-          ),
+          drawerLabel: "Athlete Side View",
+          title: "Athlete",
+          headerShown: false,
         }}
       />
-      <Tabs.Screen
-        name="messenger"
-        options={{
-          title: "Messenger",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="comments-o" color={color} />
-          ),
-        }}
+      <Drawer.Screen
+        name="(app-coach)/messenger"
+        options={{ drawerItemStyle: { display: "none" } }}
       />
-
-    </Tabs>
+      <Drawer.Screen
+        name="(app-coach)/performance"
+        options={{ drawerItemStyle: { display: "none" } }}
+      />
+    </Drawer>
   );
-}
+};
+
+const StackLayout = () => {
+  const { session } = useSession();
+  // Type assertion for userData as FirebaseAuthUser
+  const firebaseUser = JSON.parse(session || "{}") as FirebaseAuthUser;
+  const userRole = firebaseUser?.role;
+  // console.log(`[app/_layout.tsx] Current User: ${JSON.stringify(firebaseUser)}`);
+  // console.log(`[app/_layout.tsx] Current User Role: ${userRole}`);
+  React.useEffect(() => {
+    if (userRole === "athlete") {
+      router.replace("./(app-athlete)");
+    } else if (userRole === "coach") {
+      router.replace("./(app-coach)");
+    }
+  }, [userRole]);
+  return (
+    <Stack>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="(app-coach)" options={{ headerShown: false }} />
+      <Stack.Screen name="(app-athlete)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="athlete-manager"
+        options={{ title: "Athlete Manager" }}
+      />
+    </Stack>
+  );
+};

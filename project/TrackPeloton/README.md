@@ -1,31 +1,201 @@
-# This is Readme file for TrackPeloton project
+# TrackPeloton - Mobile Application
 
-## How to setup the environment?
+TrackPeloton is a React Native mobile application built with Expo that helps athletes and coaches track fitness goals, manage training sessions, and monitor progress.
 
-1. Install Java 17 ORACLE SDK and add it to the PATH
-2. Download from Microsoft Teams Chat:
-   - google-services.json -> For `Android`
-   - GoogleService-Info.plist -> For `IOS`
-   - .env
-3. Add `ANDROID_HOME` variable to the `environment variables`
-4. Setup [`environment variables`](https://developer.android.com/tools/variables) for CLI tools
+## Prerequisites
 
-## Explanation of every folder for the project
+- Node.js (v18 or higher)
+- npm or yarn
+- Java 17 ORACLE SDK (for Android builds)
+- Xcode (for iOS builds on macOS)
+- Android Studio (for Android builds)
 
-- **\_utils/**: Utility functions and helpers used throughout the project.
-- **android/**: `GENERATED AUTOMATICALLY` Native Android project files for building and configuring the app on Android devices.
-- **app/**: Main application source code, including entry point and core logic.
-- **assets/**: Static assets such as images, fonts, and other media files.
-- **components/**: Reusable React Native components for UI and functionality.
-- **constants/**: Project-wide constants and configuration values.
-- **context/**: React context providers and related logic for state management.
-- **firebase/**: Firebase configuration and service files.
-- **hooks/**: Custom React hooks for encapsulating reusable logic.
-- **ios/**: `GENERATED AUTOMATICALLY` Native iOS project files for building and configuring the app on iOS devices.
-- **lib/**: Shared libraries and utility modules.
-- **mock/**: Mock data and utilities for testing and development.
-- **node_modules/**: Installed npm dependencies.
-- **schemes/**: `Not Used` App configuration schemes for different environments or builds.
-- **scripts/**: Automation and helper scripts for development tasks.
-- **styles/**: Global and shared style definitions.
-- **types/**: TypeScript type definitions and interfaces.
+## Environment Setup
+
+1. **Install Java 17 ORACLE SDK** and add it to the PATH
+2. **Download required files** from Microsoft Teams Chat:
+   - `google-services.json` → Place in Android configuration (for Android)
+   - `GoogleService-Info.plist` → Place in iOS configuration (for iOS)
+   - `.env` → Place in project root
+3. **Set up Android environment variables:**
+   - Add `ANDROID_HOME` variable to the environment variables
+   - Setup [environment variables for CLI tools](https://developer.android.com/tools/variables)
+
+## Installation
+
+```bash
+# Install dependencies
+npm install
+
+# For iOS (macOS only)
+cd ios && pod install && cd ..
+```
+
+## Running the Application
+
+```bash
+# Start the development server
+npx expo start
+
+# Run on Android emulator or device
+npx expo start --android
+
+# Run on iOS simulator or device (macOS only)
+npx expo start --ios
+
+# Run on web browser
+npx expo start --web
+```
+
+## Available Scripts
+
+### Development Commands
+- `npx expo start` - Start the Expo development server
+- `npx expo start --android` - Start development server and run on Android
+- `npx expo start --ios` - Start development server and run on iOS
+- `npx expo start --web` - Start development server and run in web browser
+- `npx expo start -c` - Start with cache cleared
+
+### Build Commands
+- `npx expo prebuild` - Generate native Android and iOS directories
+- `npx expo prebuild --platform android` - Generate native Android directory
+- `npx expo prebuild --platform ios` - Generate native iOS directory
+- `npx expo run:android` - Build and run native Android app
+- `npx expo run:ios` - Build and run native iOS app
+
+### Production Builds (EAS)
+- `eas build --platform android` - Create production build for Android
+- `eas build --platform ios` - Create production build for iOS
+- `eas build --platform all` - Create production builds for all platforms
+
+### Other Commands
+- `npm run lint` - Run ESLint to check code quality
+- `npm run reset-project` - Reset project to blank state (development tool)
+
+## Build Process
+
+### Development Builds
+For development, use the Expo Go app or create a development build:
+
+```bash
+# Using Expo Go (no native code modifications)
+npx expo start
+```
+
+### Native Development Builds
+If you need to modify native code or add custom native modules:
+
+```bash
+# Generate native directories
+npx expo prebuild
+
+# Build and run on Android
+npx expo run:android
+
+# Build and run on iOS
+npx expo run:ios
+```
+
+### Production Builds with EAS
+For production-ready builds, use Expo Application Services (EAS):
+
+```bash
+# Install EAS CLI (first time only)
+npm install -g eas-cli
+
+# Login to your Expo account
+eas login
+
+# Configure EAS Build
+eas build:configure
+
+# Create production build
+eas build --platform android
+eas build --platform ios
+eas build --platform all
+```
+
+## Technology Stack
+
+- **Framework:** React Native with Expo
+- **Language:** TypeScript
+- **Navigation:** Expo Router
+- **State Management:** React Context API
+- **Authentication:** Firebase Authentication with Google OAuth
+- **Database:** Firebase Firestore
+- **Storage:** Firebase Storage
+- **Styling:** NativeWind (TailwindCSS for React Native)
+- **Maps:** Expo Maps
+
+## Project Structure
+
+### Main Directories
+
+- **`app/`** - Application screens and routing (Expo Router file-based routing)
+  - `(app)/(app-athlete)/` - Athlete-specific screens and features
+  - `(app)/(app-coach)/` - Coach-specific screens and features
+- **`components/`** - Reusable React Native UI components
+- **`constants/`** - Project-wide constants and configuration values
+- **`context/`** - React Context providers for state management
+- **`firebase/`** - Firebase configuration and service files
+- **`hooks/`** - Custom React hooks for reusable logic
+- **`lib/`** - Shared libraries and utility modules
+- **`styles/`** - Global and shared style definitions
+- **`types/`** - TypeScript type definitions and interfaces
+- **`assets/`** - Static assets (images, fonts, media files)
+- **`scripts/`** - Automation and helper scripts for development
+- **`mock/`** - Mock data for testing and development
+- **`_utils/`** - Utility functions and helper methods
+
+### Generated Directories (Do Not Edit)
+
+- **`android/`** - Native Android project files (auto-generated by Expo)
+- **`ios/`** - Native iOS project files (auto-generated by Expo)
+- **`node_modules/`** - Installed npm dependencies
+
+## Features
+
+- **User Roles:** Support for both Athletes and Coaches
+- **Authentication:** Secure login with Google OAuth via Firebase
+- **Goal Tracking:** Set and monitor fitness goals
+- **Session Management:** Create and track training sessions
+- **Real-time Updates:** Firebase Firestore for real-time data synchronization
+- **Cross-platform:** Runs on iOS, Android, and Web
+
+## Configuration
+
+The application requires the following environment variables in your `.env` file:
+
+```env
+EXPO_PUBLIC_BASE_URL=your_base_url
+EXPO_PUBLIC_SCHEME=your_app_scheme
+EXPO_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your_auth_domain
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your_storage_bucket
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+EXPO_PUBLIC_FIREBASE_APP_ID=your_app_id
+EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID=your_google_client_id
+EXPO_PUBLIC_GOOGLE_AUTH_ANDROID_CLIENT_ID=your_android_client_id
+```
+
+## Development Guidelines
+
+1. Follow the existing code structure and naming conventions
+2. Use TypeScript for type safety
+3. Run `npm run lint` before committing
+4. Test on both iOS and Android platforms when possible
+5. Keep components reusable and well-documented
+
+## Troubleshooting
+
+### Common Issues
+
+- **Metro bundler issues:** Clear cache with `npx expo start -c`
+- **Android build fails:** Ensure `ANDROID_HOME` is set correctly and Android SDK is installed
+- **iOS build fails:** Run `cd ios && pod install` and ensure Xcode is up to date
+- **Firebase authentication errors:** Verify all Firebase configuration files are in place
+
+## Support
+
+For questions or issues, please contact the development team through the project's Microsoft Teams channel.

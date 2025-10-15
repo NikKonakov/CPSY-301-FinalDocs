@@ -7,11 +7,8 @@ import "../global.css";
 // If using Expo Router, import your CSS file in the app/_layout.tsx file
 
 import { SessionProvider, useSession } from "@/context/ctx";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
@@ -32,29 +29,13 @@ export default function RootLayout() {
 
 function RootLayoutNavigator() {
   const { session, isLoading } = useSession();
-  // console.log(
-  //   `ROOT_LAYOUT:=> GoogleSignIn: Prev Sign In => ${GoogleSignin.hasPreviousSignIn()}`
-  // );
-  // console.log(`ROOT_LAYOUT:=> Session ${session}`);
   return (
     <Stack>
-      <Stack.Protected guard={GoogleSignin.hasPreviousSignIn()}>
-        <Stack.Screen
-          name="(app)"
-          options={{ headerShown: false }}
-        />
+      <Stack.Protected guard={session !== null && !isLoading}>
+        <Stack.Screen name="(app)" options={{ headerShown: false }} />
 
         {/* athlete-manager */}
-        <Stack.Screen
-          name="athlete-manager"
-          options={{ headerShown: false }}
-        />
-
-        {/* chat */}
-        <Stack.Screen
-          name="chat/[chatId]"
-          options={{ headerShown: false }}
-        />
+        <Stack.Screen name="athlete-manager" options={{ headerShown: false }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!session}>

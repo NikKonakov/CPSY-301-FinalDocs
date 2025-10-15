@@ -52,3 +52,6 @@ export const REFRESH_COOKIE_OPTIONS = {
   path: "/",
   maxAge: REFRESH_TOKEN_MAX_AGE,
 };
+
+//Test Constants
+export const IS_TEST_LOGGING_ENABLED = process.env.EXPO_PUBLIC_TEST_LOGS === "true";
