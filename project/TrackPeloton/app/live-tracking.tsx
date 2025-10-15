@@ -24,17 +24,26 @@ const Livetracking = () => {
   const [devices, setDevices] = useState([]);
   const [connectedDevice, setConnectedDevice] = useState(null);
   const [isScanning, setIsScanning] = useState(false);
-
+  
   // Dropdown state for athlete selection
   const [athleteOpen, setAthleteOpen] = useState(false);
   const [athleteId, setAthleteId] = useState<string | null>(null);
+
+  // Tracking state
+  const [paused, setPaused] = useState(false);
 
   // Demo athlete list (to be fetched from Firestore later)
   const athletes: Athlete[] = [
     { id: "a1", name: "John Doe" },
     { id: "a2", name: "Jane Doe" },
-    { id: "a3", name: "Jiwon Uh" },
-    { id: "a4", name: "Harry Chu" },
+    { id: "a3", name: "Sam Smith" },
+    { id: "a4", name: "Alice Johnson" },
+    { id: "a5", name: "Bob Brown" },
+    { id: "a6", name: "Charlie Davis" },
+    { id: "a7", name: "Diana Evans" },
+    { id: "a8", name: "Frank Green" },
+    { id: "a9", name: "Grace Harris" },
+    { id: "a10", name: "Henry Lee" },
   ];
 
   // Data from connected device
@@ -48,6 +57,19 @@ const Livetracking = () => {
     battery: 0,
     signalStrength: 0,
   });
+
+  function handlePauseToggle() {
+    setPaused((p) => !p);
+    // TODO: Implement pause/resume logic
+  }
+
+  function handleRefresh() {
+    // TODO: Implement refresh logic
+  }
+
+  function handleEndTracking() {
+    // ToDO: Implement end tracking logic (save data, disconnect device, save summary to Firestore)
+  }
 
   return (
     <View style={styles.container}>
@@ -67,7 +89,7 @@ const Livetracking = () => {
       {/* Header */}
       <LiveSessionHeader
         sessionTitle="Hill Climb Interval" // to be fetched from firestore later (session info)
-        trackingStatus="connected" //check with other status for colors
+        trackingStatus="connected"
       />
 
       {/* Dropdown */}
@@ -252,7 +274,7 @@ const Livetracking = () => {
                 {connectedDevice ? deviceData.signalStrength : "--"}
               </Text>
             </View>
-          </View>
+          </View>    
         </View>
       </View>
     </View>
@@ -325,7 +347,7 @@ const styles = StyleSheet.create({
   },
   dataContainer: {
     flex: 1,
-    marginTop: 160,
+    marginTop: 10,
   },
   dataTitle: {
     fontSize: 22,

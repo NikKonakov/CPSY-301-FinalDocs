@@ -15,23 +15,23 @@ import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
 
 // --- Date filter helpers ---
+const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const endOfDay   = (d: Date) => { const x = new Date(d); x.setHours(23,59,59,999); return x; };
+
 const isToday = (d: Date) => {
-  const now = new Date();
-  // when year, month, date are matching, return true
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  );
+  const todayStart = startOfDay(new Date());
+  const todayEnd   = endOfDay(new Date());
+  return d >= todayStart && d <= todayEnd;
 };
+
 const isNext7Days = (d: Date) => {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0); // reset(remove) the time part, comparisons are only based on the date
-  const end = new Date(start);
-  end.setDate(start.getDate() + 7); // 7 days later
-  end.setMilliseconds(end.getMilliseconds() - 1); // 7 days later 23:59:59.999
+  const start = startOfDay(new Date());
+  const end   = new Date(start);
+  end.setDate(end.getDate() + 7);
+  end.setMilliseconds(end.getMilliseconds() - 1);
   return d >= start && d <= end;
 };
+
 
 
 function mapFS(
@@ -83,6 +83,13 @@ export default function HomeScreen() {
     const diffMin = Math.abs(start.getTime() - ref.getTime()) / (60 * 1000);
     return diffMin <= 30;
   };
+
+  useEffect(() => {
+  console.log("filter =", filter, "cards:", cards.length, 
+              "today:", cards.filter(c => c?.time?.startTime && isToday(new Date(c.time.startTime))).length,
+              "week:",  cards.filter(c => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))).length);
+}, [filter, cards]);
+
 
   // Subscribe to upcoming sessions created by me (RN Firebase)
   useEffect(() => {

@@ -228,6 +228,13 @@ export default function CalendarScreen() {
   }, []);
 
   useEffect(() => {
+    if (!calendarId) return;
+    (async () => {
+      await refreshMonthDots(calendarId, visibleMonth, selectedDate, hasSelection);
+    })();
+  }, [calendarId, coachTeams]); 
+
+  useEffect(() => {
     if (!open) return;
     (async () => {
       try {
@@ -712,7 +719,7 @@ export default function CalendarScreen() {
                   <MaterialCommunityIcons
                     name="account-group"
                     size={14}
-                    color={selectedTeamColor}
+                    color={sessionTeams[event.id]?.color ?? "#031926"}
                     style={styles.iconFix}
                   />
                   <Text style={styles.textFix}>
