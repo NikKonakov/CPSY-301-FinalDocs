@@ -5,15 +5,17 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/ctx";
-import { listenToCollection } from "@/firebase/firestoreFunctions";
-import firestore, {
+import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
+import {
+  collection,
   FirebaseFirestoreTypes,
+  where,
 } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
+import { fsQuery, mapDataToSessionCard } from "@/_utils/firestoreHelpers";
 
 // --- Date filter helpers ---
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
@@ -96,31 +98,31 @@ export default function HomeScreen() {
 
     //To Generics
     // listenToCollection()
-    const unsub = firestore()
-      .collection("teamSessions")
-      .where("createdBy", "==", uid)
-      .onSnapshot(
-        (snap) => {
-          // map
-          const all = snap.docs.map(mapFS);
-          const filtered = all.filter((c) => {
+    const q = fsQuery(
+      collection(DB, "teamSessions"),
+      where("createdBy", "==", uid)
+    );
+
+    const unsub = listenToCollection(
+      (docs: any[]) => {
+        const all = docs.map(mapDataToSessionCard);
+
+        const filtered = all
+          .filter((c) => {
             const start = c?.time?.startTime && new Date(c.time.startTime);
             return start && start >= startOfToday;
-          });
-
-          filtered.sort(
+          })
+          .sort(
             (a, b) =>
               new Date(a.time.startTime).getTime() -
               new Date(b.time.startTime).getTime()
           );
 
-          setCards(filtered);
-        },
-        (err) => {
-          console.warn("[home sessions] listen error:", err);
-          setCards([]);
-        }
-      );
+        setCards(filtered);
+      },
+      "teamSessions",
+      q
+    );
 
     return () => unsub();
   }, [userData?.user?.id]);
