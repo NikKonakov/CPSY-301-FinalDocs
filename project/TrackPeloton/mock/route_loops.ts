@@ -1,4 +1,4 @@
-export const noseCreekLoop = [
+export const NOSE_CREEK_LOOP = [
   { latitude: 51.12822, longitude: -114.05221 },
   { latitude: 51.12825, longitude: -114.05217 },
   { latitude: 51.12828, longitude: -114.05211 },

@@ -704,7 +704,7 @@ export const DOTS = [
   { color: "#3B82F6" },
   { color: "#FF6B6B" },
 ];
-export const styles = StyleSheet.create({
+export const liveTrackingStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f5f5f5",
@@ -936,3 +936,4 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
   },
 });
+
