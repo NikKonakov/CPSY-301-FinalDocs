@@ -84,13 +84,6 @@ export default function HomeScreen() {
     return diffMin <= 30;
   };
 
-  useEffect(() => {
-  console.log("filter =", filter, "cards:", cards.length, 
-              "today:", cards.filter(c => c?.time?.startTime && isToday(new Date(c.time.startTime))).length,
-              "week:",  cards.filter(c => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))).length);
-}, [filter, cards]);
-
-
   // Subscribe to upcoming sessions created by me (RN Firebase)
   useEffect(() => {
     const uid = userData?.user?.id;
