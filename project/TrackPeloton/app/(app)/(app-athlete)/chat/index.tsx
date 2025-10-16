@@ -103,6 +103,64 @@ export default function Messenger() {
     return sanitized;
   };
 
+  //TODO: Remove old function after presentation
+  const handleAddChatOld = async () => {
+    console.log(
+      `[handleAddChat] Attempting to add chat with name: "${chatName}"`
+    );
+    // Sanitize user input before using it
+    //TODO: Create normal sanitization function, instead of just trimming
+    const trimmedName = sanitizeChatName(chatName.trim());
+    if (trimmedName) {
+      // Check if a chat with this name already exists (case-insensitive)
+      const existingChat = conversations.find(
+        (conv) => conv.name && conv.name.trim() === trimmedName
+      );
+      if (existingChat) {
+        console.log(`[handleAddChat] Chat already exists:`, existingChat);
+        // Redirect to existing chat
+        setChatName("");
+        setShowInput(false);
+        router.push({
+          pathname: "/chat/[chatId]",
+          params: { chatId: existingChat.id, name: existingChat.name },
+        });
+        return;
+      }
+      try {
+        const avatarColor = getRandomPastelColor();
+        console.log(
+          `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
+        );
+        const chatId = await addDocument<Chat>(
+          {
+            id: "",
+            name: trimmedName,
+            memberIds: [], // Initially empty, can be populated later
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+            avatarColor: avatarColor, // Store the generated color with the chat
+            isGroupChat: false,
+          },
+          "conversations"
+        );
+        console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
+        setChatName("");
+        setShowInput(false);
+        // Navigate to the real chat
+        //TODO: Fix docRef parsing
+        router.push({
+          pathname: "/chat/[chatId]",
+          params: { chatId: chatId, name: trimmedName },
+        });
+      } catch (error) {
+        console.error("[handleAddChat] Error adding chat:", error);
+      }
+    } else {
+      console.log("[handleAddChat] Chat name is empty after sanitization.");
+    }
+  };
+
   // Handles adding a new chat or redirecting to an existing one.
   const handleAddChat = async (
     memberIds: string[],
@@ -377,7 +435,8 @@ export default function Messenger() {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Add button pressed in popup.");
                 }
-                handleAddChat();
+                //TODO: Change to new handleAddChat
+                handleAddChatOld();
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >
