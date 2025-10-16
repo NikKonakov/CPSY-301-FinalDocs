@@ -2,6 +2,7 @@ import { liveTrackingStyles } from "@/_utils/css";
 import AthleteSelect from "@/components/AthleteSelect";
 import LiveSessionHeader from "@/components/LiveSessionHeader";
 import { MOCK_ATHLETE_LIVE_TRACKING } from "@/mock/constants";
+import { Buffer } from "buffer";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
