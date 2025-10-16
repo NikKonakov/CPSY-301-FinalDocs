@@ -103,6 +103,64 @@ export default function Messenger() {
     return sanitized;
   };
 
+  //TODO: Remove old function after presentation
+  const handleAddChatOld = async () => {
+    console.log(
+      `[handleAddChat] Attempting to add chat with name: "${chatName}"`
+    );
+    // Sanitize user input before using it
+    //TODO: Create normal sanitization function, instead of just trimming
+    const trimmedName = sanitizeChatName(chatName.trim());
+    if (trimmedName) {
+      // Check if a chat with this name already exists (case-insensitive)
+      const existingChat = conversations.find(
+        (conv) => conv.name && conv.name.trim() === trimmedName
+      );
+      if (existingChat) {
+        console.log(`[handleAddChat] Chat already exists:`, existingChat);
+        // Redirect to existing chat
+        setChatName("");
+        setShowInput(false);
+        router.push({
+          pathname: "/chat/[chatId]",
+          params: { chatId: existingChat.id, name: existingChat.name },
+        });
+        return;
+      }
+      try {
+        const avatarColor = getRandomPastelColor();
+        console.log(
+          `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
+        );
+        const chatId = await addDocument<Chat>(
+          {
+            id: "",
+            name: trimmedName,
+            memberIds: [], // Initially empty, can be populated later
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+            avatarColor: avatarColor, // Store the generated color with the chat
+            isGroupChat: false,
+          },
+          "conversations"
+        );
+        console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
+        setChatName("");
+        setShowInput(false);
+        // Navigate to the real chat
+        //TODO: Fix docRef parsing
+        router.push({
+          pathname: "/chat/[chatId]",
+          params: { chatId: chatId, name: trimmedName },
+        });
+      } catch (error) {
+        console.error("[handleAddChat] Error adding chat:", error);
+      }
+    } else {
+      console.log("[handleAddChat] Chat name is empty after sanitization.");
+    }
+  };
+
   // Handles adding a new chat or redirecting to an existing one.
   const handleAddChat = async (
     memberIds: string[],
@@ -176,40 +234,50 @@ export default function Messenger() {
 
     // Use generic listenToCollection for conversations
     const unsubscribe = listenToCollection((convsSnapshot) => {
-      console.log(
-        `[Messenger] listenToCollection: Received conversations snapshot. Length: ${convsSnapshot.length}`
-      );
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log(
+          `[Messenger] listenToCollection: Received conversations snapshot. Length: ${convsSnapshot.length}`
+        );
+      }
       // Clean up previous message listeners
       messageUnsubscribers.forEach((unsub) => unsub());
       messageUnsubscribers = [];
       if (!convsSnapshot.length) {
         setConversations([]);
         setLoading(false);
-        console.log("[Messenger] No conversations found.");
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log("[Messenger] No conversations found.");
+        }
         return;
       }
       const convs = [];
       convsSnapshot.forEach((chatData) => {
-        console.log(`[Messenger] Processing chatData:`, chatData);
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log(`[Messenger] Processing chatData:`, chatData);
+        }
         // Use Firestore generics for messages query
         const messagesQuery = query(
           collection(DB, db_collection, chatData.id, "messages"),
           orderBy("createdAt", "desc")
         );
         const unsubMsg = onSnapshot(messagesQuery, (msgSnap) => {
-          console.log(
-            `[Messenger] onSnapshot: Received messages for chatId "${chatData.id}". Message count: ${msgSnap.size}`
-          );
+          if (IS_TEST_LOGGING_ENABLED) {
+            console.log(
+              `[Messenger] onSnapshot: Received messages for chatId "${chatData.id}". Message count: ${msgSnap.size}`
+            );
+          }
           let lastMessage = "No messages yet";
           let lastMessageTime = null;
           if (!msgSnap.empty) {
             const lastMsgDoc = msgSnap.docs[0];
             lastMessage = lastMsgDoc.data().text || lastMessage;
             lastMessageTime = lastMsgDoc.data().createdAt;
-            console.log(
-              `[Messenger] Last message for chatId "${chatData.id}": "${lastMessage}" at`,
-              lastMessageTime
-            );
+            if (IS_TEST_LOGGING_ENABLED) {
+              console.log(
+                `[Messenger] Last message for chatId "${chatData.id}": "${lastMessage}" at`,
+                lastMessageTime
+              );
+            }
           } else {
             lastMessageTime = chatData.createdAt
               ? chatData.createdAt
@@ -377,7 +445,8 @@ export default function Messenger() {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Add button pressed in popup.");
                 }
-                handleAddChat([], true, chatName);
+                handleAddChatOld();
+                //   handleAddChat([], false, chatName); //TODO: Change to new handleAddChat
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >
