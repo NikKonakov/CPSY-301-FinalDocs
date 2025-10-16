@@ -244,7 +244,7 @@ export default function ChatScreen() {
             </View>
           ) : (
             messages.map((msg) => {
-              const isSelf = msg.sender === "You" || msg.sender === user?.displayName;
+              const isSelf = msg.sender === "You" || msg.sender === user?.name;
               return (
                 <View
                   key={msg.id}
