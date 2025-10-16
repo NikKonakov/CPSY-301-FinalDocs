@@ -1,4 +1,4 @@
-import { updateDocument } from "@/firebase/firestoreFunctions";
+import { getDocuments, updateDocument } from "@/firebase/firestoreFunctions";
 import styles from "@/styles/athlete-manager.style";
 import { FirebaseAthleteUser } from "@/types/auth";
 import { Team } from "@/types/teams";
@@ -79,23 +79,9 @@ export default function AthleteManagerScreen() {
     })();
   }, []);
 
-  //TODO: Move to Generics!
   // ---- Firestore: Teams ----
   async function reloadTeams() {
-    const snap = await firestore().collection("teams").get();
-    const list: Team[] = snap.docs.map((d) => {
-      const data = d.data() as any;
-      return {
-        id: d.id,
-        name: data.name ?? "",
-        color: data.color ?? "#031926",
-        description: data.description ?? "",
-        coachId: data.coachId ?? "",
-        createdAt: data.createdAt ?? firestore.Timestamp.now(),
-        updatedAt: data.updatedAt ?? firestore.Timestamp.now(),
-      };
-    });
-
+    const list = await getDocuments<Team>("teams");
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
     // If selected team is null and there are more than one team, select the first team by default

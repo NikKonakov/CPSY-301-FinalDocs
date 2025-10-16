@@ -71,15 +71,14 @@ function CoachTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="messenger"
+        name="chat"
         options={{
-          title: "Messenger",
+          title: "Chat",
           tabBarIcon: ({ color }) => (
             <FontAwesome size={28} name="comments-o" color={color} />
           ),
         }}
       />
-      <Tabs.Screen name="chat/[chatId]" options={{ href: null }} />
     </Tabs>
   );
 }

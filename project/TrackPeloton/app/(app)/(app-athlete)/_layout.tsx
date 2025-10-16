@@ -75,9 +75,9 @@ function AtheleteTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="messenger"
+        name="chat"
         options={{
-          title: "Messenger",
+          title: "Chat",
           tabBarIcon: ({ color }) => (
             <FontAwesome size={28} name="comments-o" color={color} />
           ),

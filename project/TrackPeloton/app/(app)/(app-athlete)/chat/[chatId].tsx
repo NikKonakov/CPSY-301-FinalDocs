@@ -1,4 +1,5 @@
 import { getAvatarColor } from "@/app/(app)/(app-athlete)/messenger";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import {
   addDocument,
@@ -8,10 +9,12 @@ import {
   getDocuments,
   listenToCollectionWithRef,
 } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/auth";
 import { AvatarProps, Message } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
 import { collection, query, Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -49,51 +52,75 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const user = useSession().userData;
+  const userArray = useSession().userData as FirebaseAuthUser[];
+  const user = userArray[0] as FirebaseAuthUser;
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log(`[chatId: ${chatId}] User:`, user);
+  }
   const members = 2;
   // Delete chat and its messages.
-  const deleteChat = async () => {
+  const deleteChat = async (isTest: boolean = false) => {
     if (!chatId) return;
-    try {
-      // Use generic getDocuments for messages
-      const messages = await getDocuments<any>(
-        "messages",
-        query(collection(DB, "conversations", chatId as string, "messages"))
-      );
-      for (const msg of messages) {
-        await deleteDocument(msg, "messages");
+    if (typeof chatId === "string") {
+      try {
+        // Use generic getDocuments for messages
+        const messages = await getDocuments<any>(
+          "messages",
+          //@ts-ignore
+          query(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
+        );
+        for (const msg of messages) {
+          await deleteDocument(msg, "messages");
+        }
+        // Delete the conversation document using generics
+        await deleteDocument({ id: chatId as string }, "conversations");
+        setInfoVisible(false);
+        router.back();
+      } catch (error) {
+        console.error(
+          `[chatId: ${chatId}] Error deleting chat in [chatId].tsx:`,
+          error
+        );
       }
-      // Delete the conversation document using generics
-      await deleteDocument({ id: chatId as string }, "conversations");
-      setInfoVisible(false);
-      router.back();
-    } catch (error) {
-      console.error("Error deleting chat:", error);
     }
   };
 
   // Listen for Firestore updates for this chat.
   useEffect(() => {
-    if (!chatId) {
-      setLoading(false); // Fallback if no id
-      return;
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log(`[chatId: ${chatId}] Setting up Firestore listener...`);
     }
+
+    // if (!chatId) {
+    //   setLoading(false); // Fallback if no id
+    //   return;
+    // }
     // Use generic listenToCollection for messages
-    const unsubscribe = listenToCollectionWithRef<any[]>(
-      (msgs: any[]) => {
-        setMessages(msgs);
+    const unsubscribe = listenToCollectionWithRef(
+      async (msgs) => {
+        setMessages(
+          msgs.map((m) => {
+            if (m._data) {
+              return { id: m.id, ...m._data };
+            }
+            return m;
+          })
+        );
         setLoading(false);
         setError(null); // Clear error on success
       },
-      collection(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
+      collection(DB, "conversations", chatId as string, "messages")
     );
-    // Fallback timeout in case Firestore hangs
-    const timeout = setTimeout(() => setLoading(false), 5000);
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log(`[chatId: ${chatId}] Messages: `, messages);
+    }
+    // // Fallback timeout in case Firestore hangs
+    // const timeout = setTimeout(() => setLoading(false), 5000);
     return () => {
       unsubscribe();
-      clearTimeout(timeout);
+      // clearTimeout(timeout);
     };
-  }, [chatId]);
+  }, []);
 
   // Send a new message to Firestore.
   const sendMessage = async () => {
@@ -118,13 +145,14 @@ export default function ChatScreen() {
     }
   };
 
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log(`[chatId: ${chatId}] Messages state:`, messages);
+  }
+
   return (
     <View className="flex-1 bg-gray-50">
       {/* Header */}
-      <View className="flex-row items-center py-4 px-5 bg-white border-b border-gray-200 mt-12">
-        <TouchableOpacity onPress={() => router.back()} className="mr-2">
-          <FontAwesome name="arrow-left" size={22} color="#4B7B7C" />
-        </TouchableOpacity>
+      <View className="flex-row items-center py-4 px-5 bg-white border-b border-gray-200">
         <View
           className="w-10 h-10 rounded-full items-center justify-center"
           style={{ backgroundColor: getAvatarColor(name as string) }}
@@ -186,7 +214,7 @@ export default function ChatScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 className="w-full py-2 px-3 rounded-lg bg-red-100 items-center"
-                onPress={deleteChat}
+                onPress={async () => await deleteChat(true)} // Pass true for test mode
               >
                 <Text className="text-base text-red-700 font-bold">
                   Delete chat
@@ -216,13 +244,13 @@ export default function ChatScreen() {
             </View>
           ) : (
             messages.map((msg) => {
-              const isSelf = msg.sender === "You";
+              const isSelf = msg.sender === "You" || msg.sender === user?.name;
               return (
                 <View
                   key={msg.id}
                   className={`mb-4 flex-row items-end ${isSelf ? "justify-end" : "justify-start"}`}
                 >
-                  {!isSelf && <Avatar name={msg.sender} />}
+                  {!isSelf && <Image></Image>}
                   <View
                     className={`max-w-[70%] py-2 px-3 rounded-2xl shadow-sm mb-0.5 ${isSelf ? "bg-teal-700 ml-2 rounded-tr-none" : "bg-blue-100 mr-2 rounded-tl-none"}`}
                   >
@@ -238,20 +266,20 @@ export default function ChatScreen() {
                           : "text-gray-900 text-base"
                       }
                     >
-                      {msg.text || "No message"}
+                      {msg.text || "Error loading message"}
                     </Text>
                     <Text className="text-xs text-gray-400 mt-1 text-right">
                       {msg.time || ""}
                     </Text>
                   </View>
-                  {isSelf && (
+                  {/* {isSelf && (
                     <View
                       className="w-8 h-8 rounded-full items-center justify-center mx-1 border-2 border-white"
                       style={{ backgroundColor: "#4B7B7C" }}
                     >
                       <Text className="text-white font-bold text-base">Y</Text>
                     </View>
-                  )}
+                  )} */}
                 </View>
               );
             })
