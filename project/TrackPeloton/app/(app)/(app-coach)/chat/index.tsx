@@ -377,7 +377,7 @@ export default function Messenger() {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Add button pressed in popup.");
                 }
-                handleAddChat();
+                handleAddChat([], true, chatName);
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >
