@@ -4,28 +4,22 @@ import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import * as WebBrowser from "expo-web-browser";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 
 WebBrowser.maybeCompleteAuthSession();
 
-//TODO: Change .env variables, current ones are compromised.
-
-//TODO: Create on next stages backend to store API keys
-
 export default function LoginPage() {
-  const { signIn, session } = useSession();
-  
-  return (
-    <View style={styles.background}>
-      <Text>Welcome</Text>
-      <View style={styles.loginBox}>
-        <Text style={styles.loginText}>Login With Google</Text>
-        <Text style={styles.line}></Text>
-        <TouchableOpacity
-          onPress={() => {
-            signIn();
-          }}
-        >
-          <GoogleSigninButton />
+  const {signIn} = useSession();
+
+  return(
+    <View style={styles.container}>
+      <View style={styles.card}>
+        
+        <Text style={styles.title}>Welcome to TrackPeloton</Text>
+        <Text style={styles.subtitle}>Sign In with Google</Text>
+        <View style={styles.divider} />
+        <TouchableOpacity onPress={signIn} style={styles.signInContainer}>
+          <GoogleSigninButton style={styles.googleButton} />
         </TouchableOpacity>
       </View>
     </View>
@@ -33,32 +27,53 @@ export default function LoginPage() {
 }
 
 const styles = StyleSheet.create({
-  background: {
+  container: {
     flex: 1,
-    backgroundColor: "#f0f0f0", // Light background color
+    backgroundColor: "#F8F9FA",
     justifyContent: "center",
     alignItems: "center",
+    padding: 20,
   },
-  loginBox: {
-    borderColor: "black",
-    borderWidth: 1,
-    padding: 15,
-    borderRadius: 10,
+  card: {
+    backgroundColor: "#FFFFFF",
+    width: "90%",
+    borderRadius: 16,
+    paddingVertical: 30,
+    paddingHorizontal: 20,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  loginText: {
-    textAlign: "center",
-    fontSize: 20,
-  },
-  loginButton: {
-    textAlign: "center",
-    backgroundColor: "#4285F4",
-    color: "white",
-    padding: 5,
-    borderRadius: 15,
-  },
-  line: {
-    borderBottomColor: "#bbb",
-    borderBottomWidth: StyleSheet.hairlineWidth * 5, // thinnest line supported
+  icon: {
     marginBottom: 10,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#000",
+    marginBottom: 5,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: "#777",
+    textAlign: "center",
+    marginBottom: 15,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#E0E0E0",
+    width: "80%",
+    marginVertical: 10,
+  },
+  signInContainer: {
+    width: "100%",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  googleButton: {
+    width: 200,
+    height: 48,
   },
 });
