@@ -1,6 +1,14 @@
+import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import React from "react";
-import { Dimensions, ScrollView, StyleSheet, Text, View, Image } from "react-native";
+import {
+  Dimensions,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 export default function Performance() {
   const currentDate = new Date().toLocaleDateString("en-US", {
@@ -10,6 +18,9 @@ export default function Performance() {
     day: "numeric",
   });
 
+  const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
+  const midPoint = NOSE_CREEK_LOOP[midIndex];
+
   return (
     <ScrollView
       style={styles.container}
@@ -17,8 +28,6 @@ export default function Performance() {
     >
       <Text style={styles.title}>My Performance</Text>
       <Text style={styles.date}>{currentDate}</Text>
-
-      {/* mock maps picture*/}
       <View style={styles.imageBox}>
         <Image
           source={require("@/assets/fakemap/map.png")} // map mock image
@@ -26,7 +35,6 @@ export default function Performance() {
           resizeMode="cover"
         />
       </View>
-
       <View style={styles.statsGrid}>
         <View style={styles.statItemTall}>
           <View style={styles.row}>

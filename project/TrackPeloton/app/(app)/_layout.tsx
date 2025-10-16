@@ -76,7 +76,7 @@ const StackLayout = () => {
       <Stack.Screen name="(app-athlete)" options={{ headerShown: false }} />
       <Stack.Screen
         name="athlete-manager"
-        options={{ title: "Athlete Manager" }}
+        options={{ headerShown: false }}
       />
     </Stack>
   );

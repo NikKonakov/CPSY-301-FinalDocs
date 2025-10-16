@@ -16,18 +16,19 @@ type SessionCardMapperExtendedProps = {
 };
 
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
-  const [pProps] = React.useState<SessionCardMapperProps>(props);
-  const [listOfCards] = React.useState(pProps.sessionCards);
+  const listOfCards = React.useMemo(
+    () => props.sessionCards,
+    [props.sessionCards]
+  );
+
   return (
-    // For really long lists, consider FlatList for better perf.
     <View>
       <ScrollView style={styles.scrollViewBox}>
         {listOfCards.map((card) => (
           <SessionCard
-            // Prefer a stable unique key (eventId if available, otherwise a composite fallback)
             key={
               card.meta?.eventId ??
-              `${card.cardTitle}-${card.time.startTime.getTime()}`
+              `${card.cardTitle}-${new Date(card.time.startTime).getTime()}`
             }
             cardTitle={card.cardTitle}
             time={card.time}
@@ -47,16 +48,26 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
     </View>
   );
 };
+
 export const SessionCardMapperByDate = (
   props: SessionCardMapperExtendedProps
 ) => {
   const pProps = props.childrenProps;
+
+  const sorted = React.useMemo(
+    () =>
+      [...pProps.sessionCards].sort(
+        (a, b) =>
+          new Date(a.time.startTime).getTime() -
+          new Date(b.time.startTime).getTime()
+      ),
+    [pProps.sessionCards]
+  );
+
   return (
     <SessionCardMapper
       title={pProps.title}
-      sessionCards={[...pProps.sessionCards].sort((a, b) =>
-        a.time.startTime > b.time.startTime ? 1 : -1
-      )}
+      sessionCards={sorted}
       onStartTracking={pProps.onStartTracking}
       onOpenCalendar={pProps.onOpenCalendar}
     />

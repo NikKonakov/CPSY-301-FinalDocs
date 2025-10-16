@@ -608,6 +608,93 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#323232",
   },
+  trigger: {
+    backgroundColor: "#fff",
+    borderColor: "#e5e5e5",
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  triggerDisabled: {
+    opacity: 0.6,
+  },
+  triggerLeft: {
+    flexDirection: "column",
+    flex: 1,
+    gap: 2,
+  },
+  placeholder: {
+    fontSize: 12,
+    color: "#737373",
+  },
+  currentValue: {
+    fontSize: 14,
+    color: "#171717",
+    fontWeight: "600",
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  sheet: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    top: 120,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 10,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  sheetTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#262626",
+    paddingHorizontal: 6,
+    paddingTop: 6,
+    paddingBottom: 8,
+  },
+  athleteDivider: {
+    height: 1,
+    backgroundColor: "#f4f4f5",
+    marginBottom: 4,
+  },
+  item: {
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  itemSelected: {
+    backgroundColor: "#EEF6F7",
+  },
+  itemText: {
+    fontSize: 15,
+    color: "#111827",
+  },
+  itemTextSelected: {
+    color: "#2f5c61",
+    fontWeight: "700",
+  },
+  emptyWrap: {
+    paddingHorizontal: 10,
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  emptyText: {
+    fontSize: 13,
+    color: "#737373",
+  },
 });
 
 export default styles;
@@ -617,3 +704,236 @@ export const DOTS = [
   { color: "#3B82F6" },
   { color: "#FF6B6B" },
 ];
+export const liveTrackingStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#f5f5f5",
+    padding: 20,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 30,
+    color: "#333",
+  },
+  connectedContainer: {
+    flex: 1,
+  },
+  connectedHeader: {
+    marginBottom: 20,
+    padding: 15,
+    backgroundColor: "#e8f5e8",
+    borderRadius: 10,
+  },
+  headerButtons: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  addButton: {
+    backgroundColor: "#4caf50",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 5,
+  },
+  addButtonText: {
+    color: "white",
+    fontWeight: "600",
+  },
+  connectedTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#2e7d32",
+    flex: 1,
+  },
+  disconnectButton: {
+    backgroundColor: "#f44336",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 5,
+  },
+  disconnectButtonText: {
+    color: "white",
+    fontWeight: "600",
+  },
+  dataGrid: {
+    flex: 1,
+    marginTop: 10,
+  },
+  dataRow: {
+    flexDirection: "row",
+    marginBottom: 15,
+  },
+  dataItem: {
+    flex: 1,
+    backgroundColor: "white",
+    padding: 15,
+    marginHorizontal: 5,
+    borderRadius: 10,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  dataLabel: {
+    fontSize: 12,
+    color: "#666",
+    marginBottom: 5,
+  },
+  dataValue: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#333",
+  },
+  buttonContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  button: {
+    backgroundColor: "#2196f3",
+    paddingHorizontal: 30,
+    paddingVertical: 15,
+    borderRadius: 10,
+    marginBottom: 20,
+  },
+  scanningButton: {
+    backgroundColor: "#ff9800",
+  },
+  buttonText: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  emptyText: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalContainer: {
+    backgroundColor: "white",
+    borderRadius: 15,
+    width: "90%",
+    maxHeight: "80%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#333",
+  },
+  closeButton: {
+    padding: 5,
+  },
+  closeButtonText: {
+    fontSize: 20,
+    color: "#666",
+  },
+  modalContent: {
+    padding: 20,
+  },
+  scanStatusText: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+    marginBottom: 5,
+  },
+  deviceCountText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#333",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  modalDeviceList: {
+    maxHeight: 300,
+  },
+  modalDeviceItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 15,
+    backgroundColor: "#f8f8f8",
+    borderRadius: 10,
+    marginBottom: 10,
+  },
+  modalDeviceInfo: {
+    flex: 1,
+  },
+  modalDeviceName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#333",
+    marginBottom: 5,
+  },
+  modalDeviceId: {
+    fontSize: 12,
+    color: "#666",
+  },
+  modalConnectButton: {
+    backgroundColor: "#4caf50",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 5,
+  },
+  modalConnectButtonText: {
+    color: "white",
+    fontWeight: "600",
+  },
+  noDevicesText: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+    fontStyle: "italic",
+  },
+  devicesList: {
+    marginBottom: 20,
+  },
+  deviceItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "white",
+    padding: 15,
+    marginBottom: 10,
+    borderRadius: 10,
+  },
+  deviceName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#333",
+  },
+  disconnectBtn: {
+    backgroundColor: "#f44336",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 5,
+  },
+  disconnectBtnText: {
+    color: "white",
+    fontWeight: "600",
+  },
+});
+

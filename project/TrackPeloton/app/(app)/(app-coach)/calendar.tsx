@@ -9,9 +9,12 @@ import {
 } from "@/_utils/timeUtils";
 
 import styles from "@/styles/calendar.styles";
+import { CalendarDate, CoachTeam } from "@/types/calendar";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import * as DeviceCalendar from "expo-calendar";
+import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -23,22 +26,38 @@ import {
   View,
 } from "react-native";
 import { Calendar as MyCalendar } from "react-native-calendars";
-import { CalendarDate, CoachTeam } from "@/types/calendar";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
-import { useLocalSearchParams } from "expo-router";
 
-import firestore from "@react-native-firebase/firestore";
+import { addDocument, DB, getDocuments } from "@/firebase/firestoreFunctions";
+import { FirebaseTeamSessionDoc } from "@/types/db";
+import type { TeamSession } from "@/types/teams";
+import {
+  collection,
+  doc,
+  FirebaseFirestoreTypes,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  Timestamp,
+  where,
+  writeBatch,
+} from "@react-native-firebase/firestore";
 
 // time constants in milliseconds
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
 
-const COL_TEAM_SESSIONS = "teamSessions";
-const COL_TEAMS = "teams";
+const TEAM_SESSIONS_NAME = "teamSessions";
+const TEAMS = "teams";
 
 const ymdFromDate = (d: Date) => toLocalYmd(d);
 
-// duration in minutes
+/**
+ * Calculates the difference in minutes between two Date objects.
+ * @param {Date} a - Start date.
+ * @param {Date} b - End date.
+ * @returns {number} Number of minutes between a and b (0 if b <= a).
+ */
 function diffMinutes(a: Date, b: Date): number {
   const diffMs = b.getTime() - a.getTime();
   if (diffMs <= 0) return 0;
@@ -46,6 +65,16 @@ function diffMinutes(a: Date, b: Date): number {
 }
 
 // Chip-based team selector
+/**
+ * Renders a row of selectable team chips.
+ * @param {Object} props
+ * @param {Array} props.teams - Array of team objects.
+ * @param {string|null} props.value - Selected team id.
+ * @param {(next: string) => void} props.onChange - Callback for selection change.
+ * @param {boolean} [props.loading] - Loading state.
+ * @param {string|null} [props.error] - Error message.
+ * @returns {JSX.Element}
+ */
 function TeamChips({
   teams,
   value,
@@ -145,7 +174,9 @@ export default function CalendarScreen() {
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [loadingTeams, setLoadingTeams] = useState(false);
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
-  const [sessionTeams, setSessionTeams] = useState<Record<string, { name: string; color?: string }>>({});
+  const [sessionTeams, setSessionTeams] = useState<
+    Record<string, { name: string; color?: string }>
+  >({});
 
   const nameById = React.useMemo(
     () => Object.fromEntries(coachTeams.map((t) => [t.id, t.name])),
@@ -153,15 +184,15 @@ export default function CalendarScreen() {
   );
 
   const teamColorById = React.useMemo(
-    () => Object.fromEntries(coachTeams.map(t => [t.id, t.color ?? "#468189"])),
+    () =>
+      Object.fromEntries(coachTeams.map((t) => [t.id, t.color ?? "#468189"])),
     [coachTeams]
   );
 
   const colorById = React.useMemo(
-    () => Object.fromEntries(coachTeams.map(t => [t.id, t.color])),
+    () => Object.fromEntries(coachTeams.map((t) => [t.id, t.color])),
     [coachTeams]
   );
-
 
   // Calendar state
   const [calendarId, setCalendarId] = useState<string | null>(null);
@@ -190,9 +221,8 @@ export default function CalendarScreen() {
 
   const { focusDate } = useLocalSearchParams<{ focusDate?: string }>();
 
-
   const selectedTeamColor =
-  coachTeams.find(t => t.id === selectedTeamId)?.color ?? "#031926";
+    coachTeams.find((t) => t.id === selectedTeamId)?.color ?? "#031926";
 
   // Device calendar init
   useEffect(() => {
@@ -218,14 +248,28 @@ export default function CalendarScreen() {
       const chosen = writable[0]?.id || calendars[0].id;
       setCalendarId(chosen);
 
-      setDeviceCalendarIds(calendars.map(c => c.id));
+      setDeviceCalendarIds(calendars.map((c) => c.id));
 
-      try { await loadAllTeams(); } catch {}
+      try {
+        await loadAllTeams();
+      } catch {}
       await refreshMonthDots(chosen, visibleMonth, selectedDate, hasSelection);
       await refreshDayList(selectedDate);
     }
     initCalendar();
   }, []);
+
+  useEffect(() => {
+    if (!calendarId) return;
+    (async () => {
+      await refreshMonthDots(
+        calendarId,
+        visibleMonth,
+        selectedDate,
+        hasSelection
+      );
+    })();
+  }, [calendarId, coachTeams]);
 
   useEffect(() => {
     if (!open) return;
@@ -257,14 +301,18 @@ export default function CalendarScreen() {
     })();
   }, [calendarId, focusDate]);
 
+  /**
+   * Loads all teams for the coach from Firestore and updates state.
+   * @returns {Promise<void>}
+   */
   async function loadAllTeams() {
     try {
       setLoadingTeams(true);
-      // Use generic getDocuments for teams
-      const snap = await firestore().collection(COL_TEAMS).get();
-      const result = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as CoachTeam[];
-      setCoachTeams(result);
-      setSelectedTeamId((prev) => prev ?? result[0]?.id ?? null);
+
+      const teams = await getDocuments<CoachTeam>("teams");
+
+      setCoachTeams(teams);
+      setSelectedTeamId((prev) => prev ?? teams[0]?.id ?? null);
     } catch (e) {
       console.warn("[teams] load error", e);
       setCoachTeams([]);
@@ -277,30 +325,37 @@ export default function CalendarScreen() {
     (async () => {
       if (!focusEventId) return;
 
-        // Use generic getDocuments for Firestore query
-        const snap = await firestore()
-          .collection(COL_TEAM_SESSIONS)
-          .where("eventId", "==", String(focusEventId))
-          .limit(1)
-          .get();
+      const q = query(
+        collection(DB, TEAM_SESSIONS_NAME),
+        where("eventId", "==", String(focusEventId)),
+        limit(1)
+      ) as FirebaseFirestoreTypes.Query<TeamSession>;
 
-      const d = snap.empty ? null : (snap.docs[0].data() as any);
-      const startAt: Date | null = d?.startAt?.toDate?.() ?? null;
+      const [doc] = await getDocuments<TeamSession>(TEAM_SESSIONS_NAME, q);
+
+      const startAt: Date | null = (doc as any)?.startAt?.toDate?.() ?? null;
 
       if (!startAt) return;
 
       const ymd = ymdFromDate(startAt);
       setSelectedDate(ymd);
       setHasSelection?.(true);
+
       if (calendarId) {
         await refreshDayList(ymd);
-      }
-      if (calendarId) {
         await refreshMonthDots(calendarId, ymd, ymd, true);
       }
     })();
   }, [focusEventId, calendarId]);
 
+  /**
+   * Refreshes the calendar dots for the month, marking days with sessions.
+   * @param {string} calId - Calendar ID.
+   * @param {string} yyyyMmDd - Month in YYYY-MM-DD format.
+   * @param {string} [highlightedDate] - Date to highlight.
+   * @param {boolean} [selectedOn] - Whether selection is active.
+   * @returns {Promise<void>}
+   */
   async function refreshMonthDots(
     calId: string,
     yyyyMmDd: string,
@@ -311,15 +366,17 @@ export default function CalendarScreen() {
       const start = firstDayOfMonth(yyyyMmDd);
       const end = lastDayOfMonth(yyyyMmDd);
 
-      // Use generic getDocuments for Firestore query
-      const snap = await firestore()
-        .collection(COL_TEAM_SESSIONS)
-        .where("startAt", ">=", firestore.Timestamp.fromDate(start))
-        .where("startAt", "<=", firestore.Timestamp.fromDate(end))
-        .get();
+      const q = query(
+        collection(DB, TEAM_SESSIONS_NAME),
+        where("startAt", ">=", Timestamp.fromDate(start)),
+        where("startAt", "<=", Timestamp.fromDate(end)),
+        orderBy("startAt", "asc")
+      );
+
+      const snap = await getDocs(q);
 
       const dayDots = new Map<string, Map<string, true>>();
-      snap.forEach(docx => {
+      snap.forEach((docx: FirebaseFirestoreTypes.QueryDocumentSnapshot) => {
         const data = docx.data() as any;
         const teamId = data.teamId as string | undefined;
         const startAt: Date | undefined = data.startAt?.toDate?.();
@@ -333,7 +390,10 @@ export default function CalendarScreen() {
       dayDots.forEach((teamsSet, day) => {
         const dots = Array.from(teamsSet.keys())
           .slice(0, 5)
-          .map((teamId) => ({ key: teamId, color: teamColorById[teamId] ?? "#468189" }));
+          .map((teamId) => ({
+            key: teamId,
+            color: teamColorById[teamId] ?? "#468189",
+          }));
         newMarked[day] = { marked: dots.length > 0, dots };
       });
 
@@ -355,44 +415,69 @@ export default function CalendarScreen() {
     }
   }
 
-
   // Events for selected day (device calendar)
+  /**
+   * Loads events for a specific day from device calendar and Firestore.
+   * @param {string} yyyyMmDd - Date in YYYY-MM-DD format.
+   * @returns {Promise<void>}
+   */
   async function refreshDayList(yyyyMmDd: string) {
     const s = startOfDayYmd(yyyyMmDd);
     const e = endOfDayYmd(yyyyMmDd);
-    const calIds = deviceCalendarIds.length ? deviceCalendarIds : (calendarId ? [calendarId] : []);
+    const calIds = deviceCalendarIds.length
+      ? deviceCalendarIds
+      : calendarId
+        ? [calendarId]
+        : [];
     const events = calIds.length
       ? await DeviceCalendar.getEventsAsync(calIds, s, e)
       : [];
 
-    events.sort((a, b) =>
-      new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+    events.sort(
+      (a, b) =>
+        new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
     );
     setEventsForDay(events);
 
     // Use generic getDocuments for Firestore query
-      const eExclusive = new Date(e.getTime() + 1);
-      const snap = await firestore()
-        .collection(COL_TEAM_SESSIONS)
-        .where("startAt", ">=", firestore.Timestamp.fromDate(s))
-        .where("startAt", "<", firestore.Timestamp.fromDate(eExclusive))
-        .get();
+    const eExclusive = new Date(e.getTime() + 1);
 
-      const mapping: Record<string, { name: string; color?: string }> = {};
+    // const snap = await firestore()
+    //   .collection(TEAM_SESSIONS)
+    //   .where("startAt", ">=", firestore.Timestamp.fromDate(s))
+    //   .where("startAt", "<", firestore.Timestamp.fromDate(eExclusive))
+    //   .get();
+    const snap = await getDocuments<FirebaseTeamSessionDoc>(
+      "",
+      query(
+        collection(DB, TEAM_SESSIONS_NAME),
+        where("startAt", ">=", Timestamp.fromDate(s)),
+        where("startAt", "<", Timestamp.fromDate(eExclusive))
+      )
+    );
 
-      snap.forEach(docx => {
-        const data = docx.data() as any;
-        if (data.eventId) {
-          const teamId = data.teamId as string | undefined;
-          const name = teamId ? (nameById[teamId] ?? data.teamName ?? teamId) : (data.teamName ?? "No Team");
-          const color = data.teamColor ?? (teamId ? colorById[teamId] : undefined);
-          mapping[data.eventId] = { name, color };
-        }
-      });
+    const mapping: Record<string, { name: string; color?: string }> = {};
 
-      setSessionTeams(mapping);
+    snap.forEach((data: FirebaseTeamSessionDoc) => {
+      if (data.eventId) {
+        const teamId = data.teamId as string | undefined;
+        const name = teamId
+          ? (nameById[teamId] ?? data.teamName ?? teamId)
+          : (data.teamName ?? "No Team");
+        const color =
+          data.teamColor ?? (teamId ? colorById[teamId] : undefined);
+        mapping[data.eventId] = { name, color };
+      }
+    });
+
+    setSessionTeams(mapping);
   }
 
+  /**
+   * Handles month change in calendar UI.
+   * @param {CalendarDate} m - New month date object.
+   * @returns {Promise<void>}
+   */
   async function onMonthChange(m: CalendarDate) {
     setVisibleMonth(m.dateString);
     if (calendarId)
@@ -404,6 +489,11 @@ export default function CalendarScreen() {
       );
   }
 
+  /**
+   * Handles day press in calendar UI.
+   * @param {CalendarDate} d - Pressed day date object.
+   * @returns {Promise<void>}
+   */
   async function onDayPress(d: CalendarDate) {
     setSelectedDate(d.dateString);
     setHasSelection(true);
@@ -414,6 +504,9 @@ export default function CalendarScreen() {
   }
 
   // Open add/edit
+  /**
+   * Opens the add session modal and resets form state.
+   */
   function openAdd() {
     setIsEditing(false);
     setEditingEventId(null);
@@ -426,6 +519,10 @@ export default function CalendarScreen() {
     setOpen(true);
   }
 
+  /**
+   * Opens the edit session modal and loads session data.
+   * @param {DeviceCalendar.Event} event - Event to edit.
+   */
   function openEdit(event: DeviceCalendar.Event) {
     setIsEditing(true);
     setEditingEventId(event.id);
@@ -436,22 +533,26 @@ export default function CalendarScreen() {
     setLocation(event.location || "");
     setNotes(event.notes || "");
     (async () => {
-      // Use generic getDocuments for Firestore query
-      const snap = await firestore()
-        .collection(COL_TEAM_SESSIONS)
-        .where("eventId", "==", event.id)
-        .limit(1)
-        .get();
-
-      if (!snap.empty) {
-        const data = snap.docs[0].data() as any;
-        setSelectedTeamId(data.teamId || null);
+      const docs = await getDocuments<FirebaseTeamSessionDoc>(
+        "",
+        query(
+          collection(DB, TEAM_SESSIONS_NAME),
+          where("eventId", "==", event.id),
+          limit(1)
+        )
+      );
+      if (docs.length > 0) {
+        setSelectedTeamId(docs[0].teamId || null);
       }
     })();
     setOpen(true);
   }
 
   // Android time pickers
+  /**
+   * Opens the Android time picker for start or end time.
+   * @param {"start"|"end"} field - Which time field to edit.
+   */
   function openTimePicker(field: "start" | "end") {
     const initial = field === "start" ? startTime : endTime;
     DateTimePickerAndroid.open({
@@ -467,136 +568,148 @@ export default function CalendarScreen() {
   }
 
   // Create or update (SAVES TO FIRESTORE with createdBy)
+  /**
+   * Saves a new or edited session to device calendar and Firestore.
+   * @returns {Promise<void>}
+   */
   async function saveSession() {
-  if (!calendarId) return;
-  const cleanTitle = (title ?? "").trim();
-  if (!cleanTitle) return Alert.alert("Please add a title.");
+    if (!calendarId) return;
+    const cleanTitle = (title ?? "").trim();
+    if (!cleanTitle) return Alert.alert("Please add a title.");
 
-  const gid = GoogleSignin.getCurrentUser()?.user?.id ?? null;
-  if (!gid) return Alert.alert("Error", "Google ID not found.");
+    const gid = GoogleSignin.getCurrentUser()?.user?.id ?? null;
+    if (!gid) return Alert.alert("Error", "Google ID not found.");
 
-  const start = parseYmd(draftDate);
-  start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
+    const start = parseYmd(draftDate);
+    start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
 
-  const end = parseYmd(draftDate);
-  end.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
+    const end = parseYmd(draftDate);
+    end.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
 
-  if (end <= start) return Alert.alert("End time must be after start time.");
+    if (end <= start) return Alert.alert("End time must be after start time.");
 
-  try {
-    if (isEditing && editingEventId) {
-      if (!selectedTeamId) {
-        return Alert.alert("Please select a team for this session.");
-      }
+    try {
+      if (isEditing && editingEventId) {
+        if (!selectedTeamId) {
+          return Alert.alert("Please select a team for this session.");
+        }
 
-      // 1) Update device calendar
-      await DeviceCalendar.updateEventAsync(editingEventId, {
-        title: cleanTitle,
-        startDate: start,
-        endDate: end,
-        location: location || undefined,
-        notes: notes || undefined,
-      });
+        // 1) Update device calendar
+        await DeviceCalendar.updateEventAsync(editingEventId, {
+          title: cleanTitle,
+          startDate: start,
+          endDate: end,
+          location: location || undefined,
+          notes: notes || undefined,
+        });
 
-      // 2) Update Firestore
-      const q = await firestore()
-        .collection(COL_TEAM_SESSIONS)
-        .where("eventId", "==", editingEventId)
-        .get();
+        // 2) Update Firestore
+        const docs = await getDocuments<FirebaseTeamSessionDoc>(
+          "",
+          query(
+            collection(DB, TEAM_SESSIONS_NAME),
+            where("eventId", "==", editingEventId)
+          )
+        );
 
-      if (!q.empty) {
+        if (docs.length > 0) {
+          const teamNameSafe =
+            coachTeams.find((t) => t.id === selectedTeamId)?.name ??
+            selectedTeamId ??
+            "Unknown";
+
+          const teamColorSafe =
+            coachTeams.find((t) => t.id === selectedTeamId)?.color ?? "#999999";
+
+          const batch = writeBatch(DB);
+          docs.forEach((docx) => {
+            batch.set(
+              doc(DB, TEAM_SESSIONS_NAME, docx.id),
+              {
+                teamId: selectedTeamId as string,
+                teamName: teamNameSafe,
+                teamColor: teamColorSafe,
+                title: cleanTitle,
+                cardTitle: cleanTitle,
+                startAt: Timestamp.fromDate(start),
+                endAt: Timestamp.fromDate(end),
+                location: (location ?? "").trim(),
+                coachNote: (notes ?? "").trim(),
+                createdBy: gid,
+                updatedAt: Timestamp.now(),
+              },
+              { merge: true }
+            );
+          });
+          await batch.commit();
+        }
+      } else {
+        // 1) Create device calendar event
+        const eventId = await DeviceCalendar.createEventAsync(calendarId, {
+          title: cleanTitle,
+          startDate: start,
+          endDate: end,
+          location: location || undefined,
+          notes: notes || undefined,
+        });
+
+        if (!selectedTeamId) {
+          return Alert.alert("Please select a team for this session.");
+        }
+
         const teamNameSafe =
           coachTeams.find((t) => t.id === selectedTeamId)?.name ??
           selectedTeamId ??
           "Unknown";
 
         const teamColorSafe =
-          coachTeams.find((t) => t.id === selectedTeamId)?.color ??
-          "#999999";
+          coachTeams.find((t) => t.id === selectedTeamId)?.color ?? "#999999";
 
-        const batch = firestore().batch();
-        q.forEach((docx) => {
-          batch.set(
-            docx.ref,
-            {
-              teamId: selectedTeamId as string,
-              teamName: teamNameSafe,
-              teamColor: teamColorSafe,
-              title: cleanTitle,
-              cardTitle: cleanTitle,
-              startAt: firestore.Timestamp.fromDate(start),
-              endAt: firestore.Timestamp.fromDate(end),
-              location: (location ?? "").trim(),
-              coachNote: (notes ?? "").trim(),
-              createdBy: gid,
-              updatedAt: firestore.FieldValue.serverTimestamp(),
-            },
-            { merge: true }
-          );
-        });
-        await batch.commit();
+        // 2) Create Firestore doc
+        await addDocument<FirebaseTeamSessionDoc>(
+          {
+            id: "",
+            teamId: selectedTeamId,
+            teamName: teamNameSafe,
+            teamColor: teamColorSafe,
+            title: cleanTitle,
+            cardTitle: cleanTitle,
+            startAt: Timestamp.fromDate(start),
+            endAt: Timestamp.fromDate(end),
+            location: (location ?? "").trim(),
+            coachNote: (notes ?? "").trim(),
+            eventId,
+            createdBy: gid,
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+          },
+          TEAM_SESSIONS_NAME
+        );
       }
-    } else {
-      // 1) Create device calendar event
-      const eventId = await DeviceCalendar.createEventAsync(calendarId, {
-        title: cleanTitle,
-        startDate: start,
-        endDate: end,
-        location: location || undefined,
-        notes: notes || undefined,
-      });
-
-      if (!selectedTeamId) {
-        return Alert.alert("Please select a team for this session.");
-      }
-
-      const teamNameSafe =
-        coachTeams.find((t) => t.id === selectedTeamId)?.name ??
-        selectedTeamId ??
-        "Unknown";
-
-      const teamColorSafe =
-        coachTeams.find((t) => t.id === selectedTeamId)?.color ??
-        "#999999";
-
-      // 2) Create Firestore doc
-      await firestore().collection(COL_TEAM_SESSIONS).add({
-        teamId: selectedTeamId,
-        teamName: teamNameSafe,
-        teamColor: teamColorSafe,
-        title: cleanTitle,
-        cardTitle: cleanTitle,
-        startAt: firestore.Timestamp.fromDate(start),
-        endAt: firestore.Timestamp.fromDate(end),
-        location: (location ?? "").trim(),
-        coachNote: (notes ?? "").trim(),
-        eventId,
-        createdBy: gid,
-        createdAt: firestore.FieldValue.serverTimestamp(),
-        updatedAt: firestore.FieldValue.serverTimestamp(),
-      });
+    } catch (e: any) {
+      console.error(e);
+      return Alert.alert("Failed to save (write)", e?.message ?? String(e));
     }
-  } catch (e: any) {
-    console.error(e);
-    return Alert.alert("Failed to save (write)", e?.message ?? String(e));
+
+    // refresh UI
+    try {
+      setOpen(false);
+      await refreshDayList(selectedDate);
+      await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true);
+      setSavedBanner(true);
+      setTimeout(() => setSavedBanner(false), 1500);
+    } catch (e: any) {
+      console.error(e);
+      Alert.alert("Saved, but failed to refresh", e?.message ?? String(e));
+    }
   }
-
-  // refresh UI
-  try {
-    setOpen(false);
-    await refreshDayList(selectedDate);
-    await refreshMonthDots(calendarId!, visibleMonth, selectedDate, true);
-    setSavedBanner(true);
-    setTimeout(() => setSavedBanner(false), 1500);
-  } catch (e: any) {
-    console.error(e);
-    Alert.alert("Saved, but failed to refresh", e?.message ?? String(e));
-  }
-}
-
-
 
   // Delete
+  /**
+   * Prompts user to delete a session and removes it from calendar and Firestore.
+   * @param {DeviceCalendar.Event} event - Event to delete.
+   * @returns {Promise<void>}
+   */
   async function askDelete(event: DeviceCalendar.Event) {
     if (!calendarId) return;
     Alert.alert(
@@ -609,15 +722,17 @@ export default function CalendarScreen() {
           onPress: async () => {
             try {
               await DeviceCalendar.deleteEventAsync(event.id);
-
-              // Use generic getDocuments for Firestore query
-              const q = await firestore()
-                .collection(COL_TEAM_SESSIONS)
-                .where("eventId", "==", event.id)
-                .get();
-
-              const batch = firestore().batch();
-              q.forEach(docx => batch.delete(docx.ref));
+              const docs = await getDocuments<FirebaseTeamSessionDoc>(
+                "",
+                query(
+                  collection(DB, TEAM_SESSIONS_NAME),
+                  where("eventId", "==", event.id)
+                )
+              );
+              const batch = writeBatch(DB);
+              docs.forEach((docx) =>
+                batch.delete(doc(DB, TEAM_SESSIONS_NAME, docx.id))
+              );
               await batch.commit();
               await refreshDayList(selectedDate);
               await refreshMonthDots(
@@ -713,7 +828,7 @@ export default function CalendarScreen() {
                   <MaterialCommunityIcons
                     name="account-group"
                     size={14}
-                    color={selectedTeamColor}
+                    color={sessionTeams[event.id]?.color ?? "#031926"}
                     style={styles.iconFix}
                   />
                   <Text style={styles.textFix}>
