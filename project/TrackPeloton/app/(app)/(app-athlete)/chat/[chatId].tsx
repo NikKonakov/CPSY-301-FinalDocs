@@ -1,4 +1,4 @@
-import { getAvatarColor } from "@/app/(app)/(app-athlete)/messenger";
+import { getAvatarColor } from "@/app/(app)/(app-athlete)/chat/index";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import {

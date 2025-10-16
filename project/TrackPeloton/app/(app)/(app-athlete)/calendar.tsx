@@ -52,7 +52,12 @@ const TEAMS = "teams";
 
 const ymdFromDate = (d: Date) => toLocalYmd(d);
 
-// duration in minutes
+/**
+ * Calculates the difference in minutes between two Date objects.
+ * @param {Date} a - Start date.
+ * @param {Date} b - End date.
+ * @returns {number} Number of minutes between a and b (0 if b <= a).
+ */
 function diffMinutes(a: Date, b: Date): number {
   const diffMs = b.getTime() - a.getTime();
   if (diffMs <= 0) return 0;
@@ -60,6 +65,16 @@ function diffMinutes(a: Date, b: Date): number {
 }
 
 // Chip-based team selector
+/**
+ * Renders a row of selectable team chips.
+ * @param {Object} props
+ * @param {Array} props.teams - Array of team objects.
+ * @param {string|null} props.value - Selected team id.
+ * @param {(next: string) => void} props.onChange - Callback for selection change.
+ * @param {boolean} [props.loading] - Loading state.
+ * @param {string|null} [props.error] - Error message.
+ * @returns {JSX.Element}
+ */
 function TeamChips({
   teams,
   value,
@@ -286,6 +301,10 @@ export default function CalendarScreen() {
     })();
   }, [calendarId, focusDate]);
 
+  /**
+   * Loads all teams for the coach from Firestore and updates state.
+   * @returns {Promise<void>}
+   */
   async function loadAllTeams() {
     try {
       setLoadingTeams(true);
@@ -329,6 +348,14 @@ export default function CalendarScreen() {
     })();
   }, [focusEventId, calendarId]);
 
+  /**
+   * Refreshes the calendar dots for the month, marking days with sessions.
+   * @param {string} calId - Calendar ID.
+   * @param {string} yyyyMmDd - Month in YYYY-MM-DD format.
+   * @param {string} [highlightedDate] - Date to highlight.
+   * @param {boolean} [selectedOn] - Whether selection is active.
+   * @returns {Promise<void>}
+   */
   async function refreshMonthDots(
     calId: string,
     yyyyMmDd: string,
@@ -389,6 +416,11 @@ export default function CalendarScreen() {
   }
 
   // Events for selected day (device calendar)
+  /**
+   * Loads events for a specific day from device calendar and Firestore.
+   * @param {string} yyyyMmDd - Date in YYYY-MM-DD format.
+   * @returns {Promise<void>}
+   */
   async function refreshDayList(yyyyMmDd: string) {
     const s = startOfDayYmd(yyyyMmDd);
     const e = endOfDayYmd(yyyyMmDd);
@@ -441,6 +473,11 @@ export default function CalendarScreen() {
     setSessionTeams(mapping);
   }
 
+  /**
+   * Handles month change in calendar UI.
+   * @param {CalendarDate} m - New month date object.
+   * @returns {Promise<void>}
+   */
   async function onMonthChange(m: CalendarDate) {
     setVisibleMonth(m.dateString);
     if (calendarId)
@@ -452,6 +489,11 @@ export default function CalendarScreen() {
       );
   }
 
+  /**
+   * Handles day press in calendar UI.
+   * @param {CalendarDate} d - Pressed day date object.
+   * @returns {Promise<void>}
+   */
   async function onDayPress(d: CalendarDate) {
     setSelectedDate(d.dateString);
     setHasSelection(true);
@@ -462,6 +504,9 @@ export default function CalendarScreen() {
   }
 
   // Open add/edit
+  /**
+   * Opens the add session modal and resets form state.
+   */
   function openAdd() {
     setIsEditing(false);
     setEditingEventId(null);
@@ -474,6 +519,10 @@ export default function CalendarScreen() {
     setOpen(true);
   }
 
+  /**
+   * Opens the edit session modal and loads session data.
+   * @param {DeviceCalendar.Event} event - Event to edit.
+   */
   function openEdit(event: DeviceCalendar.Event) {
     setIsEditing(true);
     setEditingEventId(event.id);
@@ -500,6 +549,10 @@ export default function CalendarScreen() {
   }
 
   // Android time pickers
+  /**
+   * Opens the Android time picker for start or end time.
+   * @param {"start"|"end"} field - Which time field to edit.
+   */
   function openTimePicker(field: "start" | "end") {
     const initial = field === "start" ? startTime : endTime;
     DateTimePickerAndroid.open({
@@ -515,6 +568,10 @@ export default function CalendarScreen() {
   }
 
   // Create or update (SAVES TO FIRESTORE with createdBy)
+  /**
+   * Saves a new or edited session to device calendar and Firestore.
+   * @returns {Promise<void>}
+   */
   async function saveSession() {
     if (!calendarId) return;
     const cleanTitle = (title ?? "").trim();
@@ -648,6 +705,11 @@ export default function CalendarScreen() {
   }
 
   // Delete
+  /**
+   * Prompts user to delete a session and removes it from calendar and Firestore.
+   * @param {DeviceCalendar.Event} event - Event to delete.
+   * @returns {Promise<void>}
+   */
   async function askDelete(event: DeviceCalendar.Event) {
     if (!calendarId) return;
     Alert.alert(

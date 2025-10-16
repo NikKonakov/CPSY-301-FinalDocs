@@ -96,7 +96,6 @@ function AtheleteTabLayout() {
           href: firebaseUser.role === "coach" ? null : undefined,
         }}
       />
-      <Tabs.Screen name="chat/[chatId]" options={{ href: null }} />
     </Tabs>
   );
 }
