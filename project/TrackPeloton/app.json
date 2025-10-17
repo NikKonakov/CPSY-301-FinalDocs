@@ -22,9 +22,6 @@
       },
       "edgeToEdgeEnabled": true,
       "config": {
-        "googleMaps": {
-          "apiKey": "YOUR_MAP_API_KEY_HERE"
-        }
       }
     },
     "web": {

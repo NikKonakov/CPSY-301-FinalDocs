@@ -13,6 +13,8 @@ export interface FirebaseTeamSessionDoc extends FirebaseBaseDocument {
   createdBy: string;
   eventId?: string;
   teamName: string;
+  teamColor?: string;
+  cardTitle: string;
 }
 
 export type SessionItem = {
