@@ -59,6 +59,7 @@
     "nativewind": "^4.2.1",
     "prettier-plugin-tailwindcss": "^0.5.11",
     "react": "19.1.0",
+    "react-compiler-runtime": "^19.0.0-beta-af1b7da-20250417",
     "react-dom": "19.1.0",
     "react-native": "0.81.4",
     "react-native-ble-plx": "^3.5.0",
@@ -80,7 +81,7 @@
   "devDependencies": {
     "@babel/core": "^7.26.0",
     "@types/react": "~19.1.0",
-    "babel-plugin-react-compiler": "^19.1.0-rc.3",
+    "babel-plugin-react-compiler": "^19.0.0-beta-af1b7da-20250417",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
     "prettier": "^3.6.2",

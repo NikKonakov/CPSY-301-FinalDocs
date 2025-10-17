@@ -23,7 +23,5 @@ export interface FirebaseAuthUser extends FirebaseBaseDocument {
 
 export interface FirebaseAthleteUser extends FirebaseAuthUser {
   teamId: string | null;
-  email?: string;
-  name?: string;
   displayName?: string;
 }

@@ -1,5 +1,6 @@
 import { SessionCardProps } from "@/components/SessionCard";
 import { FirebaseAuthUser } from "@/types/auth";
+import { Athlete } from "@/types/livetracking";
 import { Timestamp } from "@react-native-firebase/firestore";
 
 // Generated mock data by AI.
@@ -176,3 +177,17 @@ export const MOCK_USER: FirebaseAuthUser = {
   updatedAt: Timestamp.now(),
   createdAt: Timestamp.now(),
 };
+
+export const MOCK_ATHLETE_LIVE_TRACKING: Athlete[] = [
+  // Demo athlete list (to be fetched from Firestore later)
+  { id: "a1", name: "John Doe" },
+  { id: "a2", name: "Jane Doe" },
+  { id: "a3", name: "Sam Smith" },
+  { id: "a4", name: "Alice Johnson" },
+  { id: "a5", name: "Bob Brown" },
+  { id: "a6", name: "Charlie Davis" },
+  { id: "a7", name: "Diana Evans" },
+  { id: "a8", name: "Frank Green" },
+  { id: "a9", name: "Grace Harris" },
+  { id: "a10", name: "Henry Lee" },
+];

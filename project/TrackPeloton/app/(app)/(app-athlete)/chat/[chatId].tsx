@@ -1,17 +1,19 @@
-import { getAvatarColor } from "@/app/(app)/(app-athlete)/messenger";
+import { getAvatarColor } from "@/app/(app)/(app-coach)/chat/index";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
 import {
-  addDocument,
+  addDocumentWithQuery,
   DB,
-  DB_COLLECTION_CONVERSATIONS,
   deleteDocument,
   getDocuments,
   listenToCollectionWithRef,
 } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/auth";
 import { AvatarProps, Message } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
 import { collection, query, Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -49,68 +51,86 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const user = useSession().userData;
+  const userArray = useSession().userData as FirebaseAuthUser[];
+  const sessionUser = userArray[0] as FirebaseAuthUser;
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log(`[chatId: ${chatId}] User:`, sessionUser);
+  }
   const members = 2;
   // Delete chat and its messages.
-  const deleteChat = async () => {
+  const deleteChat = async (isTest: boolean = false) => {
     if (!chatId) return;
-    try {
-      // Use generic getDocuments for messages
-      const messages = await getDocuments<any>(
-        "messages",
-        query(collection(DB, "conversations", chatId as string, "messages"))
-      );
-      for (const msg of messages) {
-        await deleteDocument(msg, "messages");
+    if (typeof chatId === "string") {
+      try {
+        // Use generic getDocuments for messages
+        const messages = await getDocuments(
+          "messages",
+          query(collection(DB, "conversations", chatId, "messages"))
+        );
+        for (const msg of messages) {
+          await deleteDocument(msg, "messages");
+        }
+        // Delete the conversation document using generics
+        await deleteDocument({ id: chatId as string }, "conversations");
+        setInfoVisible(false);
+        router.back();
+      } catch (error) {
+        console.error(
+          `[chatId: ${chatId}] Error deleting chat in [chatId].tsx:`,
+          error
+        );
       }
-      // Delete the conversation document using generics
-      await deleteDocument({ id: chatId as string }, "conversations");
-      setInfoVisible(false);
-      router.back();
-    } catch (error) {
-      console.error("Error deleting chat:", error);
     }
   };
 
   // Listen for Firestore updates for this chat.
   useEffect(() => {
-    if (!chatId) {
-      setLoading(false); // Fallback if no id
-      return;
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log(`[chatId: ${chatId}] Setting up Firestore listener...`);
     }
-    // Use generic listenToCollection for messages
-    const unsubscribe = listenToCollectionWithRef<any[]>(
-      (msgs: any[]) => {
-        setMessages(msgs);
+    const unsubscribe = listenToCollectionWithRef(
+      async (msgs) => {
+        setMessages(
+          msgs.map((m) => {
+            if (m._data) {
+              return { id: m.id, ...m._data };
+            }
+            return m;
+          })
+        );
         setLoading(false);
         setError(null); // Clear error on success
       },
-      collection(DB_COLLECTION_CONVERSATIONS, chatId as string, "messages")
+      collection(DB, "conversations", chatId as string, "messages")
     );
-    // Fallback timeout in case Firestore hangs
-    const timeout = setTimeout(() => setLoading(false), 5000);
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log(`[chatId: ${chatId}] Messages: `, messages);
+    }
+    // // Fallback timeout in case Firestore hangs
+    // const timeout = setTimeout(() => setLoading(false), 5000);
     return () => {
       unsubscribe();
-      clearTimeout(timeout);
+      // clearTimeout(timeout);
     };
-  }, [chatId]);
+  }, []);
 
   // Send a new message to Firestore.
   const sendMessage = async () => {
     if (input.trim() === "" || !chatId) return;
     try {
       const user = GoogleSignin.getCurrentUser();
-      await addDocument<Message>(
+      await addDocumentWithQuery<Message>(
         {
           id: "", //ID will be auto-generated
-          senderName: user?.user.name as string,
+          senderName: sessionUser.name as string,
           chatId: chatId as string,
-          senderId: user?.user.id as string,
+          senderId: sessionUser.id as string,
           content: input,
           createdAt: Timestamp.now(),
           updatedAt: Timestamp.now(),
+          senderAvatarUrl: user?.user.photo as string,
         },
-        "messages"
+        query(collection(DB, "conversations", chatId as string, "messages"))
       );
       setInput("");
     } catch (error) {
@@ -118,13 +138,14 @@ export default function ChatScreen() {
     }
   };
 
+  if (IS_TEST_LOGGING_ENABLED) {
+    console.log(`[chatId: ${chatId}] Messages state:`, messages);
+  }
+
   return (
     <View className="flex-1 bg-gray-50">
       {/* Header */}
-      <View className="flex-row items-center py-4 px-5 bg-white border-b border-gray-200 mt-12">
-        <TouchableOpacity onPress={() => router.back()} className="mr-2">
-          <FontAwesome name="arrow-left" size={22} color="#4B7B7C" />
-        </TouchableOpacity>
+      <View className="flex-row items-center py-4 px-5 bg-white border-b border-gray-200">
         <View
           className="w-10 h-10 rounded-full items-center justify-center"
           style={{ backgroundColor: getAvatarColor(name as string) }}
@@ -186,7 +207,7 @@ export default function ChatScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 className="w-full py-2 px-3 rounded-lg bg-red-100 items-center"
-                onPress={deleteChat}
+                onPress={async () => await deleteChat(true)} // Pass true for test mode
               >
                 <Text className="text-base text-red-700 font-bold">
                   Delete chat
@@ -215,20 +236,26 @@ export default function ChatScreen() {
               <Text className="text-gray-400 text-base">No messages yet</Text>
             </View>
           ) : (
-            messages.map((msg) => {
-              const isSelf = msg.sender === "You";
+            messages.map((msg: Message) => {
+              const isSelf = msg.senderName === sessionUser?.name;
+              const defaultAvatarUrl =
+                "https://lh3.googleusercontent.com/a/ACg8ocJgytMzdZvESr0KDP3QjiPknQzwarrJCfLenW81CTnMAmBW62S6=s96-c";
               return (
                 <View
                   key={msg.id}
                   className={`mb-4 flex-row items-end ${isSelf ? "justify-end" : "justify-start"}`}
                 >
-                  {!isSelf && <Avatar name={msg.sender} />}
+                  {!isSelf && (
+                    <Image
+                      source={msg.senderAvatarUrl || defaultAvatarUrl}
+                    ></Image>
+                  )}
                   <View
                     className={`max-w-[70%] py-2 px-3 rounded-2xl shadow-sm mb-0.5 ${isSelf ? "bg-teal-700 ml-2 rounded-tr-none" : "bg-blue-100 mr-2 rounded-tl-none"}`}
                   >
                     {!isSelf && (
                       <Text className="text-xs font-bold text-gray-500 mb-0.5">
-                        {msg.sender}
+                        {msg.senderName}
                       </Text>
                     )}
                     <Text
@@ -238,20 +265,12 @@ export default function ChatScreen() {
                           : "text-gray-900 text-base"
                       }
                     >
-                      {msg.text || "No message"}
+                      {msg.content || "Error loading message"}
                     </Text>
                     <Text className="text-xs text-gray-400 mt-1 text-right">
-                      {msg.time || ""}
+                      {msg.createdAt?.toDate().toLocaleString() || ""}
                     </Text>
                   </View>
-                  {isSelf && (
-                    <View
-                      className="w-8 h-8 rounded-full items-center justify-center mx-1 border-2 border-white"
-                      style={{ backgroundColor: "#4B7B7C" }}
-                    >
-                      <Text className="text-white font-bold text-base">Y</Text>
-                    </View>
-                  )}
                 </View>
               );
             })
