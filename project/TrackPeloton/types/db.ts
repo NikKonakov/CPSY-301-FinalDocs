@@ -160,7 +160,7 @@ export interface FirebaseDocumentSnapshot<T> {
   _data: T;
   _exists: boolean;
   _ref: any; //TODO: Update object's value to correct reference of db
-
+  data(): T;
 }
 
 export interface FirebaseReturnedDocument {

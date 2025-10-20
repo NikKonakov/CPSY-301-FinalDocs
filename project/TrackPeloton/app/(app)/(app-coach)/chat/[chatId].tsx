@@ -4,15 +4,19 @@ import { useSession } from "@/context/ctx";
 import {
   addDocumentWithQuery,
   DB,
-  deleteDocument,
-  getDocuments,
   listenToCollectionWithRef,
 } from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/auth";
 import { FirebaseDocumentSnapshot } from "@/types/db";
 import { AvatarProps, Message } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
-import { collection, query, Timestamp } from "@react-native-firebase/firestore";
+import {
+  collection,
+  doc,
+  query,
+  Timestamp,
+  updateDoc,
+} from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -63,16 +67,7 @@ export default function ChatScreen() {
     if (!chatId) return;
     if (typeof chatId === "string") {
       try {
-        // Use generic getDocuments for messages
-        const messages = await getDocuments(
-          "messages",
-          query(collection(DB, "conversations", chatId, "messages"))
-        );
-        for (const msg of messages) {
-          await deleteDocument(msg, "messages");
-        }
-        // Delete the conversation document using generics
-        await deleteDocument({ id: chatId as string }, "conversations");
+        updateDoc(doc(DB, "conversations", chatId), { isDeleted: true });
         setInfoVisible(false);
         router.back();
       } catch (error) {
