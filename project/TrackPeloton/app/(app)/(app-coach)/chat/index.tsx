@@ -103,11 +103,8 @@ export default function Messenger() {
     return sanitized;
   };
 
-  //TODO: Remove old function after presentation
-  const handleAddChatOld = async () => {
-    console.log(
-      `[handleAddChat] Attempting to add chat with name: "${chatName}"`
-    );
+  // Handles adding a new chat or redirecting to an existing one.
+  const handleAddChat = async (memberIds: string[], chatname: string = "") => {
     // Sanitize user input before using it
     //TODO: Create normal sanitization function, instead of just trimming
     const trimmedName = sanitizeChatName(chatName.trim());
@@ -161,67 +158,6 @@ export default function Messenger() {
     }
   };
 
-  // Handles adding a new chat or redirecting to an existing one.
-  const handleAddChat = async (memberIds: string[], chatname: string = "") => {
-    console.log(
-      `[handleAddChat] Attempting to add chat with name: "${chatname}"`
-    );
-    // Sanitize user input before using it
-    //TODO: Create normal sanitization function, instead of just trimming
-    const trimmedName = sanitizeChatName(chatname.trim());
-    if (memberIds.length < 2) {
-      return alert("Please select at least one member to start a chat.");
-    }
-    if (trimmedName) {
-      // Check if a chat with this name already exists (case-insensitive)
-      const existingChat = conversations.find(
-        (conv) => conv.name && conv.name.trim() === trimmedName
-      );
-      if (existingChat) {
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(`[handleAddChat] Chat already exists:`, existingChat);
-        }
-        // Redirect to existing chat
-        setChatName("");
-        setShowInput(false);
-        redirectToChat(existingChat.id, existingChat.name);
-        return;
-      }
-      try {
-        const avatarColor = getRandomPastelColor();
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(
-            `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
-          );
-        }
-        const chatId = await addDocument<Chat>(
-          {
-            id: "",
-            name: trimmedName,
-            memberIds: memberIds, // Initially empty, can be populated later
-            createdAt: Timestamp.now(),
-            updatedAt: Timestamp.now(),
-            avatarColor: avatarColor, // Store the generated color with the chat
-            isGroupChat: memberIds.length > 2,
-          },
-          "conversations"
-        );
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
-        }
-        setChatName("");
-        setShowInput(false);
-        // Navigate to the real chat
-        //TODO: Fix docRef parsing
-        redirectToChat(chatId);
-      } catch (error) {
-        console.error("[handleAddChat] Error adding chat:", error);
-      }
-    } else {
-      console.log("[handleAddChat] Chat name is empty after sanitization.");
-    }
-  };
-
   // Listen for Firestore updates
   useEffect(() => {
     console.log("[Messenger] useEffect: Setting up Firestore listeners.");
@@ -230,11 +166,9 @@ export default function Messenger() {
 
     // Use generic listenToCollection for conversations
     const unsubscribe = listenToCollection((convsSnapshot) => {
-      if (IS_TEST_LOGGING_ENABLED) {
-        console.log(
-          `[Messenger] listenToCollection: Received conversations snapshot. Length: ${convsSnapshot.length}`
-        );
-      }
+      console.log(
+        `[Messenger] listenToCollection: Received conversations snapshot. Length: ${convsSnapshot.length}`
+      );
       // Clean up previous message listeners
       messageUnsubscribers.forEach((unsub) => unsub());
       messageUnsubscribers = [];
@@ -441,8 +375,7 @@ export default function Messenger() {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Add button pressed in popup.");
                 }
-                handleAddChatOld();
-                //   handleAddChat([], false, chatName); //TODO: Change to new handleAddChat
+                // handleAddChat();
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >
