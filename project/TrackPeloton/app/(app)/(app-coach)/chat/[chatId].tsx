@@ -9,6 +9,7 @@ import {
   listenToCollectionWithRef,
 } from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/auth";
+import { FirebaseDocumentSnapshot } from "@/types/db";
 import { AvatarProps, Message } from "@/types/messenger";
 import { FontAwesome } from "@expo/vector-icons";
 import { collection, query, Timestamp } from "@react-native-firebase/firestore";
@@ -56,7 +57,7 @@ export default function ChatScreen() {
   if (IS_TEST_LOGGING_ENABLED) {
     console.log(`[chatId: ${chatId}] User:`, sessionUser);
   }
-  const members = 2;
+  const members = 2; // DEFAULT VALUE
   // Delete chat and its messages.
   const deleteChat = async (isTest: boolean = false) => {
     if (!chatId) return;
@@ -89,11 +90,17 @@ export default function ChatScreen() {
       console.log(`[chatId: ${chatId}] Setting up Firestore listener...`);
     }
     const unsubscribe = listenToCollectionWithRef(
-      async (msgs) => {
+      async (msgs: FirebaseDocumentSnapshot<Message>[]) => {
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log(
+            `[chatId: ${chatId}] Firestore listener triggered with ${msgs.length} messages.`
+          );
+          console.log(msgs);
+        }
         setMessages(
           msgs.map((m) => {
             if (m._data) {
-              return { id: m.id, ...m._data };
+              return { ...m._data, id: m.id };
             }
             return m;
           })
@@ -247,11 +254,12 @@ export default function ChatScreen() {
                 >
                   {!isSelf && (
                     <Image
-                      source={msg.senderAvatarUrl || defaultAvatarUrl}
-                    ></Image>
+                      source={{ uri: msg.senderAvatarUrl || defaultAvatarUrl }}
+                      style={{ width: 32, height: 32, borderRadius: 16 }}
+                    />
                   )}
                   <View
-                    className={`max-w-[70%] py-2 px-3 rounded-2xl shadow-sm mb-0.5 ${isSelf ? "bg-teal-700 ml-2 rounded-tr-none" : "bg-blue-100 mr-2 rounded-tl-none"}`}
+                    className={`max-w-[70%] py-2 px-3 rounded-2xl shadow-sm mb-0.5 ${isSelf ? "bg-teal-700 ml-2 rounded-br-none" : "bg-blue-100 mr-2 rounded-tl-none"}`}
                   >
                     {!isSelf && (
                       <Text className="text-xs font-bold text-gray-500 mb-0.5">

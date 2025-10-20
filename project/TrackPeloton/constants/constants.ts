@@ -25,17 +25,6 @@ export const GOOGLE_CLIENT_ANDROID_ID =
 export const GOOGLE_CLIENT_IOS_ID =
   process.env.EXPO_PUBLIC_GOOGLE_AUTH_IOS_CLIENT_I;
 
-//Firebase Constants
-export const FIREBASE_API_KEY = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
-export const FIREBASE_AUTH_DOMAIN =
-  process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN;
-export const FIREBASE_PROJECT_ID = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
-export const FIREBASE_STORAGE_BUCKET =
-  process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET;
-export const FIREBASE_MESSAGING_SENDER_ID =
-  process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID;
-export const FIREBASE_APP_ID = process.env.EXPO_PUBLIC_FIREBASE_APP_ID;
-
 //Cookie Settings
 export const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -54,4 +43,5 @@ export const REFRESH_COOKIE_OPTIONS = {
 };
 
 //Test Constants
-export const IS_TEST_LOGGING_ENABLED = process.env.EXPO_PUBLIC_TEST_LOGS === "true";
+export const IS_TEST_LOGGING_ENABLED =
+  process.env.EXPO_PUBLIC_TEST_LOGS === "true";

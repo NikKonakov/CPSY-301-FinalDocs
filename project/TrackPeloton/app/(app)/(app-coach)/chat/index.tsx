@@ -162,11 +162,7 @@ export default function Messenger() {
   };
 
   // Handles adding a new chat or redirecting to an existing one.
-  const handleAddChat = async (
-    memberIds: string[],
-    isGroupChat: boolean,
-    chatname: string = ""
-  ) => {
+  const handleAddChat = async (memberIds: string[], chatname: string = "") => {
     console.log(
       `[handleAddChat] Attempting to add chat with name: "${chatname}"`
     );
@@ -206,7 +202,7 @@ export default function Messenger() {
             createdAt: Timestamp.now(),
             updatedAt: Timestamp.now(),
             avatarColor: avatarColor, // Store the generated color with the chat
-            isGroupChat: isGroupChat,
+            isGroupChat: memberIds.length > 2,
           },
           "conversations"
         );
