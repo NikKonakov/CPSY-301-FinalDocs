@@ -38,26 +38,24 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Returns a pastel color based on the hash of the name.
-export function getAvatarColor(name: string) {
+export function getAvatarColor(name: string): string {
   const normalized = (typeof name === "string" ? name : "")
     .trim()
     .toLowerCase();
+
   let hash = 0;
-  for (let i = 0; i < normalized.length; i++) hash += normalized.charCodeAt(i);
+  for (let i = 0; i < normalized.length; i++) {
+    hash += normalized.charCodeAt(i);
+  }
+
   const hue = hash % 360;
-  const color = `hsl(${hue}, 70%, 85%)`;
-  // console.log(
-  //   `[getAvatarColor] name: "${name}", normalized: "${normalized}", color: "${color}"`
-  // );
-  return color;
+  return `hsl(${hue}, 70%, 85%)`;
 }
 
 // Generates a random pastel color.
-export function getRandomPastelColor() {
+export function getRandomPastelColor(): string {
   const hue = Math.floor(Math.random() * 360);
-  const color = `hsl(${hue}, 70%, 85%)`;
-  // console.log(`[getRandomPastelColor] hue: ${hue}, color: "${color}"`);
-  return color;
+  return `hsl(${hue}, 70%, 85%)`;
 }
 
 // Avatar component for displaying user icon with a colored background.
@@ -101,7 +99,6 @@ export function redirectToChat(
 export default function Messenger() {
   // Popup state and input
   const [showInput, setShowInput] = useState(false);
-  const [chatName, setChatName] = useState("");
   const [isLoading, setLoading] = useState(true);
   const [selectIsGroupChat, setSelectIsGroupChat] = useState(false);
   const [existingTeams, setExistingTeams] = useState<Team[]>([]);
@@ -162,14 +159,10 @@ export default function Messenger() {
   );
 
   // Sanitizes chat name to prevent injection and limit length.
-  const sanitizeChatName = (input: string) => {
+  const sanitizeChatName = (input: string): string => {
     // Allow only letters, numbers, spaces, and basic punctuation, max 32 chars
     const safeInput = input.replace(/[^a-zA-Z0-9\s.,!?@#-]/g, "");
-    const sanitized = safeInput.substring(0, 32);
-    console.log(
-      `[sanitizeChatName] input: "${input}", sanitized: "${sanitized}"`
-    );
-    return sanitized;
+    return safeInput.substring(0, 32);
   };
 
   const handleExistingChat = async (
@@ -281,7 +274,6 @@ export default function Messenger() {
       if (IS_TEST_LOGGING_ENABLED) {
         console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
       }
-      setChatName("");
       setShowInput(false);
       // Navigate to the real chat
       handleLocalReroute(chatId, trimmedName);
@@ -514,9 +506,6 @@ export default function Messenger() {
         </ScrollView>
       )}
 
-      {
-        //TODO: Rework this popup
-      }
       {/* New Chat Popup */}
       {showInput && (
         <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
@@ -604,7 +593,7 @@ export default function Messenger() {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Add button pressed in popup.");
                 }
-                handleAddChat(selectedTeamOrUser, chatName, selectIsGroupChat);
+                handleAddChat(selectedTeamOrUser, "", selectIsGroupChat);
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >

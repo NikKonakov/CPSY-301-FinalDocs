@@ -5,6 +5,7 @@ node_modules/
 
 #Dev
 response.json
+_examples
 
 #Builds
 /android

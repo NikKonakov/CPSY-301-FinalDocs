@@ -1,11 +1,9 @@
-import { getAvatarColor } from "@/app/(app)/(app-coach)/chat/index";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
 import { useChatContext } from "@/context/chatContext";
 import { addDocumentWithQuery, DB } from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/authTypes";
 import { Message } from "@/types/messengerTypes";
-import { FontAwesome } from "@expo/vector-icons";
 import {
   collection,
   doc,
@@ -15,7 +13,7 @@ import {
 } from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -26,11 +24,14 @@ import {
   View,
 } from "react-native";
 
+// Default avatar URL for users without profile pictures
+const DEFAULT_AVATAR_URL =
+  "https://lh3.googleusercontent.com/a/ACg8ocJgytMzdZvESr0KDP3QjiPknQzwarrJCfLenW81CTnMAmBW62S6=s96-c";
+
 // ChatScreen main component for displaying and managing chat messages.
 export default function ChatScreen() {
-  const { chatId, name } = useLocalSearchParams();
+  const { chatId } = useLocalSearchParams();
   const [input, setInput] = useState("");
-  const [infoVisible, setInfoVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +44,6 @@ export default function ChatScreen() {
 
   // Get messages from the context conversation
   const messages = currentChat?.messages || [];
-  const members = currentChat?.memberIds.length || 2;
 
   // Update loading state when conversation is available
   useEffect(() => {
@@ -56,24 +56,6 @@ export default function ChatScreen() {
     console.log(`[chatId: ${chatId}] Current chat from context:`, currentChat);
     console.log(`[chatId: ${chatId}] Messages count:`, messages.length);
   }
-  // Delete chat and its messages.
-  const deleteChat = async (isTest: boolean = false) => {
-    if (!chatId) return;
-    if (typeof chatId === "string") {
-      try {
-        updateDoc(doc(DB, "conversations", chatId), { isDeleted: true });
-        setInfoVisible(false);
-        router.back();
-      } catch (error) {
-        console.error(
-          `[chatId: ${chatId}] Error deleting chat in [chatId].tsx:`,
-          error
-        );
-      }
-    }
-  };
-
-  // Listen for Firestore updates for this chat.
 
   // Send a new message to Firestore.
   const sendMessage = async () => {
@@ -112,79 +94,6 @@ export default function ChatScreen() {
 
   return (
     <View className="flex-1 bg-gray-50">
-      {/* Header */}
-      <View className="flex-row items-center py-4 px-5 bg-white border-b border-gray-200">
-        <View
-          className="w-10 h-10 rounded-full items-center justify-center"
-          style={{ backgroundColor: getAvatarColor(name as string) }}
-        >
-          <FontAwesome name="user" size={28} color="#fff" />
-        </View>
-        <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold text-gray-900">
-            {name ? name : "Team"}
-          </Text>
-          <Text className="text-xs text-gray-500 mt-0.5">
-            {members} member{members > 1 ? "s" : ""}
-          </Text>
-        </View>
-        <TouchableOpacity onPress={() => setInfoVisible(true)}>
-          <View className="w-8 h-8 rounded-full bg-gray-200 items-center justify-center">
-            <Text className="text-teal-700 font-bold text-lg">i</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
-      {/* Info Popup */}
-      {infoVisible && (
-        <View
-          className="absolute top-0 left-0 right-0 bottom-0 z-20"
-          pointerEvents="box-none"
-        >
-          <TouchableOpacity
-            className="flex-1"
-            activeOpacity={1}
-            onPress={() => setInfoVisible(false)}
-          >
-            <View className="flex-1" />
-          </TouchableOpacity>
-          <View className="absolute top-16 right-6">
-            <View className="bg-white rounded-xl p-4 min-w-[260px] max-w-xs items-center shadow-lg">
-              <TouchableOpacity
-                className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
-                onPress={() => {}}
-              >
-                <Text className="text-base text-gray-900">
-                  Create group chat with {name}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
-                onPress={() => {}}
-              >
-                <Text className="text-base text-gray-900">
-                  View shared media
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
-                onPress={() => {}}
-              >
-                <Text className="text-base text-gray-900">
-                  Search in conversation
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="w-full py-2 px-3 rounded-lg bg-red-100 items-center"
-                onPress={async () => await deleteChat(true)} // Pass true for test mode
-              >
-                <Text className="text-base text-red-700 font-bold">
-                  Delete chat
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      )}
       {/* Messages */}
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -206,8 +115,6 @@ export default function ChatScreen() {
           ) : (
             messages.map((msg: Message) => {
               const isSelf = msg.senderId === sessionUser?.id;
-              const defaultAvatarUrl =
-                "https://lh3.googleusercontent.com/a/ACg8ocJgytMzdZvESr0KDP3QjiPknQzwarrJCfLenW81CTnMAmBW62S6=s96-c";
               return (
                 <View
                   key={msg.id}
@@ -215,7 +122,9 @@ export default function ChatScreen() {
                 >
                   {!isSelf && (
                     <Image
-                      source={{ uri: msg.senderAvatarUrl || defaultAvatarUrl }}
+                      source={{
+                        uri: msg.senderAvatarUrl || DEFAULT_AVATAR_URL,
+                      }}
                       style={{ width: 32, height: 32, borderRadius: 16 }}
                     />
                   )}

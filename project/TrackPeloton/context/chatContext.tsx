@@ -1,5 +1,8 @@
 // context/ChatContext.tsx
+import { DB } from "@/firebase/firestoreFunctions";
 import { ChatX } from "@/types/messengerTypes";
+import { doc, updateDoc } from "@react-native-firebase/firestore";
+import { router } from "expo-router";
 import React, { createContext, ReactNode, useContext, useState } from "react";
 
 interface ChatContextType {
@@ -9,6 +12,7 @@ interface ChatContextType {
   setConversations: React.Dispatch<React.SetStateAction<Map<string, ChatX>>>;
   getConversation: (chatId: string) => ChatX | undefined;
   updateConversation: (chatId: string, updates: Partial<ChatX>) => void;
+  deleteChat: (chatId: string) => Promise<void>;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -42,6 +46,29 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  // Migrated and adapted ChatHeader by Claude
+  // Delete chat by marking as deleted in Firestore
+  const deleteChat = React.useCallback(async (chatId: string) => {
+    if (!chatId) return;
+
+    try {
+      await updateDoc(doc(DB, "conversations", chatId), { isDeleted: true });
+
+      // Remove from local state
+      setConversations((prev) => {
+        const newMap = new Map(prev);
+        newMap.delete(chatId);
+        return newMap;
+      });
+
+      // Navigate back to chat list
+      router.back();
+    } catch (error) {
+      console.error(`[ChatContext] Error deleting chat ${chatId}:`, error);
+      throw error;
+    }
+  }, []);
+
   const value = React.useMemo(
     () => ({
       selectedChat,
@@ -50,8 +77,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setConversations,
       getConversation,
       updateConversation,
+      deleteChat,
     }),
-    [selectedChat, conversations, getConversation, updateConversation]
+    [
+      selectedChat,
+      conversations,
+      getConversation,
+      updateConversation,
+      deleteChat,
+    ]
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
