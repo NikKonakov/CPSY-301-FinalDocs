@@ -8,10 +8,10 @@ import {
 } from "@/components/ui/popover";
 import { Text } from "@/components/ui/text";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/ctx";
+import { useSession } from "@/context/authContext";
 import { cn } from "@/lib/utils";
 import { MOCK_USER } from "@/mock/constants";
-import { FirebaseAuthUser } from "@/types/auth";
+import { FirebaseAuthUser } from "@/types/authTypes";
 import { FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import type { TriggerRef } from "@rn-primitives/popover";
@@ -139,7 +139,7 @@ export function UserMenu() {
                 className="flex-1 border border-slate-100 mx-1"
                 onPress={() => {
                   router.push({
-                    pathname: "../(app)/athlete-manager",
+                    pathname: "../athlete-manager",
                   });
                 }}
               >

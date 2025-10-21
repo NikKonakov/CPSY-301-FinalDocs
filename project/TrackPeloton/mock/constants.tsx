@@ -1,6 +1,6 @@
 import { SessionCardProps } from "@/components/SessionCard";
-import { FirebaseAuthUser } from "@/types/auth";
-import { Athlete } from "@/types/livetracking";
+import { FirebaseAuthUser } from "@/types/authTypes";
+import { Athlete } from "@/types/liveTrackingTypes";
 import { Timestamp } from "@react-native-firebase/firestore";
 
 // Generated mock data by AI.

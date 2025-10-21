@@ -1,5 +1,5 @@
 import { Timestamp } from "@react-native-firebase/firestore";
-import { FirebaseBaseDocument } from "./db";
+import { FirebaseBaseDocument } from "./dbTypes";
 
 export type AuthPayload = {
   //keeps only necessary data

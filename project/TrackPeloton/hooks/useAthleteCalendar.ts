@@ -1,6 +1,15 @@
+import type { SessionItem } from "@/types/dbTypes";
+import {
+  collection,
+  DocumentData,
+  onSnapshot,
+  orderBy,
+  query,
+  Query,
+  Timestamp,
+  where,
+} from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { collection, query, where, orderBy, onSnapshot, Timestamp, Query, DocumentData } from "firebase/firestore";
-import type { SessionItem } from "@/types/db";
 
 import { db } from "@/firebase/firebaseConfig";
 
@@ -16,7 +25,8 @@ export function useAthleteCalendar(opts: {
 
   const chunks = useMemo(() => {
     const arr: string[][] = [];
-    for (let i = 0; i < teamIds.length; i += 10) arr.push(teamIds.slice(i, i + 10));
+    for (let i = 0; i < teamIds.length; i += 10)
+      arr.push(teamIds.slice(i, i + 10));
     return arr.length ? arr : [[]];
   }, [JSON.stringify(teamIds)]);
 
@@ -43,7 +53,7 @@ export function useAthleteCalendar(opts: {
         where("teamId", "in", ids),
         where("startAt", "<", endTs),
         where("endAt", ">", startTs),
-        orderBy("startAt", "asc"),
+        orderBy("startAt", "asc")
       ) as Query<DocumentData>;
 
       const unsub = onSnapshot(q, (snap) => {
@@ -68,7 +78,9 @@ export function useAthleteCalendar(opts: {
         }
         // apply sorting
         setSessions(
-          Array.from(allData.values()).sort((a, b) => a.startAt.getTime() - b.startAt.getTime()),
+          Array.from(allData.values()).sort(
+            (a, b) => a.startAt.getTime() - b.startAt.getTime()
+          )
         );
       });
 

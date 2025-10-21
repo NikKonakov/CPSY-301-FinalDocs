@@ -9,7 +9,7 @@ import {
 } from "@/_utils/timeUtils";
 
 import styles from "@/styles/calendar.styles";
-import { CalendarDate, CoachTeam } from "@/types/calendar";
+import { CalendarDate, CoachTeam } from "@/types/calendarTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
@@ -28,8 +28,8 @@ import {
 import { Calendar as MyCalendar } from "react-native-calendars";
 
 import { addDocument, DB, getDocuments } from "@/firebase/firestoreFunctions";
-import { FirebaseTeamSessionDoc } from "@/types/db";
-import type { TeamSession } from "@/types/teams";
+import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
+import type { TeamSession } from "@/types/teamsTypes";
 import {
   collection,
   doc,

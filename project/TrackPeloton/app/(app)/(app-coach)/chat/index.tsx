@@ -1,10 +1,21 @@
-import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import {
-  addDocument,
-  DB,
-  listenToCollection,
-} from "@/firebase/firestoreFunctions";
-import { Chat } from "@/types/messenger";
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SkeletonPreview } from "@/components/ui/skeletonUserPrevuiew";
+import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
+import { useSession } from "@/context/authContext";
+import { useChatContext } from "@/context/chatContext";
+import { addDocument, DB, getDocuments } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/authTypes";
+import { FirebaseDocumentSnapshot } from "@/types/dbTypes";
+import { Chat, ChatX, Message } from "@/types/messengerTypes";
+import { Team } from "@/types/teamsTypes";
 import { FontAwesome } from "@expo/vector-icons";
 import {
   collection,
@@ -12,39 +23,39 @@ import {
   orderBy,
   query,
   Timestamp,
+  where,
 } from "@react-native-firebase/firestore";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
+  Alert,
+  Platform,
   ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Returns a pastel color based on the hash of the name.
-export function getAvatarColor(name: string) {
+export function getAvatarColor(name: string): string {
   const normalized = (typeof name === "string" ? name : "")
     .trim()
     .toLowerCase();
+
   let hash = 0;
-  for (let i = 0; i < normalized.length; i++) hash += normalized.charCodeAt(i);
+  for (let i = 0; i < normalized.length; i++) {
+    hash += normalized.charCodeAt(i);
+  }
+
   const hue = hash % 360;
-  const color = `hsl(${hue}, 70%, 85%)`;
-  console.log(
-    `[getAvatarColor] name: "${name}", normalized: "${normalized}", color: "${color}"`
-  );
-  return color;
+  return `hsl(${hue}, 70%, 85%)`;
 }
 
 // Generates a random pastel color.
-export function getRandomPastelColor() {
+export function getRandomPastelColor(): string {
   const hue = Math.floor(Math.random() * 360);
-  const color = `hsl(${hue}, 70%, 85%)`;
-  console.log(`[getRandomPastelColor] hue: ${hue}, color: "${color}"`);
-  return color;
+  return `hsl(${hue}, 70%, 85%)`;
 }
 
 // Avatar component for displaying user icon with a colored background.
@@ -88,264 +99,334 @@ export function redirectToChat(
 export default function Messenger() {
   // Popup state and input
   const [showInput, setShowInput] = useState(false);
-  const [chatName, setChatName] = useState("");
-  const [conversations, setConversations] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setLoading] = useState(true);
+  const [selectIsGroupChat, setSelectIsGroupChat] = useState(false);
+  const [existingTeams, setExistingTeams] = useState<Team[]>([]);
+  const [selectedTeamOrUser, setSelectedTeamOrUser] = useState<
+    FirebaseAuthUser[] | Team[] | null
+  >(null);
 
-  // Sanitizes chat name to prevent injection and limit length.
-  const sanitizeChatName = (input: string) => {
-    // Allow only letters, numbers, spaces, and basic punctuation, max 32 chars
-    const safeInput = input.replace(/[^a-zA-Z0-9\s.,!?@#-]/g, "");
-    const sanitized = safeInput.substring(0, 32);
-    console.log(
-      `[sanitizeChatName] input: "${input}", sanitized: "${sanitized}"`
-    );
-    return sanitized;
+  // Use context state instead of local state
+  const { selectedChat, setSelectedChat, conversations, setConversations } =
+    useChatContext();
+
+  // Firestore user management
+  const userArray = useSession().userData as FirebaseAuthUser[];
+  const sessionUser = userArray[0] as FirebaseAuthUser;
+
+  // Helper function to get conversations as sorted array
+  const getConversationsArray = (): ChatX[] => {
+    return Array.from(conversations.values()).sort((a, b) => {
+      const aTime = a.lastMessageTime || a.updatedAt;
+      const bTime = b.lastMessageTime || b.updatedAt;
+      return (bTime?.toMillis() || 0) - (aTime?.toMillis() || 0);
+    });
   };
 
-  //TODO: Remove old function after presentation
-  const handleAddChatOld = async () => {
-    console.log(
-      `[handleAddChat] Attempting to add chat with name: "${chatName}"`
-    );
-    // Sanitize user input before using it
-    //TODO: Create normal sanitization function, instead of just trimming
-    const trimmedName = sanitizeChatName(chatName.trim());
-    if (trimmedName) {
-      // Check if a chat with this name already exists (case-insensitive)
-      const existingChat = conversations.find(
-        (conv) => conv.name && conv.name.trim() === trimmedName
+  //Chat refresh state
+  const [refreshChats, setRefreshChats] = useState(0);
+  const handleChatRefresh = () => {
+    setRefreshChats((prev) => prev + 1);
+  };
+  const handleLocalReroute = (chatId: string, chatName: string) => {
+    handleChatRefresh();
+    setSelectedChat(conversations.get(chatId) as ChatX);
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log(`[handleLocalReroute] Selected chat set:`, selectedChat);
+      console.log(
+        `[handleLocalReroute] Actual chat object:`,
+        conversations.get(chatId)
       );
-      if (existingChat) {
-        console.log(`[handleAddChat] Chat already exists:`, existingChat);
-        // Redirect to existing chat
-        setChatName("");
-        setShowInput(false);
-        router.push({
-          pathname: "/chat/[chatId]",
-          params: { chatId: existingChat.id, name: existingChat.name },
-        });
-        return;
-      }
-      try {
-        const avatarColor = getRandomPastelColor();
-        console.log(
-          `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
-        );
-        const chatId = await addDocument<Chat>(
-          {
-            id: "",
-            name: trimmedName,
-            memberIds: [], // Initially empty, can be populated later
-            createdAt: Timestamp.now(),
-            updatedAt: Timestamp.now(),
-            avatarColor: avatarColor, // Store the generated color with the chat
-            isGroupChat: false,
-          },
-          "conversations"
-        );
-        console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
-        setChatName("");
-        setShowInput(false);
-        // Navigate to the real chat
-        //TODO: Fix docRef parsing
-        router.push({
-          pathname: "/chat/[chatId]",
-          params: { chatId: chatId, name: trimmedName },
-        });
-      } catch (error) {
-        console.error("[handleAddChat] Error adding chat:", error);
-      }
-    } else {
-      console.log("[handleAddChat] Chat name is empty after sanitization.");
     }
+    redirectToChat(chatId, chatName);
+  };
+
+  // Select component stuff
+  const insets = useSafeAreaInsets();
+  const contentInsets = {
+    top: insets.top,
+    bottom: Platform.select({
+      ios: insets.bottom,
+      android: insets.bottom + 24,
+    }),
+    left: 12,
+    right: 12,
+  };
+
+  // Get all athletes for select
+  const [userQueryResults, setUserQueryResults] = useState<FirebaseAuthUser[]>(
+    []
+  );
+
+  // Sanitizes chat name to prevent injection and limit length.
+  const sanitizeChatName = (input: string): string => {
+    // Allow only letters, numbers, spaces, and basic punctuation, max 32 chars
+    const safeInput = input.replace(/[^a-zA-Z0-9\s.,!?@#-]/g, "");
+    return safeInput.substring(0, 32);
+  };
+
+  const handleExistingChat = async (
+    targetUserIds: string[],
+    isGroupChat: boolean
+  ): Promise<Chat | null> => {
+    // Get all conversations where the current user is a member
+    const returnedConversations = await getDocuments<Chat>(
+      "",
+      query(
+        collection(DB, "conversations"),
+        where("isGroupChat", "==", isGroupChat),
+        where("memberIds", "array-contains", sessionUser?.id)
+      ),
+      IS_TEST_LOGGING_ENABLED
+    );
+
+    // For direct messages (1-on-1), check if a chat exists with exactly these 2 users
+    if (!isGroupChat && targetUserIds.length === 1) {
+      const existingChat = returnedConversations.find((chat) => {
+        // Chat should have exactly 2 members: current user + target user
+        return (
+          chat.memberIds.length === 2 &&
+          chat.memberIds.includes(targetUserIds[0])
+        );
+      });
+      return existingChat || null;
+    }
+
+    // For group chats, check if a chat exists with the exact same members
+    if (isGroupChat) {
+      const allMemberIds = [sessionUser?.id, ...targetUserIds].sort();
+      const existingChat = returnedConversations.find((chat) => {
+        const chatMemberIds = [...chat.memberIds].sort();
+        return (
+          chatMemberIds.length === allMemberIds.length &&
+          chatMemberIds.every((id, index) => id === allMemberIds[index])
+        );
+      });
+      return existingChat || null;
+    }
+
+    return null;
   };
 
   // Handles adding a new chat or redirecting to an existing one.
   const handleAddChat = async (
-    memberIds: string[],
-    isGroupChat: boolean,
-    chatname: string = ""
+    inputObject: FirebaseAuthUser[] | Team[] | null,
+    chatname: string = "",
+    isGroupChat: boolean = false
   ) => {
-    console.log(
-      `[handleAddChat] Attempting to add chat with name: "${chatname}"`
-    );
-    // Sanitize user input before using it
-    //TODO: Create normal sanitization function, instead of just trimming
-    const trimmedName = sanitizeChatName(chatname.trim());
-    if (memberIds.length < 2) {
-      return alert("Please select at least one member to start a chat.");
+    // Validate input
+    if (!inputObject || inputObject.length === 0) {
+      Alert.alert("No Members Selected", "Please select at least one member.");
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.error("[handleAddChat] No members selected.", inputObject);
+      }
+      return;
     }
-    if (trimmedName) {
-      // Check if a chat with this name already exists (case-insensitive)
-      const existingChat = conversations.find(
-        (conv) => conv.name && conv.name.trim() === trimmedName
-      );
-      if (existingChat) {
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(`[handleAddChat] Chat already exists:`, existingChat);
-        }
-        // Redirect to existing chat
-        setChatName("");
-        setShowInput(false);
-        redirectToChat(existingChat.id, existingChat.name);
-        return;
-      }
-      try {
-        const avatarColor = getRandomPastelColor();
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(
-            `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
-          );
-        }
-        const chatId = await addDocument<Chat>(
-          {
-            id: "",
-            name: trimmedName,
-            memberIds: memberIds, // Initially empty, can be populated later
-            createdAt: Timestamp.now(),
-            updatedAt: Timestamp.now(),
-            avatarColor: avatarColor, // Store the generated color with the chat
-            isGroupChat: isGroupChat,
-          },
-          "conversations"
-        );
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
-        }
-        setChatName("");
-        setShowInput(false);
-        // Navigate to the real chat
-        //TODO: Fix docRef parsing
-        redirectToChat(chatId);
-      } catch (error) {
-        console.error("[handleAddChat] Error adding chat:", error);
-      }
+
+    // Sanitize user input before using it
+    let trimmedName;
+    try {
+      trimmedName = sanitizeChatName(chatname.trim());
+    } catch (error) {
+      console.warn("[handleAddChat] Error sanitizing chat name:", error);
+      trimmedName = "";
+    }
+    let userIds: string[] = [];
+    console.log(`[handleAddChat] P1:`, inputObject);
+    if (!isGroupChat) {
+      trimmedName = `${sessionUser?.name} & ${inputObject[0]?.name}`;
+      //Casting type because we know it's a user array in this case
+      (inputObject as FirebaseAuthUser[]).forEach((member) => {
+        userIds.push(member.id);
+      });
     } else {
-      console.log("[handleAddChat] Chat name is empty after sanitization.");
+      trimmedName = `${inputObject[0]?.name}'s Group Chat`;
+      (inputObject as Team[]).forEach((team) => {
+        userIds = userIds.concat(team.memberIds);
+      });
+    }
+    const existingChat = await handleExistingChat(userIds, isGroupChat);
+    if (existingChat !== null) {
+      Alert.alert("Chat Exists", "Redirecting to existing chat.");
+      handleLocalReroute(existingChat.id, existingChat.name);
+      return;
+    }
+    try {
+      const avatarColor = getRandomPastelColor();
+      if (IS_TEST_LOGGING_ENABLED)
+        console.log(
+          `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
+        );
+
+      const chatId = await addDocument<Chat>(
+        {
+          id: "", // Firestore will auto-generate the ID
+          name: trimmedName,
+          memberIds: [...userIds, sessionUser?.id as string],
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+          avatarColor: avatarColor, // Store the generated color with the chat
+          isGroupChat: isGroupChat,
+          isDeleted: false,
+        },
+        "conversations"
+      );
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
+      }
+      setShowInput(false);
+      // Navigate to the real chat
+      handleLocalReroute(chatId, trimmedName);
+    } catch (error) {
+      console.error("[handleAddChat] Error adding chat:", error);
     }
   };
 
-  // Listen for Firestore updates
+  // Fetch users for select dropdown
   useEffect(() => {
-    console.log("[Messenger] useEffect: Setting up Firestore listeners.");
-    let messageUnsubscribers: (() => void)[] = [];
-    const db_collection = "conversations";
+    const fetchUsers = async () => {
+      setUserQueryResults(
+        await getDocuments<FirebaseAuthUser>(
+          "",
+          query(collection(DB, "authUsers"), where("role", "==", "athlete"))
+        )
+      );
+    };
+    fetchUsers();
+  }, []);
 
-    // Use generic listenToCollection for conversations
-    const unsubscribe = listenToCollection((convsSnapshot) => {
+  // Fetch existing teams for the user
+  useEffect(() => {
+    const fetchTeams = async () => {
+      setExistingTeams(
+        await getDocuments<Team>(
+          "",
+          query(
+            collection(DB, "teams"),
+            where("coachId", "==", sessionUser?.id)
+          )
+        )
+      );
       if (IS_TEST_LOGGING_ENABLED) {
         console.log(
-          `[Messenger] listenToCollection: Received conversations snapshot. Length: ${convsSnapshot.length}`
+          `[Messenger] Fetched existing teams for user ${sessionUser?.id}`
         );
       }
-      // Clean up previous message listeners
-      messageUnsubscribers.forEach((unsub) => unsub());
-      messageUnsubscribers = [];
-      if (!convsSnapshot.length) {
-        setConversations([]);
-        setLoading(false);
+    };
+    fetchTeams();
+  }, [sessionUser?.id]);
+
+  // Listen for Firestore updates
+  useEffect(() => {
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log("[Messenger] useEffect: Setting up Firestore listeners.");
+    }
+    let messageUnsubscribers: (() => void)[] = [];
+
+    // Listen to conversations
+    const conversationsUnsubscribe = onSnapshot(
+      query(
+        collection(DB, "conversations"),
+        where("isDeleted", "==", false),
+        where("memberIds", "array-contains", sessionUser?.id as string),
+        orderBy("updatedAt", "desc")
+      ),
+      (snapshot) => {
         if (IS_TEST_LOGGING_ENABLED) {
-          console.log("[Messenger] No conversations found.");
+          console.log("[Messenger] Firestore snapshot received:", snapshot);
         }
-        return;
-      }
-      const convs = [];
-      convsSnapshot.forEach((chatData) => {
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(`[Messenger] Processing chatData:`, chatData);
-        }
-        // Use Firestore generics for messages query
-        const messagesQuery = query(
-          collection(DB, db_collection, chatData.id, "messages"),
-          orderBy("createdAt", "desc")
-        );
-        const unsubMsg = onSnapshot(messagesQuery, (msgSnap) => {
+        if (snapshot !== null) {
+          const data = snapshot.docs.map(
+            (doc: FirebaseDocumentSnapshot<Chat>) =>
+              ({ ...doc._data, id: doc.id }) as Chat
+          );
           if (IS_TEST_LOGGING_ENABLED) {
-            console.log(
-              `[Messenger] onSnapshot: Received messages for chatId "${chatData.id}". Message count: ${msgSnap.size}`
-            );
+            console.log("[Messenger] Conversations data:", data);
           }
-          let lastMessage = "No messages yet";
-          let lastMessageTime = null;
-          if (!msgSnap.empty) {
-            const lastMsgDoc = msgSnap.docs[0];
-            lastMessage = lastMsgDoc.data().text || lastMessage;
-            lastMessageTime = lastMsgDoc.data().createdAt;
-            if (IS_TEST_LOGGING_ENABLED) {
-              console.log(
-                `[Messenger] Last message for chatId "${chatData.id}": "${lastMessage}" at`,
-                lastMessageTime
-              );
-            }
-          } else {
-            lastMessageTime = chatData.createdAt
-              ? chatData.createdAt
-              : new Date();
-            if (IS_TEST_LOGGING_ENABLED) {
-              console.log(
-                `[Messenger] No messages for chatId "${chatData.id}". Using createdAt:`,
-                lastMessageTime
-              );
-            }
-          }
-          const idx = convs.findIndex((c) => c.id === chatData.id);
-          const convObj = { ...chatData, lastMessage, lastMessageTime };
-          if (idx >= 0) {
-            convs[idx] = convObj;
-          } else {
-            convs.push(convObj);
-          }
-          // Sort by most recent activity
-          const sortedConvs = [...convs].sort((a, b) => {
-            const getTime = (conv: any) => {
-              let msgTime = 0;
-              if (conv.lastMessageTime) {
-                if (conv.lastMessageTime.seconds)
-                  msgTime = conv.lastMessageTime.seconds * 1000;
-                else if (conv.lastMessageTime instanceof Date)
-                  msgTime = conv.lastMessageTime.getTime();
-              }
-              let createdTime = 0;
-              if (conv.createdAt) {
-                if (conv.createdAt.seconds)
-                  createdTime = conv.createdAt.seconds * 1000;
-                else if (conv.createdAt instanceof Date)
-                  createdTime = conv.createdAt.getTime();
-              }
-              return Math.max(msgTime, createdTime);
-            };
-            return getTime(b) - getTime(a);
+
+          // Initialize conversations in Map with empty messages
+          data.forEach((conv: Chat) => {
+            setConversations((prev) => {
+              const newMap = new Map(prev);
+              newMap.set(conv.id, {
+                ...conv,
+                messages: [],
+                lastMessageTime: conv.updatedAt,
+              });
+              return newMap;
+            });
           });
-          if (IS_TEST_LOGGING_ENABLED) {
-            console.log(
-              `[Messenger] Sorted conversations:`,
-              sortedConvs.map((c) => ({
-                id: c.id,
-                name: c.name,
-                lastMessage: c.lastMessage,
-              }))
+
+          // Clean up old message listeners
+          messageUnsubscribers.forEach((unsub) => unsub());
+
+          // Set up message listeners for each conversation
+          messageUnsubscribers = data.map((conv: Chat) => {
+            return onSnapshot(
+              query(
+                collection(DB, "conversations", conv.id, "messages"),
+                orderBy("createdAt", "asc")
+              ),
+              (msgSnapshot) => {
+                const messages = msgSnapshot.docs.map(
+                  (doc: any) => ({ ...doc.data(), id: doc.id }) as Message
+                );
+
+                // Update messages for this specific conversation
+                setConversations((prev) => {
+                  const newMap = new Map(prev);
+                  const existing = newMap.get(conv.id);
+                  if (existing) {
+                    const sortedMessages = messages.sort(
+                      (a: Message, b: Message) =>
+                        (a.createdAt?.toMillis() || 0) -
+                        (b.createdAt?.toMillis() || 0)
+                    );
+                    newMap.set(conv.id, {
+                      ...existing,
+                      messages: sortedMessages,
+                      lastMessageTime:
+                        sortedMessages[sortedMessages.length - 1]?.createdAt ||
+                        existing.updatedAt,
+                    });
+                  }
+                  return newMap;
+                });
+
+                if (IS_TEST_LOGGING_ENABLED) {
+                  console.log(
+                    `[chatId: ${conv.id}] Updated with ${messages.length} messages.`
+                  );
+                }
+              },
+              (error) => {
+                console.error(
+                  `[chatId: ${conv.id}] Error listening to messages:`,
+                  error
+                );
+              }
             );
-          }
-          setConversations(sortedConvs);
-          setLoading(false);
-        });
-        messageUnsubscribers.push(unsubMsg);
-      });
-    }, db_collection);
+          });
+        }
+        setLoading(false);
+      }
+    );
 
     return () => {
       if (IS_TEST_LOGGING_ENABLED) {
         console.log("[Messenger] useEffect cleanup: Unsubscribing listeners.");
       }
-      unsubscribe();
+      conversationsUnsubscribe();
       messageUnsubscribers.forEach((unsub) => unsub());
     };
-  }, []);
+  }, [sessionUser, refreshChats, setConversations]);
+
+  // Get sorted conversations array for rendering
+  const conversationsArray = getConversationsArray();
 
   if (IS_TEST_LOGGING_ENABLED) {
     console.log(
-      `[Messenger] Rendering. loading: ${loading}, conversations: ${conversations.length}, showInput: ${showInput}`
+      `[Messenger] Rendering. loading: ${isLoading}, conversations: ${conversationsArray.length}, showInput: ${showInput}`
     );
   }
 
@@ -367,86 +448,152 @@ export default function Messenger() {
         </TouchableOpacity>
       </View>
       {/* Conversation List */}
-      {loading ? (
-        <View className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color="#4B7B7C" />
+      {isLoading ? (
+        <View>
+          <SkeletonPreview />
+          <SkeletonPreview />
+          <SkeletonPreview />
+          <SkeletonPreview />
+          <SkeletonPreview />
         </View>
-      ) : conversations.length === 0 ? (
+      ) : conversationsArray.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Text className="text-base text-gray-400">No messages</Text>
         </View>
       ) : (
         <ScrollView className="flex-1">
-          {conversations.map((conv) => (
-            <TouchableOpacity
-              key={conv.id}
-              className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
-              onPress={() => {
-                console.log(
-                  `[Messenger] Conversation pressed. id: "${conv.id}", name: "${conv.name}"`
-                );
-                redirectToChat(conv.id, conv.name);
-              }}
-            >
-              <Avatar name={conv.name} />
-              <View className="flex-1 ml-4">
-                <Text className="font-semibold text-base text-gray-900 mb-0.5">
-                  {conv.name}
-                </Text>
-                <Text className="text-sm text-gray-500" numberOfLines={1}>
-                  {conv.lastMessage}
-                </Text>
-              </View>
-              <View className="items-end ml-3">
-                <Text className="text-xs text-gray-400 mb-1">
-                  {conv.createdAt
-                    ? new Date(
-                        conv.createdAt.seconds
-                          ? conv.createdAt.seconds * 1000
-                          : conv.createdAt
-                      ).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : ""}
-                </Text>
-                {conv.unreadCount > 0 && (
-                  <View className="min-w-[18px] px-1.5 h-[18px] rounded-full bg-blue-600 items-center justify-center mt-0.5">
-                    <Text className="text-white font-bold text-xs">
-                      {conv.unreadCount}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </TouchableOpacity>
-          ))}
+          {conversationsArray.map((conv: ChatX) => {
+            const lastMessage = conv.messages[conv.messages.length - 1];
+            return (
+              <TouchableOpacity
+                key={conv.id}
+                className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
+                onPress={() => {
+                  if (IS_TEST_LOGGING_ENABLED) {
+                    console.log(
+                      `[Messenger] Conversation pressed. id: "${conv.id}", name: "${conv.name}"`
+                    );
+                  }
+                  handleLocalReroute(conv.id, conv.name);
+                }}
+              >
+                <Avatar name={conv.name} />
+                <View className="flex-1 ml-4">
+                  <Text className="font-semibold text-base text-gray-900 mb-0.5">
+                    {conv.isGroupChat
+                      ? conv.name || "Unnamed Group Chat"
+                      : conv.name || "Direct Message"}
+                  </Text>
+                  <Text className="text-sm text-gray-500" numberOfLines={1}>
+                    {lastMessage?.content || "No messages yet"}
+                  </Text>
+                </View>
+                <View className="items-end ml-3">
+                  <Text className="text-xs text-gray-400 mb-1">
+                    {conv.createdAt?.toDate().toLocaleDateString()}
+                  </Text>
+                  {conv.unreadCount && conv.unreadCount > 0 && (
+                    <View className="min-w-[18px] px-1.5 h-[18px] rounded-full bg-blue-600 items-center justify-center mt-0.5">
+                      <Text className="text-white font-bold text-xs">
+                        {conv.unreadCount}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       )}
 
-      {
-        //TODO: Rework this popup
-      }
       {/* New Chat Popup */}
       {showInput && (
         <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
-          <View className="bg-white rounded-xl border p-6 w-72 items-center shadow">
-            <TextInput
-              value={chatName}
-              onChangeText={(text) => {
-                console.log(`[Messenger] Chat name input changed: "${text}"`);
-                setChatName(sanitizeChatName(text));
-              }}
-              placeholder="Search for people"
-              className="border border-gray-300 rounded-lg p-2.5 w-full bg-gray-100 mb-3"
-              autoFocus
-            />
+          <View className="bg-white rounded-xl border p-6 w-72 items-center shadow ">
+            <View className="w-full flex flex-row justify-between items-center">
+              <Select
+                onValueChange={(option) => {
+                  const objectId = option?.value;
+                  if (objectId) {
+                    if (IS_TEST_LOGGING_ENABLED) {
+                      console.log(`[Messenger] User selected: ${objectId}`);
+                    }
+                    const selectedUser = userQueryResults.find(
+                      (u) => u.id === objectId
+                    );
+                    const selectedTeam = existingTeams.find(
+                      (t) => t.id === objectId
+                    );
+                    // Append functionality to include multiple users
+                    if (selectedUser) {
+                      setSelectedTeamOrUser([selectedUser]);
+                      setSelectIsGroupChat(false);
+                      if (IS_TEST_LOGGING_ENABLED) {
+                        console.log(`[Messenger] Selected chat users:`, [
+                          selectedUser,
+                        ]);
+                      }
+                    } else if (selectedTeam) {
+                      setSelectedTeamOrUser([selectedTeam]);
+                      setSelectIsGroupChat(true);
+                      if (IS_TEST_LOGGING_ENABLED) {
+                        console.log(`[Messenger] Selected chat users:`, [
+                          selectedTeam,
+                        ]);
+                      }
+                    }
+                  }
+                }}
+              >
+                <SelectTrigger className="w-full border rounded-md border-slate-400 mb-4">
+                  <SelectValue
+                    className="text-foreground text-sm"
+                    placeholder="Select a user"
+                  />
+                </SelectTrigger>
+                <SelectContent
+                  insets={contentInsets}
+                  className="w-full border border-slate-400 rounded-md mt-4"
+                >
+                  <SelectGroup>
+                    <SelectLabel>
+                      {sessionUser.role === "coach"
+                        ? "Your Athletes"
+                        : " Your Coaches"}
+                    </SelectLabel>
+                    {userQueryResults.map((user) => (
+                      <SelectItem
+                        key={user.id}
+                        label={user.name || user.email}
+                        value={user.id}
+                      >
+                        {user.name || user.email}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                  {existingTeams.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Your Teams</SelectLabel>
+                      {existingTeams.map((team) => (
+                        <SelectItem
+                          key={team.id}
+                          label={team.name || team.id}
+                          value={team.id}
+                        >
+                          {team.name || team.id}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                </SelectContent>
+              </Select>
+            </View>
             <TouchableOpacity
               onPress={() => {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Add button pressed in popup.");
                 }
-                handleAddChatOld();
-                //   handleAddChat([], false, chatName); //TODO: Change to new handleAddChat
+                handleAddChat(selectedTeamOrUser, "", selectIsGroupChat);
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >
