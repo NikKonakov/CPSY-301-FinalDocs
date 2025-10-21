@@ -44,7 +44,7 @@ function AtheleteTabLayout() {
       }}
     >
       <Tabs.Screen
-        name="(home)"
+        name="home"
         options={{
           title: "Home",
           tabBarIcon: ({ focused }) => (

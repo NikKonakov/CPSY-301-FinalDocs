@@ -1,8 +1,6 @@
-import { PortalHost } from "@rn-primitives/portal";
 import { Stack } from "expo-router";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-export function ChatLayout() {
+export default function ChatLayout() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -15,14 +13,5 @@ export function ChatLayout() {
         }}
       />
     </Stack>
-  );
-}
-
-export default function RootedChatLayout() {
-  return (
-    <GestureHandlerRootView>
-      <PortalHost />
-      <ChatLayout />
-    </GestureHandlerRootView>
   );
 }

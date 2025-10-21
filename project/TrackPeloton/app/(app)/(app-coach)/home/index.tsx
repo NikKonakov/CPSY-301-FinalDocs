@@ -1,11 +1,15 @@
 import styles from "@/_utils/css";
+import { fsQuery, mapDataToSessionCard } from "@/_utils/firestoreHelpers";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
+import { useSession } from "@/context/ctx";
+
 import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/auth";
 import {
   collection,
   FirebaseFirestoreTypes,
@@ -15,27 +19,32 @@ import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
-import { fsQuery, mapDataToSessionCard } from "@/_utils/firestoreHelpers";
 
 // --- Date filter helpers ---
-const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
-const endOfDay   = (d: Date) => { const x = new Date(d); x.setHours(23,59,59,999); return x; };
+const startOfDay = (d: Date) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+};
+const endOfDay = (d: Date) => {
+  const x = new Date(d);
+  x.setHours(23, 59, 59, 999);
+  return x;
+};
 
 const isToday = (d: Date) => {
   const todayStart = startOfDay(new Date());
-  const todayEnd   = endOfDay(new Date());
+  const todayEnd = endOfDay(new Date());
   return d >= todayStart && d <= todayEnd;
 };
 
 const isNext7Days = (d: Date) => {
   const start = startOfDay(new Date());
-  const end   = new Date(start);
+  const end = new Date(start);
   end.setDate(end.getDate() + 7);
   end.setMilliseconds(end.getMilliseconds() - 1);
   return d >= start && d <= end;
 };
-
-
 
 export function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
@@ -64,18 +73,30 @@ export function mapFS(
 }
 
 export default function HomeScreen() {
-
   // Safe mock for initial render
-  const [userData] = useState<User>(
+  const [googleUserData] = useState<User>(
     GoogleSignin.getCurrentUser() as User
   );
+
   const [greeting] = useState<string>(getRandomGreeting("coach"));
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[COACH HOME] Greeting:", greeting);
   }
+
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
+
+  // Firestore user management
+  try {
+    const userArray = useSession().userData as FirebaseAuthUser[];
+    const sessionUser = userArray[0] as FirebaseAuthUser;
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log("[COACH HOME] Session user data:", sessionUser);
+    }
+  } catch (error) {
+    console.log("[COACH HOME] Error fetching session user data:", error);
+  }
 
   const [now, setNow] = useState(new Date());
   useEffect(() => {
@@ -90,14 +111,12 @@ export default function HomeScreen() {
   };
 
   useEffect(() => {
-    const uid = userData?.user?.id;
+    const uid = googleUserData?.user?.id;
     if (!uid) return;
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    //To Generics
-    // listenToCollection()
     const q = fsQuery(
       collection(DB, "teamSessions"),
       where("createdBy", "==", uid)
@@ -125,7 +144,7 @@ export default function HomeScreen() {
     );
 
     return () => unsub();
-  }, [userData?.user?.id]);
+  }, [googleUserData?.user?.id]);
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
@@ -182,8 +201,8 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           <GreetingRow
-            name={userData.user.name}
-            photo={userData.user.photo}
+            name={googleUserData.user.name}
+            photo={googleUserData.user.photo}
             greeting={greeting}
           />
           <SessionFilters

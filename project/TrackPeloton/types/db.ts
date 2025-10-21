@@ -3,7 +3,6 @@ import type { Timestamp } from "@react-native-firebase/firestore";
 
 export type RoleGlobal = "COACH" | "ATHLETE";
 
-
 export interface FirebaseTeamSessionDoc extends FirebaseBaseDocument {
   teamId: string;
   title: string;
@@ -94,8 +93,8 @@ export interface FirebaseCoach extends FirebaseAthlete {
     saturday: SessionCardTime;
     sunday: SessionCardTime;
   };
-  bio: string;
-  specialities: string[];
+  coachBio: string;
+  coachSpecialities: string[];
   coachStats: {
     rating: number;
     totalEvents: number;
@@ -111,6 +110,7 @@ export interface FirebaseAthlete extends FirebaseBaseUser {
   };
   upcomingEvents: string[];
   athleteStats: {};
+  coachId?: string;
 }
 
 export interface FirebaseBaseUser extends FirebaseReturnedDocument {
@@ -160,7 +160,6 @@ export interface FirebaseDocumentSnapshot<T> {
   _data: T;
   _exists: boolean;
   _ref: any; //TODO: Update object's value to correct reference of db
-  data(): T;
 }
 
 export interface FirebaseReturnedDocument {

@@ -1,3 +1,12 @@
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SkeletonPreview } from "@/components/ui/skeletonUserPrevuiew";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/ctx";
@@ -13,16 +22,18 @@ import {
   Timestamp,
   where,
 } from "@react-native-firebase/firestore";
+import { TriggerRef } from "@rn-primitives/select";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
+  Platform,
   ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Returns a pastel color based on the hash of the name.
 export function getAvatarColor(name: string) {
@@ -96,6 +107,33 @@ export default function Messenger() {
   const userArray = useSession().userData as FirebaseAuthUser[];
   const sessionUser = userArray[0] as FirebaseAuthUser;
 
+  //Chat refresh state
+  const [refreshChats, setRefreshChats] = useState(0);
+  const handleChatRefresh = () => {
+    setRefreshChats((prev) => prev + 1);
+  };
+
+  // Select component stuff
+  const ref = React.useRef<TriggerRef>(null);
+  const insets = useSafeAreaInsets();
+  const contentInsets = {
+    top: insets.top,
+    bottom: Platform.select({
+      ios: insets.bottom,
+      android: insets.bottom + 24,
+    }),
+    left: 12,
+    right: 12,
+  };
+  function onTouchStart() {
+    ref.current?.open();
+  }
+
+  // Get all athletes for select
+  const [userQueryResults, setUserQueryResults] = useState<FirebaseAuthUser[]>(
+    []
+  );
+
   // Sanitizes chat name to prevent injection and limit length.
   const sanitizeChatName = (input: string) => {
     // Allow only letters, numbers, spaces, and basic punctuation, max 32 chars
@@ -140,20 +178,11 @@ export default function Messenger() {
     // Sanitize user input before using it
     const trimmedName = sanitizeChatName(chatName.trim());
     if (trimmedName) {
-      // Check if a chat with this name already exists (case-insensitive)
       if (await handleExistingChat(isGroupChat)) {
         Alert.alert(
           "Chat Exists",
           "Error: A chat with these members already exists."
         );
-        // console.log(`[handleAddChat] Chat already exists:`, existingChat);
-        // // Redirect to existing chat
-        // setChatName("");
-        // setShowInput(false);
-        // router.push({
-        //   pathname: "/chat/[chatId]",
-        //   params: { chatId: existingChat.id, name: existingChat.name },
-        // });
         return;
       }
       try {
@@ -194,6 +223,17 @@ export default function Messenger() {
     }
   };
 
+  useEffect(() => {
+    const fetchUsers = async () => {
+      const results = await getDocuments<FirebaseAuthUser>(
+        "",
+        query(collection(DB, "authUsers"), where("role", "==", "athlete"))
+      );
+      setUserQueryResults(results);
+    };
+    fetchUsers();
+  }, []);
+
   // Listen for Firestore updates
   useEffect(() => {
     if (IS_TEST_LOGGING_ENABLED) {
@@ -233,7 +273,7 @@ export default function Messenger() {
       unsubscribe();
       messageUnsubscribers.forEach((unsub) => unsub());
     };
-  }, []);
+  }, [sessionUser, refreshChats]);
 
   if (IS_TEST_LOGGING_ENABLED) {
     console.log(
@@ -291,14 +331,12 @@ export default function Messenger() {
                 <Text className="font-semibold text-base text-gray-900 mb-0.5">
                   {conv.name}
                 </Text>
-                <Text
-                  className="text-sm text-gray-500"
-                  numberOfLines={1}
-                ></Text>
-                {
-                  //TODO: Add feature: Show last message preview
-                  "No messages yet"
-                }
+                <Text className="text-sm text-gray-500" numberOfLines={1}>
+                  {
+                    //TODO: Add last message preview
+                    "No messages yet"
+                  }
+                </Text>
               </View>
               <View className="items-end ml-3">
                 <Text className="text-xs text-gray-400 mb-1">
@@ -327,7 +365,7 @@ export default function Messenger() {
         <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
           <View className="bg-white rounded-xl border p-6 w-72 items-center shadow ">
             <View className="w-full flex flex-row justify-between items-center">
-              <TextInput
+              {/* <TextInput
                 value={chatName}
                 onChangeText={(text) => {
                   if (IS_TEST_LOGGING_ENABLED) {
@@ -350,7 +388,34 @@ export default function Messenger() {
                 returnKeyType="send"
                 blurOnSubmit={true}
                 autoFocus
-              />
+              /> */}
+              <Select>
+                <SelectTrigger
+                  ref={ref}
+                  className="w-full"
+                  onTouchStart={onTouchStart}
+                >
+                  <SelectValue placeholder="Select User" />
+                </SelectTrigger>
+                <SelectContent insets={contentInsets} className="">
+                  <SelectGroup>
+                    <SelectLabel>
+                      {sessionUser.role === "coach" ? "Athletes" : "Coaches"}
+                      {userQueryResults.map((user) => {
+                        return (
+                          <SelectItem
+                            key={user.id}
+                            value={user.id}
+                            label={user.name}
+                          >
+                            {user.name}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectLabel>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </View>
             <TouchableOpacity
               onPress={() => {
