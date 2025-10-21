@@ -1,6 +1,6 @@
 // components/AthleteSelect.tsx
 import baseStyles from "@/_utils/css";
-import { Athlete } from "@/types/livetracking";
+import { Athlete } from "@/types/liveTrackingTypes";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import React, { useMemo } from "react";
 import {

@@ -1,4 +1,4 @@
-import { FirebaseBaseDocument } from "./db";
+import { FirebaseBaseDocument } from "./dbTypes";
 
 export interface TeamSession extends FirebaseBaseDocument {
   teamId: string;
@@ -15,10 +15,11 @@ export interface TeamMember extends FirebaseBaseDocument {
   roleInTeam: "COACH" | "ATHLETE";
 }
 export interface Team extends FirebaseBaseDocument {
-    name: string;
-    coachId: string;
-    color: string;
-    description?: string | undefined;
-    createdAt: any;
-    updatedAt: any;
+  name: string;
+  coachId: string;
+  color: string;
+  description?: string | undefined;
+  createdAt: any;
+  updatedAt: any;
+  memberIds: string[];
 }

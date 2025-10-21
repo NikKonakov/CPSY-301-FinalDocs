@@ -6,10 +6,10 @@ import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/ctx";
+import { useSession } from "@/context/authContext";
 
 import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/auth";
+import { FirebaseAuthUser } from "@/types/authTypes";
 import {
   collection,
   FirebaseFirestoreTypes,

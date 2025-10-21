@@ -6,7 +6,7 @@ import "react-native-reanimated";
 import "../global.css";
 // If using Expo Router, import your CSS file in the app/_layout.tsx file
 
-import { SessionProvider, useSession } from "@/context/ctx";
+import { SessionProvider, useSession } from "@/context/authContext";
 
 export default function RootLayout() {
   const [loaded] = useFonts({

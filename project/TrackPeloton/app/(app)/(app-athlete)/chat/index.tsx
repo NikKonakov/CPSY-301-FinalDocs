@@ -4,7 +4,7 @@ import {
   DB,
   listenToCollection,
 } from "@/firebase/firestoreFunctions";
-import { Chat } from "@/types/messenger";
+import { Chat } from "@/types/messengerTypes";
 import { FontAwesome } from "@expo/vector-icons";
 import {
   collection,

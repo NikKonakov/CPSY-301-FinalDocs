@@ -1,20 +1,18 @@
-import { useSession } from "@/context/ctx";
+import { useSession } from "@/context/authContext";
 import "@/global.css";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import * as WebBrowser from "expo-web-browser";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginPage() {
-  const {signIn} = useSession();
+  const { signIn } = useSession();
 
-  return(
+  return (
     <View style={styles.container}>
       <View style={styles.card}>
-        
         <Text style={styles.title}>Welcome to TrackPeloton</Text>
         <Text style={styles.subtitle}>Sign In with Google</Text>
         <View style={styles.divider} />

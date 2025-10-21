@@ -9,10 +9,13 @@ import {
 } from "@/components/ui/select";
 import { SkeletonPreview } from "@/components/ui/skeletonUserPrevuiew";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/ctx";
+import { useSession } from "@/context/authContext";
+import { useChatContext } from "@/context/chatContext";
 import { addDocument, DB, getDocuments } from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/auth";
-import { Chat } from "@/types/messenger";
+import { FirebaseAuthUser } from "@/types/authTypes";
+import { FirebaseDocumentSnapshot } from "@/types/dbTypes";
+import { Chat, ChatX, Message } from "@/types/messengerTypes";
+import { Team } from "@/types/teamsTypes";
 import { FontAwesome } from "@expo/vector-icons";
 import {
   collection,
@@ -22,7 +25,6 @@ import {
   Timestamp,
   where,
 } from "@react-native-firebase/firestore";
-import { TriggerRef } from "@rn-primitives/select";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -100,21 +102,49 @@ export default function Messenger() {
   // Popup state and input
   const [showInput, setShowInput] = useState(false);
   const [chatName, setChatName] = useState("");
-  const [conversations, setConversations] = useState<Chat[]>([]);
   const [isLoading, setLoading] = useState(true);
+  const [selectIsGroupChat, setSelectIsGroupChat] = useState(false);
+  const [existingTeams, setExistingTeams] = useState<Team[]>([]);
+  const [selectedTeamOrUser, setSelectedTeamOrUser] = useState<
+    FirebaseAuthUser[] | Team[] | null
+  >(null);
+
+  // Use context state instead of local state
+  const { selectedChat, setSelectedChat, conversations, setConversations } =
+    useChatContext();
 
   // Firestore user management
   const userArray = useSession().userData as FirebaseAuthUser[];
   const sessionUser = userArray[0] as FirebaseAuthUser;
+
+  // Helper function to get conversations as sorted array
+  const getConversationsArray = (): ChatX[] => {
+    return Array.from(conversations.values()).sort((a, b) => {
+      const aTime = a.lastMessageTime || a.updatedAt;
+      const bTime = b.lastMessageTime || b.updatedAt;
+      return (bTime?.toMillis() || 0) - (aTime?.toMillis() || 0);
+    });
+  };
 
   //Chat refresh state
   const [refreshChats, setRefreshChats] = useState(0);
   const handleChatRefresh = () => {
     setRefreshChats((prev) => prev + 1);
   };
+  const handleLocalReroute = (chatId: string, chatName: string) => {
+    handleChatRefresh();
+    setSelectedChat(conversations.get(chatId) as ChatX);
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log(`[handleLocalReroute] Selected chat set:`, selectedChat);
+      console.log(
+        `[handleLocalReroute] Actual chat object:`,
+        conversations.get(chatId)
+      );
+    }
+    redirectToChat(chatId, chatName);
+  };
 
   // Select component stuff
-  const ref = React.useRef<TriggerRef>(null);
   const insets = useSafeAreaInsets();
   const contentInsets = {
     top: insets.top,
@@ -125,9 +155,6 @@ export default function Messenger() {
     left: 12,
     right: 12,
   };
-  function onTouchStart() {
-    ref.current?.open();
-  }
 
   // Get all athletes for select
   const [userQueryResults, setUserQueryResults] = useState<FirebaseAuthUser[]>(
@@ -145,19 +172,12 @@ export default function Messenger() {
     return sanitized;
   };
 
-  const queryUsersByEmail = async (email: string) => {
-    return await getDocuments<FirebaseAuthUser>(
-      "",
-      query(
-        collection(DB, "authUsers"),
-        where("email", "==", sanitizeChatName(email))
-      ),
-      IS_TEST_LOGGING_ENABLED
-    );
-  };
-
-  const handleExistingChat = async (isGroupChat: boolean): Promise<boolean> => {
-    const returnedConverastions = await getDocuments<Chat>(
+  const handleExistingChat = async (
+    targetUserIds: string[],
+    isGroupChat: boolean
+  ): Promise<Chat | null> => {
+    // Get all conversations where the current user is a member
+    const returnedConversations = await getDocuments<Chat>(
       "",
       query(
         collection(DB, "conversations"),
@@ -166,73 +186,143 @@ export default function Messenger() {
       ),
       IS_TEST_LOGGING_ENABLED
     );
-    return returnedConverastions.length > 0;
+
+    // For direct messages (1-on-1), check if a chat exists with exactly these 2 users
+    if (!isGroupChat && targetUserIds.length === 1) {
+      const existingChat = returnedConversations.find((chat) => {
+        // Chat should have exactly 2 members: current user + target user
+        return (
+          chat.memberIds.length === 2 &&
+          chat.memberIds.includes(targetUserIds[0])
+        );
+      });
+      return existingChat || null;
+    }
+
+    // For group chats, check if a chat exists with the exact same members
+    if (isGroupChat) {
+      const allMemberIds = [sessionUser?.id, ...targetUserIds].sort();
+      const existingChat = returnedConversations.find((chat) => {
+        const chatMemberIds = [...chat.memberIds].sort();
+        return (
+          chatMemberIds.length === allMemberIds.length &&
+          chatMemberIds.every((id, index) => id === allMemberIds[index])
+        );
+      });
+      return existingChat || null;
+    }
+
+    return null;
   };
 
   // Handles adding a new chat or redirecting to an existing one.
   const handleAddChat = async (
-    memberIds: string[],
+    inputObject: FirebaseAuthUser[] | Team[] | null,
     chatname: string = "",
     isGroupChat: boolean = false
   ) => {
-    // Sanitize user input before using it
-    const trimmedName = sanitizeChatName(chatName.trim());
-    if (trimmedName) {
-      if (await handleExistingChat(isGroupChat)) {
-        Alert.alert(
-          "Chat Exists",
-          "Error: A chat with these members already exists."
-        );
-        return;
+    // Validate input
+    if (!inputObject || inputObject.length === 0) {
+      Alert.alert("No Members Selected", "Please select at least one member.");
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.error("[handleAddChat] No members selected.", inputObject);
       }
-      try {
-        const avatarColor = getRandomPastelColor();
-        if (IS_TEST_LOGGING_ENABLED)
-          console.log(
-            `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
-          );
+      return;
+    }
 
-        const chatId = await addDocument<Chat>(
-          {
-            id: "", // Firestore will auto-generate the ID
-            name: trimmedName,
-            memberIds: [], // Initially empty, can be populated later
-            createdAt: Timestamp.now(),
-            updatedAt: Timestamp.now(),
-            avatarColor: avatarColor, // Store the generated color with the chat
-            isGroupChat: false,
-            isDeleted: false,
-          },
-          "conversations"
-        );
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
-        }
-        setChatName("");
-        setShowInput(false);
-        // Navigate to the real chat
-        router.push({
-          pathname: "/chat/[chatId]",
-          params: { chatId: chatId, name: trimmedName },
-        });
-      } catch (error) {
-        console.error("[handleAddChat] Error adding chat:", error);
-      }
+    // Sanitize user input before using it
+    let trimmedName;
+    try {
+      trimmedName = sanitizeChatName(chatname.trim());
+    } catch (error) {
+      console.warn("[handleAddChat] Error sanitizing chat name:", error);
+      trimmedName = "";
+    }
+    let userIds: string[] = [];
+    console.log(`[handleAddChat] P1:`, inputObject);
+    if (!isGroupChat) {
+      trimmedName = `${sessionUser?.name} & ${inputObject[0]?.name}`;
+      //Casting type because we know it's a user array in this case
+      (inputObject as FirebaseAuthUser[]).forEach((member) => {
+        userIds.push(member.id);
+      });
     } else {
-      console.error("[handleAddChat] Chat name is empty after sanitization.");
+      trimmedName = `${inputObject[0]?.name}'s Group Chat`;
+      (inputObject as Team[]).forEach((team) => {
+        userIds = userIds.concat(team.memberIds);
+      });
+    }
+    const existingChat = await handleExistingChat(userIds, isGroupChat);
+    if (existingChat !== null) {
+      Alert.alert("Chat Exists", "Redirecting to existing chat.");
+      handleLocalReroute(existingChat.id, existingChat.name);
+      return;
+    }
+    try {
+      const avatarColor = getRandomPastelColor();
+      if (IS_TEST_LOGGING_ENABLED)
+        console.log(
+          `[handleAddChat] Creating new chat with name: "${trimmedName}", avatarColor: "${avatarColor}"`
+        );
+
+      const chatId = await addDocument<Chat>(
+        {
+          id: "", // Firestore will auto-generate the ID
+          name: trimmedName,
+          memberIds: [...userIds, sessionUser?.id as string],
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+          avatarColor: avatarColor, // Store the generated color with the chat
+          isGroupChat: isGroupChat,
+          isDeleted: false,
+        },
+        "conversations"
+      );
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
+      }
+      setChatName("");
+      setShowInput(false);
+      // Navigate to the real chat
+      handleLocalReroute(chatId, trimmedName);
+    } catch (error) {
+      console.error("[handleAddChat] Error adding chat:", error);
     }
   };
 
+  // Fetch users for select dropdown
   useEffect(() => {
     const fetchUsers = async () => {
-      const results = await getDocuments<FirebaseAuthUser>(
-        "",
-        query(collection(DB, "authUsers"), where("role", "==", "athlete"))
+      setUserQueryResults(
+        await getDocuments<FirebaseAuthUser>(
+          "",
+          query(collection(DB, "authUsers"), where("role", "==", "athlete"))
+        )
       );
-      setUserQueryResults(results);
     };
     fetchUsers();
   }, []);
+
+  // Fetch existing teams for the user
+  useEffect(() => {
+    const fetchTeams = async () => {
+      setExistingTeams(
+        await getDocuments<Team>(
+          "",
+          query(
+            collection(DB, "teams"),
+            where("coachId", "==", sessionUser?.id)
+          )
+        )
+      );
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log(
+          `[Messenger] Fetched existing teams for user ${sessionUser?.id}`
+        );
+      }
+    };
+    fetchTeams();
+  }, [sessionUser?.id]);
 
   // Listen for Firestore updates
   useEffect(() => {
@@ -240,8 +330,9 @@ export default function Messenger() {
       console.log("[Messenger] useEffect: Setting up Firestore listeners.");
     }
     let messageUnsubscribers: (() => void)[] = [];
-    // Use generic listenToCollection for conversations
-    const unsubscribe = onSnapshot(
+
+    // Listen to conversations
+    const conversationsUnsubscribe = onSnapshot(
       query(
         collection(DB, "conversations"),
         where("isDeleted", "==", false),
@@ -254,15 +345,78 @@ export default function Messenger() {
         }
         if (snapshot !== null) {
           const data = snapshot.docs.map(
-            (doc) => ({ id: doc.id, ...doc.data() }) as Chat
+            (doc: FirebaseDocumentSnapshot<Chat>) =>
+              ({ ...doc._data, id: doc.id }) as Chat
           );
           if (IS_TEST_LOGGING_ENABLED) {
-            console.log("[Messenger] Firestore snapshot received:", data);
+            console.log("[Messenger] Conversations data:", data);
           }
-          setConversations(data);
+
+          // Initialize conversations in Map with empty messages
+          data.forEach((conv: Chat) => {
+            setConversations((prev) => {
+              const newMap = new Map(prev);
+              newMap.set(conv.id, {
+                ...conv,
+                messages: [],
+                lastMessageTime: conv.updatedAt,
+              });
+              return newMap;
+            });
+          });
+
+          // Clean up old message listeners
+          messageUnsubscribers.forEach((unsub) => unsub());
+
+          // Set up message listeners for each conversation
+          messageUnsubscribers = data.map((conv: Chat) => {
+            return onSnapshot(
+              query(
+                collection(DB, "conversations", conv.id, "messages"),
+                orderBy("createdAt", "asc")
+              ),
+              (msgSnapshot) => {
+                const messages = msgSnapshot.docs.map(
+                  (doc: any) => ({ ...doc.data(), id: doc.id }) as Message
+                );
+
+                // Update messages for this specific conversation
+                setConversations((prev) => {
+                  const newMap = new Map(prev);
+                  const existing = newMap.get(conv.id);
+                  if (existing) {
+                    const sortedMessages = messages.sort(
+                      (a: Message, b: Message) =>
+                        (a.createdAt?.toMillis() || 0) -
+                        (b.createdAt?.toMillis() || 0)
+                    );
+                    newMap.set(conv.id, {
+                      ...existing,
+                      messages: sortedMessages,
+                      lastMessageTime:
+                        sortedMessages[sortedMessages.length - 1]?.createdAt ||
+                        existing.updatedAt,
+                    });
+                  }
+                  return newMap;
+                });
+
+                if (IS_TEST_LOGGING_ENABLED) {
+                  console.log(
+                    `[chatId: ${conv.id}] Updated with ${messages.length} messages.`
+                  );
+                }
+              },
+              (error) => {
+                console.error(
+                  `[chatId: ${conv.id}] Error listening to messages:`,
+                  error
+                );
+              }
+            );
+          });
         }
         setLoading(false);
-        // Set up message listeners for each conversation
       }
     );
 
@@ -270,14 +424,17 @@ export default function Messenger() {
       if (IS_TEST_LOGGING_ENABLED) {
         console.log("[Messenger] useEffect cleanup: Unsubscribing listeners.");
       }
-      unsubscribe();
+      conversationsUnsubscribe();
       messageUnsubscribers.forEach((unsub) => unsub());
     };
-  }, [sessionUser, refreshChats]);
+  }, [sessionUser, refreshChats, setConversations]);
+
+  // Get sorted conversations array for rendering
+  const conversationsArray = getConversationsArray();
 
   if (IS_TEST_LOGGING_ENABLED) {
     console.log(
-      `[Messenger] Rendering. loading: ${isLoading}, conversations: ${conversations.length}, showInput: ${showInput}`
+      `[Messenger] Rendering. loading: ${isLoading}, conversations: ${conversationsArray.length}, showInput: ${showInput}`
     );
   }
 
@@ -307,53 +464,53 @@ export default function Messenger() {
           <SkeletonPreview />
           <SkeletonPreview />
         </View>
-      ) : conversations.length === 0 ? (
+      ) : conversationsArray.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Text className="text-base text-gray-400">No messages</Text>
         </View>
       ) : (
         <ScrollView className="flex-1">
-          {conversations.map((conv: Chat) => (
-            <TouchableOpacity
-              key={conv.id}
-              className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
-              onPress={() => {
-                if (IS_TEST_LOGGING_ENABLED) {
-                  console.log(
-                    `[Messenger] Conversation pressed. id: "${conv.id}", name: "${conv.name}"`
-                  );
-                }
-                redirectToChat(conv.id, conv.name);
-              }}
-            >
-              <Avatar name={conv.name} />
-              <View className="flex-1 ml-4">
-                <Text className="font-semibold text-base text-gray-900 mb-0.5">
-                  {conv.name}
-                </Text>
-                <Text className="text-sm text-gray-500" numberOfLines={1}>
-                  {
-                    //TODO: Add last message preview
-                    "No messages yet"
+          {conversationsArray.map((conv: ChatX) => {
+            const lastMessage = conv.messages[conv.messages.length - 1];
+            return (
+              <TouchableOpacity
+                key={conv.id}
+                className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
+                onPress={() => {
+                  if (IS_TEST_LOGGING_ENABLED) {
+                    console.log(
+                      `[Messenger] Conversation pressed. id: "${conv.id}", name: "${conv.name}"`
+                    );
                   }
-                </Text>
-              </View>
-              <View className="items-end ml-3">
-                <Text className="text-xs text-gray-400 mb-1">
-                  {conv.createdAt?.toDate().toLocaleDateString()}
-                </Text>
-                {/*
-                //TODO: Unread count feature 
-                {conv.unreadCount > 0 && (
-                  <View className="min-w-[18px] px-1.5 h-[18px] rounded-full bg-blue-600 items-center justify-center mt-0.5">
-                    <Text className="text-white font-bold text-xs">
-                      {conv.unreadCount}
-                    </Text>
-                  </View>
-                )} */}
-              </View>
-            </TouchableOpacity>
-          ))}
+                  handleLocalReroute(conv.id, conv.name);
+                }}
+              >
+                <Avatar name={conv.name} />
+                <View className="flex-1 ml-4">
+                  <Text className="font-semibold text-base text-gray-900 mb-0.5">
+                    {conv.isGroupChat
+                      ? conv.name || "Unnamed Group Chat"
+                      : conv.name || "Direct Message"}
+                  </Text>
+                  <Text className="text-sm text-gray-500" numberOfLines={1}>
+                    {lastMessage?.content || "No messages yet"}
+                  </Text>
+                </View>
+                <View className="items-end ml-3">
+                  <Text className="text-xs text-gray-400 mb-1">
+                    {conv.createdAt?.toDate().toLocaleDateString()}
+                  </Text>
+                  {conv.unreadCount && conv.unreadCount > 0 && (
+                    <View className="min-w-[18px] px-1.5 h-[18px] rounded-full bg-blue-600 items-center justify-center mt-0.5">
+                      <Text className="text-white font-bold text-xs">
+                        {conv.unreadCount}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       )}
 
@@ -365,55 +522,80 @@ export default function Messenger() {
         <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
           <View className="bg-white rounded-xl border p-6 w-72 items-center shadow ">
             <View className="w-full flex flex-row justify-between items-center">
-              {/* <TextInput
-                value={chatName}
-                onChangeText={(text) => {
-                  if (IS_TEST_LOGGING_ENABLED) {
-                    console.log(
-                      `[Messenger] Chat name input changed: "${text}"`
+              <Select
+                onValueChange={(option) => {
+                  const objectId = option?.value;
+                  if (objectId) {
+                    if (IS_TEST_LOGGING_ENABLED) {
+                      console.log(`[Messenger] User selected: ${objectId}`);
+                    }
+                    const selectedUser = userQueryResults.find(
+                      (u) => u.id === objectId
                     );
-                  }
-                  // setChatName(sanitizeChatName(text));
-                }}
-                placeholder="Search for people"
-                className="border border-gray-300 rounded-lg p-2.5 bg-gray-100 mb-3 w-full"
-                onSubmitEditing={async () => {
-                  if (IS_TEST_LOGGING_ENABLED) {
-                    console.log(
-                      `[Messenger] Chat name input submitted: "${chatName}"`
+                    const selectedTeam = existingTeams.find(
+                      (t) => t.id === objectId
                     );
+                    // Append functionality to include multiple users
+                    if (selectedUser) {
+                      setSelectedTeamOrUser([selectedUser]);
+                      setSelectIsGroupChat(false);
+                      if (IS_TEST_LOGGING_ENABLED) {
+                        console.log(`[Messenger] Selected chat users:`, [
+                          selectedUser,
+                        ]);
+                      }
+                    } else if (selectedTeam) {
+                      setSelectedTeamOrUser([selectedTeam]);
+                      setSelectIsGroupChat(true);
+                      if (IS_TEST_LOGGING_ENABLED) {
+                        console.log(`[Messenger] Selected chat users:`, [
+                          selectedTeam,
+                        ]);
+                      }
+                    }
                   }
-                  // setUserQueryResults(await queryUsersByEmail(chatName));
                 }}
-                returnKeyType="send"
-                blurOnSubmit={true}
-                autoFocus
-              /> */}
-              <Select>
-                <SelectTrigger
-                  ref={ref}
-                  className="w-full"
-                  onTouchStart={onTouchStart}
-                >
-                  <SelectValue placeholder="Select User" />
+              >
+                <SelectTrigger className="w-full border rounded-md border-slate-400 mb-4">
+                  <SelectValue
+                    className="text-foreground text-sm"
+                    placeholder="Select a user"
+                  />
                 </SelectTrigger>
-                <SelectContent insets={contentInsets} className="">
+                <SelectContent
+                  insets={contentInsets}
+                  className="w-full border border-slate-400 rounded-md mt-4"
+                >
                   <SelectGroup>
                     <SelectLabel>
-                      {sessionUser.role === "coach" ? "Athletes" : "Coaches"}
-                      {userQueryResults.map((user) => {
-                        return (
-                          <SelectItem
-                            key={user.id}
-                            value={user.id}
-                            label={user.name}
-                          >
-                            {user.name}
-                          </SelectItem>
-                        );
-                      })}
+                      {sessionUser.role === "coach"
+                        ? "Your Athletes"
+                        : " Your Coaches"}
                     </SelectLabel>
+                    {userQueryResults.map((user) => (
+                      <SelectItem
+                        key={user.id}
+                        label={user.name || user.email}
+                        value={user.id}
+                      >
+                        {user.name || user.email}
+                      </SelectItem>
+                    ))}
                   </SelectGroup>
+                  {existingTeams.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Your Teams</SelectLabel>
+                      {existingTeams.map((team) => (
+                        <SelectItem
+                          key={team.id}
+                          label={team.name || team.id}
+                          value={team.id}
+                        >
+                          {team.name || team.id}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
                 </SelectContent>
               </Select>
             </View>
@@ -422,7 +604,7 @@ export default function Messenger() {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Add button pressed in popup.");
                 }
-                // handleAddChat();
+                handleAddChat(selectedTeamOrUser, chatName, selectIsGroupChat);
               }}
               className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
             >
@@ -433,7 +615,7 @@ export default function Messenger() {
                 if (IS_TEST_LOGGING_ENABLED) {
                   console.log("[Messenger] Cancel button pressed in popup.");
                 }
-                // setShowInput(false);
+                setShowInput(false);
               }}
               className="py-1.5 px-6"
             >

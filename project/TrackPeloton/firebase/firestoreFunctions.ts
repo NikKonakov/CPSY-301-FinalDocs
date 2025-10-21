@@ -1,4 +1,4 @@
-import { TeamSession } from "@/types/teams";
+import { TeamSession } from "@/types/teamsTypes";
 import {
   addDoc,
   collection,
@@ -22,7 +22,7 @@ import {
   FirebaseDocumentSnapshot,
   FirebaseReturnedDocument,
   IConvertDataToDBFormat,
-} from "./../types/db";
+} from "../types/dbTypes";
 
 export const DB = getFirestore();
 export const DB_COLLECTION_AUTHUSERS = collection(DB, "authUsers");
@@ -312,6 +312,7 @@ export const updateDocument = async <
 >(
   object: UpdateData<T> & FirebaseBaseDocument,
   pCollection: string,
+  pQuery: QueryConstraint = query(collection(DB, pCollection)),
   isTest: boolean = false
 ) => {
   let originalFetch;

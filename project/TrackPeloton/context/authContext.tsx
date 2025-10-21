@@ -12,7 +12,7 @@ import {
   updateDocument,
 } from "@/firebase/firestoreFunctions";
 import { useStorageState } from "@/hooks/useStorageState";
-import { FirebaseAuthUser, type AuthPayload } from "@/types/auth";
+import { FirebaseAuthUser, type AuthPayload } from "@/types/authTypes";
 import {
   getAuth,
   GoogleAuthProvider,

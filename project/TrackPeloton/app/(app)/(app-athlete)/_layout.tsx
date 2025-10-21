@@ -4,9 +4,9 @@ import { Platform } from "react-native";
 
 import { HapticTab } from "@/components/HapticTab";
 import TabBarBackground from "@/components/ui/TabBarBackground";
-import { useSession } from "@/context/ctx";
+import { useSession } from "@/context/authContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { FirebaseAuthUser } from "@/types/auth";
+import { FirebaseAuthUser } from "@/types/authTypes";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 export default function TabbedAthleteView() {

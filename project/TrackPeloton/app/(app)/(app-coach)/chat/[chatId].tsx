@@ -1,14 +1,10 @@
 import { getAvatarColor } from "@/app/(app)/(app-coach)/chat/index";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/ctx";
-import {
-  addDocumentWithQuery,
-  DB,
-  listenToCollectionWithRef,
-} from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/auth";
-import { FirebaseDocumentSnapshot } from "@/types/db";
-import { AvatarProps, Message } from "@/types/messenger";
+import { useSession } from "@/context/authContext";
+import { useChatContext } from "@/context/chatContext";
+import { addDocumentWithQuery, DB } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/authTypes";
+import { Message } from "@/types/messengerTypes";
 import { FontAwesome } from "@expo/vector-icons";
 import {
   collection,
@@ -30,38 +26,36 @@ import {
   View,
 } from "react-native";
 
-// Avatar component for displaying sender's initial with colored background.
-function Avatar({ name, actualName }: AvatarProps) {
-  const displayName = actualName || name;
-  const color = getAvatarColor(displayName);
-  const initial =
-    displayName && typeof displayName === "string" && displayName.length > 0
-      ? displayName.trim()[0].toUpperCase()
-      : "?";
-  return (
-    <View
-      className="w-8 h-8 rounded-full items-center justify-center mx-1 border-2 border-white"
-      style={{ backgroundColor: color }}
-    >
-      <Text className="text-white font-bold text-base">{initial}</Text>
-    </View>
-  );
-}
-
 // ChatScreen main component for displaying and managing chat messages.
 export default function ChatScreen() {
   const { chatId, name } = useLocalSearchParams();
   const [input, setInput] = useState("");
   const [infoVisible, setInfoVisible] = useState(false);
-  const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const userArray = useSession().userData as FirebaseAuthUser[];
   const sessionUser = userArray[0] as FirebaseAuthUser;
+
+  // Get conversation data from context
+  const { getConversation } = useChatContext();
+  const currentChat = chatId ? getConversation(chatId as string) : null;
+
+  // Get messages from the context conversation
+  const messages = currentChat?.messages || [];
+  const members = currentChat?.memberIds.length || 2;
+
+  // Update loading state when conversation is available
+  useEffect(() => {
+    if (currentChat !== undefined) {
+      setLoading(false);
+    }
+  }, [currentChat]);
+
   if (IS_TEST_LOGGING_ENABLED) {
-    console.log(`[chatId: ${chatId}] User:`, sessionUser);
+    console.log(`[chatId: ${chatId}] Current chat from context:`, currentChat);
+    console.log(`[chatId: ${chatId}] Messages count:`, messages.length);
   }
-  const members = 2; // DEFAULT VALUE
   // Delete chat and its messages.
   const deleteChat = async (isTest: boolean = false) => {
     if (!chatId) return;
@@ -80,41 +74,6 @@ export default function ChatScreen() {
   };
 
   // Listen for Firestore updates for this chat.
-  useEffect(() => {
-    if (IS_TEST_LOGGING_ENABLED) {
-      console.log(`[chatId: ${chatId}] Setting up Firestore listener...`);
-    }
-    const unsubscribe = listenToCollectionWithRef(
-      async (msgs: FirebaseDocumentSnapshot<Message>[]) => {
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log(
-            `[chatId: ${chatId}] Firestore listener triggered with ${msgs.length} messages.`
-          );
-          console.log(msgs);
-        }
-        setMessages(
-          msgs.map((m) => {
-            if (m._data) {
-              return { ...m._data, id: m.id };
-            }
-            return m;
-          })
-        );
-        setLoading(false);
-        setError(null); // Clear error on success
-      },
-      collection(DB, "conversations", chatId as string, "messages")
-    );
-    if (IS_TEST_LOGGING_ENABLED) {
-      console.log(`[chatId: ${chatId}] Messages: `, messages);
-    }
-    // // Fallback timeout in case Firestore hangs
-    // const timeout = setTimeout(() => setLoading(false), 5000);
-    return () => {
-      unsubscribe();
-      // clearTimeout(timeout);
-    };
-  }, []);
 
   // Send a new message to Firestore.
   const sendMessage = async () => {
@@ -134,15 +93,22 @@ export default function ChatScreen() {
         },
         query(collection(DB, "conversations", chatId as string, "messages"))
       );
+
+      // Update conversation's updatedAt timestamp to trigger re-sort
+      await updateDoc(doc(DB, "conversations", chatId as string), {
+        updatedAt: Timestamp.now(),
+      });
+
       setInput("");
     } catch (error) {
       console.error("Error sending message:", error);
+      setError("Failed to send message");
     }
   };
 
-  if (IS_TEST_LOGGING_ENABLED) {
-    console.log(`[chatId: ${chatId}] Messages state:`, messages);
-  }
+  // if (IS_TEST_LOGGING_ENABLED) {
+  //   console.log(`[chatId: ${chatId}] Messages state:`, messages);
+  // }
 
   return (
     <View className="flex-1 bg-gray-50">
@@ -239,7 +205,7 @@ export default function ChatScreen() {
             </View>
           ) : (
             messages.map((msg: Message) => {
-              const isSelf = msg.senderName === sessionUser?.name;
+              const isSelf = msg.senderId === sessionUser?.id;
               const defaultAvatarUrl =
                 "https://lh3.googleusercontent.com/a/ACg8ocJgytMzdZvESr0KDP3QjiPknQzwarrJCfLenW81CTnMAmBW62S6=s96-c";
               return (

@@ -1,5 +1,5 @@
-import { useSession } from "@/context/ctx";
-import { FirebaseAuthUser } from "@/types/auth";
+import { useSession } from "@/context/authContext";
+import { FirebaseAuthUser } from "@/types/authTypes";
 import { router, Stack } from "expo-router";
 import Drawer from "expo-router/drawer";
 import React from "react";
@@ -74,10 +74,7 @@ const StackLayout = () => {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(app-coach)" options={{ headerShown: false }} />
       <Stack.Screen name="(app-athlete)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="athlete-manager"
-        options={{ headerShown: false }}
-      />
+      <Stack.Screen name="athlete-manager" options={{ headerShown: false }} />
     </Stack>
   );
 };

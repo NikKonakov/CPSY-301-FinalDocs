@@ -1,10 +1,20 @@
-import { getDocuments, updateDocument } from "@/firebase/firestoreFunctions";
+import { useSession } from "@/context/authContext";
+import {
+  addDocumentWithQuery,
+  DB,
+  getDocuments,
+  updateDocument,
+} from "@/firebase/firestoreFunctions";
 import styles from "@/styles/athlete-manager.style";
-import { FirebaseAthleteUser } from "@/types/auth";
-import { Team } from "@/types/teams";
+import { FirebaseAthleteUser, FirebaseAuthUser } from "@/types/authTypes";
+import { Team } from "@/types/teamsTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import firestore, { Timestamp } from "@react-native-firebase/firestore";
-import { useRouter } from "expo-router";
+import firestore, {
+  collection,
+  query,
+  Timestamp,
+  where,
+} from "@react-native-firebase/firestore";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -18,7 +28,21 @@ import {
 } from "react-native";
 
 export default function AthleteManagerScreen() {
-  const router = useRouter();
+  //Session user
+  const { session } = useSession();
+  const [sessionUser] = useState<FirebaseAuthUser>(
+    JSON.parse(session as string) as FirebaseAuthUser
+  );
+
+  // Test Data
+  const TEST_TEAMS_MEMBERS: string[] = [
+    "ZP9qHfrRi3ycZRSlsQO",
+    "Cntt3UgUaeYpB5nIPFl2",
+    "O6KXd2OMgFT1QXM8yzgn",
+    "g9qiEOKvUrwOraF8W4Om",
+    "jcnUdjt1ME90dU4PFE5Q",
+    "tAhAGetLSkm1emJ42EuW",
+  ];
 
   // Teams
   const [teams, setTeams] = useState<Team[]>([]);
@@ -70,18 +94,20 @@ export default function AthleteManagerScreen() {
 
   // Initial load
   useEffect(() => {
-    (async () => {
-      try {
-        await Promise.all([reloadTeams(), reloadAllAthletes()]); // load both teams and athletes in parallel to speed up
-      } finally {
-        setLoading(false);
-      }
-    })();
+    const loadData = async () => {
+      await reloadTeams();
+      await reloadAllAthletes();
+      setLoading(false);
+    };
+    loadData();
   }, []);
 
   // ---- Firestore: Teams ----
   async function reloadTeams() {
-    const list = await getDocuments<Team>("teams");
+    const list = await getDocuments<Team>(
+      "",
+      query(collection(DB, "teams"), where("coachId", "==", sessionUser.id))
+    );
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
     // If selected team is null and there are more than one team, select the first team by default
@@ -99,17 +125,19 @@ export default function AthleteManagerScreen() {
       return;
     }
 
-    await firestore()
-      .collection("teams")
-      .add({
+    await addDocumentWithQuery<Team>(
+      {
+        id: "", // will be auto-generated
+        memberIds: TEST_TEAMS_MEMBERS, //TODO: Remove later
         name,
         color: newTeamColor,
         description: newTeamDesc || "",
-        coachId: "coach-placeholder", // TODO: replace with actual coach ID
-        createdAt: firestore.Timestamp.now(),
-        updatedAt: firestore.Timestamp.now(),
-      });
-
+        coachId: sessionUser.id,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      },
+      query(collection(DB, "teams"))
+    );
     setNewTeamName("");
     setNewTeamColor("");
     setNewTeamDesc("");
@@ -128,15 +156,16 @@ export default function AthleteManagerScreen() {
     const name = editingName.trim();
     if (!name) return cancelEdit();
 
-    await firestore()
-      .collection("teams")
-      .doc(teamId)
-      .update({
+    await updateDocument<Team>(
+      {
+        id: teamId,
         name,
         color: editingColor,
         description: editingDesc || "",
-        updatedAt: firestore.Timestamp.now(),
-      });
+        updatedAt: Timestamp.now(),
+      },
+      "teams"
+    );
 
     cancelEdit();
     await reloadTeams();
@@ -198,6 +227,7 @@ export default function AthleteManagerScreen() {
     );
   }
 
+  //TODO: Move to Generics!
   // ---- Firestore: Athletes ----
   async function reloadAllAthletes() {
     setLoadingMembers(true);
@@ -303,23 +333,9 @@ export default function AthleteManagerScreen() {
 
   return (
     <View style={styles.page}>
-      {/* Back button row */}
-      <View style={styles.headerRow}>
-        <TouchableOpacity
-          onPress={() => router.back()} // go Back to previous screen
-          style={styles.headerBackBtn}
-        >
-          <Text style={styles.headerBackText}>
-            {" "}
-            <MaterialCommunityIcons name="arrow-left" size={17} /> Back to
-            Dashboard
-          </Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Title + Add row */}
       <View style={styles.headerTitleWrap}>
-        <Text style={styles.headerTitle}>Team List</Text>
+        <Text style={styles.headerTitle}>Your Teams</Text>
         <TouchableOpacity
           onPress={() => setShowCreateModal(true)}
           style={styles.headerAddBtn}

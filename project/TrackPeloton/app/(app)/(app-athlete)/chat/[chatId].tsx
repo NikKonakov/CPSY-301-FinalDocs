@@ -1,6 +1,6 @@
 import { getAvatarColor } from "@/app/(app)/(app-coach)/chat/index";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/ctx";
+import { useSession } from "@/context/authContext";
 import {
   addDocumentWithQuery,
   DB,
@@ -8,8 +8,8 @@ import {
   getDocuments,
   listenToCollectionWithRef,
 } from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/auth";
-import { AvatarProps, Message } from "@/types/messenger";
+import { FirebaseAuthUser } from "@/types/authTypes";
+import { AvatarProps, Message } from "@/types/messengerTypes";
 import { FontAwesome } from "@expo/vector-icons";
 import { collection, query, Timestamp } from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";

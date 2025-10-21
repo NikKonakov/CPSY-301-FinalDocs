@@ -4,9 +4,14 @@ import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
 import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
-import { useSession } from "@/context/ctx";
-import firestore, { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
-import { query, collection, where, onSnapshot } from "@react-native-firebase/firestore";
+import { useSession } from "@/context/authContext";
+import firestore, {
+  collection,
+  FirebaseFirestoreTypes,
+  onSnapshot,
+  query,
+  where,
+} from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
@@ -33,10 +38,9 @@ const isNext7Days = (d: Date) => {
   return d >= start && d <= end;
 };
 
-
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
-): (SessionCardProps & { meta?: { eventId?: string }; teamName?: string }) {
+): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
   const d: any = doc.data();
   const start = d?.startAt?.toDate?.() as Date | undefined;
   const end = d?.endAt?.toDate?.() as Date | undefined;
@@ -82,43 +86,50 @@ export default function HomeScreen() {
     return diffMin <= 30;
   };
 
-useEffect(() => {
-  const uid = userData?.user?.id;
-  if (!uid) return;
+  useEffect(() => {
+    const uid = userData?.user?.id;
+    if (!uid) return;
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
 
-  const q = query(collection(DB, "teamSessions"), where("createdBy", "==", uid));
+    const q = query(
+      collection(DB, "teamSessions"),
+      where("createdBy", "==", uid)
+    );
 
-  const unsub = onSnapshot(
-    q,
-    (snap) => {
-      const all = snap.docs.map(mapFS);
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const all = snap.docs.map(mapFS);
 
-      const filtered = all
-        .filter((c: SessionCardProps) => {
-          const start =
-            c?.time?.startTime &&
-            new Date(c.time.startTime instanceof Date ? c.time.startTime : c.time.startTime);
-          return start && start >= startOfToday;
-        })
-        .sort(
-          (a: SessionCardProps, b: SessionCardProps) =>
-            new Date(a.time.startTime).getTime() -
-            new Date(b.time.startTime).getTime()
-        );
+        const filtered = all
+          .filter((c: SessionCardProps) => {
+            const start =
+              c?.time?.startTime &&
+              new Date(
+                c.time.startTime instanceof Date
+                  ? c.time.startTime
+                  : c.time.startTime
+              );
+            return start && start >= startOfToday;
+          })
+          .sort(
+            (a: SessionCardProps, b: SessionCardProps) =>
+              new Date(a.time.startTime).getTime() -
+              new Date(b.time.startTime).getTime()
+          );
 
-      setCards(filtered);
-    },
-    (err) => {
-      console.warn("[home sessions] listen error:", err);
-      setCards([]);
-    }
-  );
+        setCards(filtered);
+      },
+      (err) => {
+        console.warn("[home sessions] listen error:", err);
+        setCards([]);
+      }
+    );
 
-  return () => unsub();
-}, [userData?.user?.id]);
+    return () => unsub();
+  }, [userData?.user?.id]);
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
