@@ -88,10 +88,6 @@ export default function ChatScreen() {
     }
   };
 
-  // if (IS_TEST_LOGGING_ENABLED) {
-  //   console.log(`[chatId: ${chatId}] Messages state:`, messages);
-  // }
-
   return (
     <View className="flex-1 bg-gray-50">
       {/* Messages */}

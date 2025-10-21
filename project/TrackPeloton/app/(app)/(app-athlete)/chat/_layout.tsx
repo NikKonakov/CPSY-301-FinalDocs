@@ -49,6 +49,9 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
         </View>
       </View>
 
+      {
+        //TODO: Fix button
+      }
       {/* Info Button */}
       <TouchableOpacity
         onPress={() => setInfoVisible(!infoVisible)}
