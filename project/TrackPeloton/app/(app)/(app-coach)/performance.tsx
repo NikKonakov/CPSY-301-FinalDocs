@@ -1,14 +1,8 @@
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
+import { GoogleMaps } from "expo-maps";
 import React from "react";
-import {
-  Dimensions,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function Performance() {
   const currentDate = new Date().toLocaleDateString("en-US", {
@@ -31,11 +25,12 @@ export default function Performance() {
 
       {/* mock maps picture*/}
       <View style={styles.imageBox}>
-        <Image
+        {/* <Image
           source={require("@/assets/fakemap/map.png")} // map mock image
           style={styles.image}
           resizeMode="cover"
-        />
+        /> */}
+        <GoogleMaps.View style={{ flex: 1 }}></GoogleMaps.View>
       </View>
 
       <View style={styles.statsGrid}>
