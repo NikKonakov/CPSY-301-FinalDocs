@@ -420,10 +420,24 @@ export const deleteDocumentWithColRef = async <T>(
   }
 };
 
+/**
+ * Converts the given input to a JavaScript Date object.
+ * If the input is already a Date instance, it is returned as-is.
+ *
+ * @param {unknown} x - The value to convert into a Date.
+ * @returns {Date} A valid Date object derived from the input.
+ */
 function toDate(x: any): Date {
   return x instanceof Date ? x : new Date(x);
 }
 
+/**
+ * Normalizes a time argument into a [start, end] tuple of Date objects.
+ * Accepts various shapes (array, object with start/end keys, etc.).
+ *
+ * @param {unknown} time - A time input, which can be an array [start, end] or an object with date fields.
+ * @returns {[Date, Date]} A tuple representing the normalized start and end times.
+ */
 function normalizeTimeArg(time: any): [Date, Date] {
   if (Array.isArray(time)) {
     const [s, e] = time;
@@ -435,6 +449,13 @@ function normalizeTimeArg(time: any): [Date, Date] {
   return [toDate(s), toDate(e)];
 }
 
+/**
+ * Normalizes a location argument into a [name, latitude, longitude] tuple of strings.
+ * Supports both array-based and object-based input formats.
+ *
+ * @param {unknown} loc - A location input, which can be an array or an object with name/lat/lng properties.
+ * @returns {[string, string, string]} A tuple containing [locationName, latitude, longitude].
+ */
 function normalizeLocationArg(loc: any): [string, string, string] {
   if (Array.isArray(loc)) {
     return [String(loc[0] ?? ""), String(loc[1] ?? ""), String(loc[2] ?? "")];
@@ -445,6 +466,16 @@ function normalizeLocationArg(loc: any): [string, string, string] {
   return [String(name), String(lat), String(lng)];
 }
 
+/**
+ * Converts raw session input into a standardized Firestore-compatible format.
+ * Ensures all fields (time, location, etc.) are normalized before writing to DB.
+ *
+ * @param {string} title - The session or event title.
+ * @param {unknown} location - The raw location data to be normalized.
+ * @param {unknown} time - The raw time data to be normalized into [startDate, endDate].
+ * @param {string} [coachNote] - Optional note or comment provided by the coach.
+ * @returns {object} A normalized object ready for Firestore storage.
+ */
 const convertToDBFormat: IConvertDataToDBFormat = (
   title,
   location,
@@ -462,20 +493,42 @@ const convertToDBFormat: IConvertDataToDBFormat = (
   };
 };
 
+/**
+ * Creates a new team session document in Firestore.
+ * Delegates the write operation to the generic addDocument helper.
+ *
+ * @param {TeamSession & FirebaseBaseDocument} input - The team session data to store in the 'teams' collection.
+ * @returns {Promise<void>} A promise that resolves when the document has been added.
+ */
 export async function createTeamSession(
   input: TeamSession & FirebaseBaseDocument
 ): Promise<void> {
   addDocument(input, "teams");
 }
 
+/**
+ * Returns a new array with duplicate values removed.
+ *
+ * @template T
+ * @param {T[]} arr - The input array that may contain duplicates.
+ * @returns {T[]} A new array containing only unique elements.
+ */
 function uniq<T>(arr: T[]): T[] {
   return Array.from(new Set(arr));
 }
+
 /**
- * Fetch teams by either coachId or memberIds.
- * - External modules should NOT import @react-native-firebase/* directly.
- * - Internally, use both `in` and `array-contains-any` queries to cover both cases.
- * - Each Firestore operator allows a maximum of 10 values, so slice(0, 10) is used as a safeguard.
+ * Fetch teams where the coach ID or any member ID matches the provided candidates.
+ * Uses two queries:
+ *  - coachId IN ids
+ *  - memberIds ARRAY_CONTAINS_ANY ids
+ * Results are merged and de-duplicated by team ID.
+ *
+ * Note: Firestore limits `in` and `array-contains-any` to 10 values per query.
+ * This function currently queries only the first 10 ids.
+ *
+ * @param {string[]} candidateIds - Candidate user IDs (coach or member). Falsy entries are ignored.
+ * @returns {Promise<(Team & FirebaseReturnedDocument)[]>} A list of matching teams without duplicates.
  */
 export async function getTeamsByCoachOrMemberIds(
   candidateIds: string[]
@@ -507,7 +560,20 @@ export async function getTeamsByCoachOrMemberIds(
   return Array.from(map.values());
 }
 
+/**
+ * Helper type that augments any shape with a Firestore document `id`.
+ *
+ * @template T - The base object type to augment.
+ */
 export type WithId<T> = T & { id: string };
+
+/**
+ * Shape of a new Firestore document before creation.
+ * Excludes auto-managed fields (`id`, `createdAt`, `updatedAt`) while allowing
+ * optional overrides for timestamps when needed (e.g., backfills).
+ *
+ * @template T - The document schema type.
+ */
 export type NewDoc<T> = Omit<T, "id" | "createdAt" | "updatedAt"> & {
   createdAt?: FirebaseFirestoreTypes.Timestamp;
   updatedAt?: FirebaseFirestoreTypes.Timestamp;
@@ -739,7 +805,7 @@ export async function getAthletesLite(
     await setDoc(ref, payload, { merge: true });
   }
 
-  /**
+/**
  * Removes a member (athlete) from a team document.
  * Uses Firestore's `arrayRemove` to safely delete the userId from the `memberIds` array.
  *
