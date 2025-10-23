@@ -16,6 +16,9 @@ import {
   View,
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
+import SessionCard from "@/components/SessionCard";
+
+
 // Enable test logging for development
 const IS_TEST_LOGGING_ENABLED = false;
 
@@ -37,6 +40,8 @@ const Livetracking = () => {
 
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
+
+  const [trackingStatus, setTrackingStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
 
   // Live data from all sensors
   const [liveData, setLiveData] = useState({
@@ -128,6 +133,7 @@ const Livetracking = () => {
     };
   }, [sessionStartTime]);
 
+
   const scanForDevices = () => {
     if (isScanning) {
       stopScan();
@@ -167,6 +173,7 @@ const Livetracking = () => {
 
   const connectToDevice = async (device: any) => {
     try {
+      setTrackingStatus('connecting');
       await device.connect();
 
       // Add device to connected list
@@ -178,18 +185,27 @@ const Livetracking = () => {
       }
 
       setShowDeviceModal(false);
+      setTrackingStatus('connected');
 
       // Start monitoring this device
       await startDeviceMonitoring(device);
     } catch (error) {
       console.error("Failed to connect to device:", error);
+      setTrackingStatus('disconnected');
     }
   };
 
   const disconnectDevice = async (device: any) => {
     try {
       await device.cancelConnection();
-      setConnectedDevices((prev) => prev.filter((d) => d.id !== device.id));
+      setConnectedDevices((prev) => {
+        const newConnectedDevices = prev.filter((d) => d.id !== device.id);
+        // Update tracking status based on remaining connected devices
+        if (newConnectedDevices.length === 0) {
+          setTrackingStatus('disconnected');
+        }
+        return newConnectedDevices;
+      });
     } catch (error) {
       console.error("Failed to disconnect:", error);
     }
@@ -207,6 +223,7 @@ const Livetracking = () => {
       timeDuration: 0,
     });
     setSessionStartTime(null);
+    setTrackingStatus('disconnected');
   };
 
   const addMoreSensors = () => {
@@ -641,8 +658,8 @@ const Livetracking = () => {
     <View style={liveTrackingStyles.container}>
       {/* Header */}
       <LiveSessionHeader
-        sessionTitle="Hill Climb Interval" // to be fetched from firestore later (session info)
-        trackingStatus="connected"
+        sessionTitle="Live Tracking"
+        trackingStatus={trackingStatus}
       />
 
       {/* Dropdown */}
