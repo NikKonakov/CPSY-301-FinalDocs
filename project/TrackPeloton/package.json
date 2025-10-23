@@ -34,6 +34,7 @@
     "@rn-primitives/progress": "^1.2.0",
     "@rn-primitives/select": "^1.2.0",
     "@rn-primitives/slot": "^1.2.0",
+    "@sentry/react-native": "^7.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^17.2.2",

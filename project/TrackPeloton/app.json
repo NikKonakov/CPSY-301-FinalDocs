@@ -23,7 +23,7 @@
       "edgeToEdgeEnabled": true,
       "config": {
         "googleMaps": {
-          "apiKey": ""
+          "apiKey": "@GOOGLE_MAPS_API_KEY"
         }
       },
       "permissions": [
@@ -69,7 +69,15 @@
         }
       ],
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "react-native",
+          "organization": "phishing-hats-sait"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -81,6 +89,6 @@
         "projectId": "bacf0dc9-0634-47a7-b89a-553ce81b9eb0"
       }
     },
-    "owner": "niksol841"
+    "owner": "phishing-hats-sait"
   }
 }
