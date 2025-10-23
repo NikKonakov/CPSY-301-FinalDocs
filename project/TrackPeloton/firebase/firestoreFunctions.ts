@@ -543,7 +543,7 @@ export async function deleteTeamAndUnassignMembers(
 ): Promise<{ updatedCount: number; deletedTeamId: string }> {
   const {
     teamCollectionName = "teams",
-    userCollectionName = "authUsers", // ← Adjust this default if your project uses "users" instead
+    userCollectionName = "authUsers",
     userTeamIdField = "teamId",
     autoTimestampUpdatedAt = true,
   } = opts;
@@ -557,31 +557,37 @@ export async function deleteTeamAndUnassignMembers(
   // 2) Batch update users (respecting the 500 write limit)
   const now = Timestamp.now();
   const MAX_PER_BATCH = 450;
-  let counter = 0;
   let currentBatch = writeBatch(DB);
+  let opsInCurrent = 0; 
   const batches: FirebaseFirestoreTypes.WriteBatch[] = [];
 
-  qSnap.docs.forEach((docSnap: { id: string; }, idx: any) => {
-    const ref = doc(DB, userCollectionName, docSnap.id);
-    const payload: Record<string, any> = { [userTeamIdField]: null };
+  const pushBatchIfFull = () => {
+    if (opsInCurrent >= MAX_PER_BATCH) {
+      batches.push(currentBatch);
+      currentBatch = writeBatch(DB);
+      opsInCurrent = 0;
+    }
+  };
+
+  for (const d of qSnap.docs as FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>[]) {
+    const ref = doc(DB, userCollectionName, d.id);
+    const payload: Record<string, unknown> = { [userTeamIdField]: null };
     if (autoTimestampUpdatedAt) payload.updatedAt = now;
 
     currentBatch.update(ref, payload);
-    counter++;
+    opsInCurrent += 1;
+    pushBatchIfFull();
+  }
 
-    if (counter % MAX_PER_BATCH === 0) {
-      batches.push(currentBatch);
-      currentBatch = writeBatch(DB);
-    }
-  });
+  // Push trailing non-empty batch
+  if (opsInCurrent > 0) {
+    batches.push(currentBatch);
+  }
 
-  // Add the remaining batch (if any)
-  batches.push(currentBatch);
+  // 3) Commit all batches (only non-empty were pushed)
+  await commitInChunks(batches);
 
-  // Commit only batches that contain actual operations
-  await commitInChunks(batches.filter((b) => (b as any)._mutations?.length));
-
-  // 3) Delete the team document itself
+  // 4) Delete the team document
   const teamRef = doc(DB, teamCollectionName, teamId);
   await deleteDoc(teamRef);
 
@@ -678,13 +684,12 @@ export async function deleteTeamAndUnassignMembers(
  *
  * @example
  * const athletes = await getAthletesLite();
- * console.log(athletes[0].name); // "John Doe"
  */
   export async function getAthletesLite(
     opts: GetAthletesOptions = {}
   ): Promise<AthleteListItem[]> {
     const {
-      collectionName = "users",
+      collectionName = "authUsers",
       roleField = "role",
     } = opts;
 

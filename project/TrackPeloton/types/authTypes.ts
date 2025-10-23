@@ -14,8 +14,13 @@ export type AuthPayload = {
   };
 };
 
+/**
+ * Represents a Firestore-stored authenticated user.
+ * Extends FirebaseBaseDocument to include id, createdAt, updatedAt.
+ */
 export interface FirebaseAuthUser extends FirebaseBaseDocument {
-  user: any;
+  /** Firebase Auth user payload (typed, not `any`). */
+  user?: AuthPayload["user"]; // replaced `any` with proper reference type
   email: string;
   name: string;
   role: "coach" | "athlete" | "admin";

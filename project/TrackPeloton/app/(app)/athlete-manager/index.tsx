@@ -2,7 +2,6 @@ import { useSession } from "@/context/authContext";
 import {
   getTeamsByCoachOrMemberIds,
   addDocument,
-  DB_COLLECTION_TEAMS,
   updateDocument,
   deleteTeamAndUnassignMembers,
   getAthletesLite,
@@ -10,7 +9,8 @@ import {
   removeMemberFromTeam,
 } from "@/firebase/firestoreFunctions";
 import styles from "@/styles/athlete-manager.style";
-import { AthleteListItem, FirebaseAuthUser } from "@/types/authTypes";
+import { AthleteListItem } from "@/types/athleteTypes";
+import { FirebaseAuthUser } from "@/types/authTypes";
 import { Team } from "@/types/teamsTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Timestamp } from "@react-native-firebase/firestore/lib/modular/Timestamp";
@@ -130,9 +130,7 @@ export default function AthleteManagerScreen() {
       return;
     }
 
-    const coachId =
-      (sessionUser?.user?.id as string | undefined)
-      ?? (sessionUser?.id as string);
+    const coachId = sessionUser?.id;
 
     await addDocument(
       {
