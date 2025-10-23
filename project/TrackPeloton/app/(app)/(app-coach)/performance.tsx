@@ -1,6 +1,6 @@
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-import { GoogleMaps } from "expo-maps";
+import { GoogleMaps, useLocationPermissions } from "expo-maps";
 import React from "react";
 import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -12,6 +12,7 @@ export default function Performance() {
     day: "numeric",
   });
 
+  const [status, requestPermission] = useLocationPermissions();
   const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
   const midPoint = NOSE_CREEK_LOOP[midIndex];
 
