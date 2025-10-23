@@ -17,12 +17,16 @@ import {
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
 import SessionCard from "@/components/SessionCard";
+import { useLocalSearchParams } from "expo-router";
 
 
 // Enable test logging for development
 const IS_TEST_LOGGING_ENABLED = false;
 
 const Livetracking = () => {
+  // Get session parameters from navigation
+  const { sessionId, eventId, sessionTitle } = useLocalSearchParams();
+  
   // useRef hook: Creates a persistent refrence to BLE Manager
   const bleManagerRef = useRef(new BleManager());
   // useState hook: Manages the state of the devices array
@@ -133,6 +137,10 @@ const Livetracking = () => {
     };
   }, [sessionStartTime]);
 
+  // Log navigation parameters for debugging
+  useEffect(() => {
+    console.log("Navigation params - sessionId:", sessionId, "eventId:", eventId, "sessionTitle:", sessionTitle);
+  }, [sessionId, eventId, sessionTitle]);
 
   const scanForDevices = () => {
     if (isScanning) {
@@ -311,7 +319,7 @@ const Livetracking = () => {
         console.error("Heart rate service not available:", error);
       }
 
-      // Find and monitor cycling speed and cadence (monitor all devices)
+      // Find and monitor cycling speed and cadence (separate sensors)
       try {
         for (const service of services) {
           if (
@@ -343,22 +351,41 @@ const Livetracking = () => {
                     return;
                   }
                   if (characteristic && characteristic.value) {
-                    const { speed, cadence } = parseSpeedCadenceData(
-                      characteristic.value
-                    );
-                    if (IS_TEST_LOGGING_ENABLED)
-                      console.log("Real speed/cadence data received:", {
-                        speed,
-                        cadence,
-                      });
+                    // Detect sensor type and parse accordingly
+                    if (isSpeedDevice) {
+                      const speed = parseSpeedData(characteristic.value);
+                      if (IS_TEST_LOGGING_ENABLED)
+                        console.log("Speed data received:", speed);
+                      
+                      if (speed > 0) {
+                        setLiveData((prev) => ({ ...prev, speed }));
+                      }
+                    } else if (isCadenceDevice) {
+                      const cadence = parseCadenceData(characteristic.value);
+                      if (IS_TEST_LOGGING_ENABLED)
+                        console.log("Cadence data received:", cadence);
+                      
+                      if (cadence > 0) {
+                        setLiveData((prev) => ({ ...prev, cadence }));
+                      }
+                    } else {
+                      // Fallback: try both parsers for unknown devices
+                      const speed = parseSpeedData(characteristic.value);
+                      const cadence = parseCadenceData(characteristic.value);
+                      
+                      if (IS_TEST_LOGGING_ENABLED)
+                        console.log("Unknown device - trying both parsers:", {
+                          speed,
+                          cadence,
+                        });
 
-                    // Update live data - always update if data is available
-                    setLiveData((prev) => {
-                      const newData = { ...prev };
-                      if (speed > 0) newData.speed = speed;
-                      if (cadence > 0) newData.cadence = cadence;
-                      return newData;
-                    });
+                      setLiveData((prev) => {
+                        const newData = { ...prev };
+                        if (speed > 0) newData.speed = speed;
+                        if (cadence > 0) newData.cadence = cadence;
+                        return newData;
+                      });
+                    }
                   }
                 });
               }
@@ -518,21 +545,18 @@ const Livetracking = () => {
     }
   };
 
-  // Parse speed and cadence data from Bluetooth characteristic
-  const parseSpeedCadenceData = (
-    data: any
-  ): { speed: number; cadence: number } => {
+  // Parse speed data from speed sensor
+  const parseSpeedData = (data: any): number => {
     try {
-      if (!data) return { speed: 0, cadence: 0 };
+      if (!data) return 0;
       const bytes = Buffer.from(data, "base64");
       if (IS_TEST_LOGGING_ENABLED)
-        console.log("Speed/cadence raw bytes:", Array.from(bytes));
+        console.log("Speed sensor raw bytes:", Array.from(bytes));
 
-      if (bytes.length < 1) return { speed: 0, cadence: 0 };
+      if (bytes.length < 1) return 0;
       const flags = bytes[0];
 
       let speed = 0;
-      let cadence = 0;
 
       // Check if wheel data is present (bit 0)
       if (flags & 0x01 && bytes.length >= 7) {
@@ -549,6 +573,47 @@ const Livetracking = () => {
         }
       }
 
+      // Alternative speed parsing for speed-only sensors
+      if (speed === 0 && bytes.length >= 2) {
+        const possibleSpeed1 = bytes[1] | (bytes[2] << 8);
+        const possibleSpeed2 = bytes[1];
+        
+        if (IS_TEST_LOGGING_ENABLED)
+          console.log("Trying alternative speed parsing:", {
+            bytes: Array.from(bytes),
+            method1: possibleSpeed1,
+            method2: possibleSpeed2,
+          });
+
+        if (possibleSpeed1 > 0 && possibleSpeed1 < 200) {
+          speed = possibleSpeed1;
+        } else if (possibleSpeed2 > 0 && possibleSpeed2 < 200) {
+          speed = possibleSpeed2;
+        }
+      }
+
+      if (IS_TEST_LOGGING_ENABLED)
+        console.log("Parsed speed:", speed);
+      return speed > 0 && speed < 200 ? speed : 0;
+    } catch (error) {
+      console.error("Speed parsing error:", error);
+      return 0;
+    }
+  };
+
+  // Parse cadence data from cadence sensor
+  const parseCadenceData = (data: any): number => {
+    try {
+      if (!data) return 0;
+      const bytes = Buffer.from(data, "base64");
+      if (IS_TEST_LOGGING_ENABLED)
+        console.log("Cadence sensor raw bytes:", Array.from(bytes));
+
+      if (bytes.length < 1) return 0;
+      const flags = bytes[0];
+
+      let cadence = 0;
+
       // Check if crank data is present (bit 1)
       if (flags & 0x02 && bytes.length >= 11) {
         const crankRevolutions = bytes[7] | (bytes[8] << 8);
@@ -562,9 +627,8 @@ const Livetracking = () => {
         }
       }
 
-      // For cadence-only sensors, try alternative parsing
+      // Alternative cadence parsing for cadence-only sensors
       if (cadence === 0 && bytes.length >= 3) {
-        // Try different parsing methods for cadence
         const possibleCadence1 = bytes[1] | (bytes[2] << 8);
         const possibleCadence2 = bytes[2];
         const possibleCadence3 = bytes[1];
@@ -584,22 +648,14 @@ const Livetracking = () => {
         } else if (possibleCadence3 > 0 && possibleCadence3 < 300) {
           cadence = possibleCadence3;
         }
-
-        if (cadence > 0) {
-          if (IS_TEST_LOGGING_ENABLED)
-            console.log("Alternative cadence parsing successful:", cadence);
-        }
       }
 
       if (IS_TEST_LOGGING_ENABLED)
-        console.log("Parsed speed/cadence:", { speed, cadence });
-      return {
-        speed: speed > 0 && speed < 200 ? speed : 0,
-        cadence: cadence > 0 && cadence < 300 ? cadence : 0,
-      };
+        console.log("Parsed cadence:", cadence);
+      return cadence > 0 && cadence < 300 ? cadence : 0;
     } catch (error) {
-      console.error("Speed/cadence parsing error:", error);
-      return { speed: 0, cadence: 0 };
+      console.error("Cadence parsing error:", error);
+      return 0;
     }
   };
 
@@ -658,7 +714,7 @@ const Livetracking = () => {
     <View style={liveTrackingStyles.container}>
       {/* Header */}
       <LiveSessionHeader
-        sessionTitle="Live Tracking"
+        sessionTitle={Array.isArray(sessionTitle) ? sessionTitle[0] : sessionTitle || "Live Tracking"}
         trackingStatus={trackingStatus}
       />
 
@@ -674,7 +730,9 @@ const Livetracking = () => {
         />
       </View>
 
-      <Text style={liveTrackingStyles.title}>Live Tracking</Text>
+      <Text style={liveTrackingStyles.title}>
+        {Array.isArray(sessionTitle) ? sessionTitle[0] : sessionTitle || "Live Tracking"}
+      </Text>
 
       {connectedDevices.length > 0 ? (
         <View style={liveTrackingStyles.connectedContainer}>
