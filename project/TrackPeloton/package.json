@@ -63,6 +63,7 @@
     "react-compiler-runtime": "^19.0.0-beta-af1b7da-20250417",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
+    "react-native-async-storage": "^0.0.1",
     "react-native-ble-plx": "^3.5.0",
     "react-native-calendars": "^1.1313.0",
     "react-native-css-interop": "^0.2.1",

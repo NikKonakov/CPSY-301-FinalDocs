@@ -1,7 +1,6 @@
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { GoogleMaps, useLocationPermissions } from "expo-maps";
-import React from "react";
 import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function Performance() {
@@ -13,6 +12,7 @@ export default function Performance() {
   });
 
   const [status, requestPermission] = useLocationPermissions();
+  console.log("Location permission status:", status);
   const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
   const midPoint = NOSE_CREEK_LOOP[midIndex];
 
@@ -25,13 +25,10 @@ export default function Performance() {
       <Text style={styles.date}>{currentDate}</Text>
 
       {/* mock maps picture*/}
-      <View style={styles.imageBox}>
-        {/* <Image
-          source={require("@/assets/fakemap/map.png")} // map mock image
-          style={styles.image}
-          resizeMode="cover"
-        /> */}
-        <GoogleMaps.View style={{ flex: 1 }}></GoogleMaps.View>
+      <View className="border w-full h-96 rounded-lg">
+        <GoogleMaps.View
+          style={{ flex: 1, width: "100%", height: "100%" }}
+        ></GoogleMaps.View>
       </View>
 
       <View style={styles.statsGrid}>
