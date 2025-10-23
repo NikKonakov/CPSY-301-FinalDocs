@@ -80,7 +80,7 @@ export async function loadDaySessions(
 ): Promise<DaySession[]> {
   if (!teams.length) return [];
   const s = startOfDayYmd(yyyyMmDd);
-  const e = new Date(endOfDayYmd(yyyyMmDd).getTime() + 1); // +1ms to move the time to the start of the next day
+  const e = new Date(startOfDayYmd(yyyyMmDd).getTime() + 86400000); // start of next day for exclusive end boundary
 
   const teamIds = teams.map(t => t.id);
   const teamById = Object.fromEntries(teams.map(t => [t.id, t]));
@@ -128,9 +128,9 @@ export default function AthleteCalendarScreen() {
 
   const primaryTeam = teams[0] || null;
   const badgeLabel =
-  !teams.length ? "No team" :
-  teams.length === 1 ? (primaryTeam?.name ?? "My Team") :
-  `${primaryTeam?.name ?? "My Team"} +${teams.length - 1}`;
+    !teams.length ? "No team" :
+    teams.length === 1 ? (primaryTeam?.name ?? "My Team") :
+    `${primaryTeam?.name ?? "My Team"} +${teams.length - 1}`;
 
   const badgeColor = primaryTeam?.color ?? "#468189";
 
@@ -222,7 +222,7 @@ export default function AthleteCalendarScreen() {
     <View style={styles.container}>
       <View className="flex-row items-center justify-between">
         <Text style={styles.screenTitle}>Calendar</Text>
-        <View style={[styles.teamBadgeContainer, { backgroundColor: badgeColor}]}>
+        <View style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}>
           <Text style={styles.teamBadgeText}>{badgeLabel}</Text>
         </View>
       </View>
