@@ -22,18 +22,16 @@ export interface FirebaseAuthUser extends FirebaseBaseDocument {
   lastSignedIn: Timestamp;
 };
 
+/**
+ * Represents an athlete user in the Firebase system.
+ * Extends the base authenticated user type (FirebaseAuthUser) with athlete-specific fields.
+ *
+ * Notes:
+ * - `teamId` can be a single string, an array of strings (if an athlete belongs to multiple teams), or null.
+ * - Do NOT redeclare common fields such as `id`, `email`, or `name` here, since they already exist
+ *   in FirebaseAuthUser and redeclaring them causes TypeScript conflicts.
+ */
 export interface FirebaseAthleteUser extends FirebaseAuthUser {
-  id: string;
-  email: string;
-  teamId: string | null;
-  name: string;
-  displayName?: string;
-};
-
-export type AthleteListItem = {
-  id: string;
-  email: string;
-  teamId: string | null;
-  name: string;
+  teamId: string | string[] | null;
   displayName?: string;
 };

@@ -1,9 +1,9 @@
 import { useSession } from "@/context/authContext";
 import {
   getTeamsByCoachOrMemberIds,
-  createDocumentAutoId,
+  addDocument,
   DB_COLLECTION_TEAMS,
-  updateDocumentAutoTimestamp,
+  updateDocument,
   deleteTeamAndUnassignMembers,
   getAthletesLite,
   addMemberToTeam,
@@ -13,6 +13,7 @@ import styles from "@/styles/athlete-manager.style";
 import { AthleteListItem, FirebaseAuthUser } from "@/types/authTypes";
 import { Team } from "@/types/teamsTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Timestamp } from "@react-native-firebase/firestore/lib/modular/Timestamp";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -133,13 +134,19 @@ export default function AthleteManagerScreen() {
       (sessionUser?.user?.id as string | undefined)
       ?? (sessionUser?.id as string);
 
-    await createDocumentAutoId<Team>(DB_COLLECTION_TEAMS, {
-      name,
-      color: newTeamColor,
-      description: newTeamDesc || "",
-      coachId,
-      memberIds: [],
-    });
+    await addDocument(
+      {
+        id: "",
+        name,
+        color: newTeamColor,
+        description: newTeamDesc || "",
+        coachId,
+        memberIds: [],
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      },
+      "teams",
+    );
 
     setNewTeamName("");
     setNewTeamColor("");
@@ -159,12 +166,16 @@ export default function AthleteManagerScreen() {
     const name = editingName.trim();
     if (!name) return cancelEdit();
 
-    await updateDocumentAutoTimestamp<Team>("teams", {
-      id: teamId,
-      name,
-      color: editingColor,
-      description: editingDesc || "",
-    });
+    await updateDocument<Team>(
+      {
+        id: teamId,
+        name,
+        color: editingColor,
+        description: editingDesc || "",
+        updatedAt: Timestamp.now()
+      },
+      "teams",
+    );
 
     cancelEdit();
     await reloadTeams();
@@ -254,10 +265,13 @@ async function reloadAllAthletes() {
   async function assignAthlete(userId: string) {
     if (!selectedTeamId) return;
 
-    await Promise.all([
-      updateDocumentAutoTimestamp("authUsers", { id: userId, teamId: selectedTeamId }),
-      addMemberToTeam(selectedTeamId, userId),
-    ]);
+      await Promise.all([
+        updateDocument(
+          { id: userId, teamId: selectedTeamId, updatedAt: Timestamp.now() },
+          "authUsers",
+        ),
+        addMemberToTeam(selectedTeamId, userId),
+      ]);
 
     await Promise.all([reloadAllAthletes(), reloadTeams()]);
   }
@@ -265,11 +279,13 @@ async function reloadAllAthletes() {
   async function unassignAthlete(userId: string) {
     if (!selectedTeamId) return;
 
-    await Promise.all([
-      updateDocumentAutoTimestamp("authUsers", { id: userId, teamId: null }),
-      removeMemberFromTeam(selectedTeamId, userId),
-    ]);
-
+      await Promise.all([
+        updateDocument(
+          { id: userId, teamId: null, updatedAt: Timestamp.now() },
+          "authUsers",
+        ),
+        removeMemberFromTeam(selectedTeamId, userId),
+      ]);
     await Promise.all([reloadAllAthletes(), reloadTeams()]);
   }
 
