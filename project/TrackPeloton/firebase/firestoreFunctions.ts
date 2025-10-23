@@ -1,10 +1,10 @@
 import { TeamSession } from "@/types/teamsTypes";
-import {
+import firestore,
+{
   addDoc,
   collection,
   deleteDoc,
   doc,
-  FieldValue,
   FirebaseFirestoreTypes,
   getDoc,
   getDocs,
@@ -606,7 +606,7 @@ export async function deleteTeamAndUnassignMembers(
  *        Mapper that converts raw Firestore data + document id into type `T`.
  * @returns {Promise<T[]>} An array of mapped documents across all chunks.
  */
-  export async function listDocsByFieldIn<T>(
+export async function listDocsByFieldIn<T>(
     collectionName: string,
     field: string,
     values: readonly unknown[],
@@ -647,7 +647,7 @@ export async function deleteTeamAndUnassignMembers(
  *        If omitted, a default mapper `{ ...data, id } as T` is used.
  * @returns {Promise<T[]>} An array of typed documents across all chunks.
  */
-  export async function listDocsByFieldInWithId<T extends FirebaseBaseDocument>(
+export async function listDocsByFieldInWithId<T extends FirebaseBaseDocument>(
     collectionName: string,
     field: string,
     values: readonly unknown[],
@@ -667,12 +667,12 @@ export async function deleteTeamAndUnassignMembers(
  * @property {string} [collectionName="users"] - Firestore collection name that stores user documents.
  * @property {string} [roleField="role"] - Field name used to filter users by role.
  */
-  export type GetAthletesOptions = {
-      collectionName?: string;
-      roleField?: string;
-    };
+export type GetAthletesOptions = {
+    collectionName?: string;
+    roleField?: string;
+  };
 
-  /**
+/**
  * Lightweight query that returns basic athlete information.
  * Fetches users whose role field matches either "athlete" or "ATHLETE".
  *
@@ -685,7 +685,7 @@ export async function deleteTeamAndUnassignMembers(
  * @example
  * const athletes = await getAthletesLite();
  */
-  export async function getAthletesLite(
+export async function getAthletesLite(
     opts: GetAthletesOptions = {}
   ): Promise<AthleteListItem[]> {
     const {
@@ -696,21 +696,25 @@ export async function deleteTeamAndUnassignMembers(
     const roles = ["athlete", "ATHLETE"];
 
     const colRef = collection(DB, collectionName);
-    const q = query(colRef, where(roleField, "in", roles));
+    const q = query(
+      colRef,
+      where(roleField, "in", roles)
+    ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>;
+
     const snap = await getDocs(q);
 
-    return snap.docs.map((d: { data: () => any; id: any; }) => {
-      const data = d.data() as any;
+    return snap.docs.map((d: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>): AthleteListItem => {
+      const data = d.data();
+
       return {
         id: d.id,
-        email: data.email ?? "",
-        teamId: data.teamId ?? null,
-        name: data.displayName ?? data.name ?? "",
-        displayName: data.displayName,
-      } satisfies AthleteListItem;
+        email: (data.email as string) ?? "",
+        teamId: (data.teamId as string | null) ?? null,
+        name: (data.displayName as string) ?? (data.name as string) ?? "",
+        displayName: data.displayName as string | undefined,
+      };
     });
   }
-
 /**
  * Adds a member (athlete) to a team document.
  * Uses Firestore's `arrayUnion` to safely append the userId to the `memberIds` array.
@@ -724,16 +728,15 @@ export async function deleteTeamAndUnassignMembers(
  * @example
  * await addMemberToTeam("team_123", "user_456");
  */
-  export async function addMemberToTeam(teamId: string, userId: string) {
+ export async function addMemberToTeam(teamId: string, userId: string): Promise<void> {
     const ref = doc(DB, "teams", teamId);
-    await setDoc(
-      ref,
-      {
-        memberIds: (FieldValue as any).arrayUnion(userId),
-        updatedAt: Timestamp.now(),
-      } as any,
-      { merge: true }
-    );
+
+    const payload = {
+      memberIds: firestore.FieldValue.arrayUnion(userId),
+      updatedAt: Timestamp.now(),
+    };
+
+    await setDoc(ref, payload, { merge: true });
   }
 
   /**
@@ -749,14 +752,13 @@ export async function deleteTeamAndUnassignMembers(
  * @example
  * await removeMemberFromTeam("team_123", "user_456");
  */
-  export async function removeMemberFromTeam(teamId: string, userId: string) {
+export async function removeMemberFromTeam(teamId: string, userId: string): Promise<void> {
     const ref = doc(DB, "teams", teamId);
-    await setDoc(
-      ref,
-      {
-        memberIds: (FieldValue as any).arrayRemove(userId),
-        updatedAt: Timestamp.now(),
-      } as any,
-      { merge: true }
-    );
+
+    const payload = {
+      memberIds: firestore.FieldValue.arrayRemove(userId),
+      updatedAt: Timestamp.now(),
+    };
+
+    await setDoc(ref, payload, { merge: true });
   }

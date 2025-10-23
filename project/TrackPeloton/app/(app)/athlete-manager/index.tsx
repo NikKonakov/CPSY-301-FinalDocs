@@ -170,7 +170,7 @@ export default function AthleteManagerScreen() {
         name,
         color: editingColor,
         description: editingDesc || "",
-        updatedAt: Timestamp.now()
+        updatedAt: Timestamp.now(),
       },
       "teams",
     );
