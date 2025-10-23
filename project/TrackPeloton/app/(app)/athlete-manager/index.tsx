@@ -1,20 +1,18 @@
 import { useSession } from "@/context/authContext";
 import {
-  addDocumentWithQuery,
-  DB,
-  getDocuments,
-  updateDocument,
+  getTeamsByCoachOrMemberIds,
+  createDocumentAutoId,
+  DB_COLLECTION_TEAMS,
+  updateDocumentAutoTimestamp,
+  deleteTeamAndUnassignMembers,
+  getAthletesLite,
+  addMemberToTeam,
+  removeMemberFromTeam,
 } from "@/firebase/firestoreFunctions";
 import styles from "@/styles/athlete-manager.style";
-import { FirebaseAthleteUser, FirebaseAuthUser } from "@/types/authTypes";
+import { AthleteListItem, FirebaseAuthUser } from "@/types/authTypes";
 import { Team } from "@/types/teamsTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import firestore, {
-  collection,
-  query,
-  Timestamp,
-  where,
-} from "@react-native-firebase/firestore";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -33,16 +31,6 @@ export default function AthleteManagerScreen() {
   const [sessionUser] = useState<FirebaseAuthUser>(
     JSON.parse(session as string) as FirebaseAuthUser
   );
-
-  // Test Data
-  const TEST_TEAMS_MEMBERS: string[] = [
-    "ZP9qHfrRi3ycZRSlsQO",
-    "Cntt3UgUaeYpB5nIPFl2",
-    "O6KXd2OMgFT1QXM8yzgn",
-    "g9qiEOKvUrwOraF8W4Om",
-    "jcnUdjt1ME90dU4PFE5Q",
-    "tAhAGetLSkm1emJ42EuW",
-  ];
 
   // Teams
   const [teams, setTeams] = useState<Team[]>([]);
@@ -69,20 +57,36 @@ export default function AthleteManagerScreen() {
   const [editingDesc, setEditingDesc] = useState<string>("");
 
   // Members
-  const [allAthletes, setAllAthletes] = useState<FirebaseAthleteUser[]>([]);
-  const assigned = useMemo(
-    () =>
-      allAthletes.filter((a) =>
-        Array.isArray(a.teamId)
-          ? a.teamId.includes(selectedTeamId ?? "") // in case teamId is an array (being in multiple teams)
-          : a.teamId === selectedTeamId
-      ),
-    [allAthletes, selectedTeamId]
+  const [allAthletes, setAllAthletes] = useState<AthleteListItem[]>([]);
+
+  const selectedTeam = useMemo(
+    () => teams.find((t) => t.id === selectedTeamId) || null,
+    [teams, selectedTeamId]
   );
-  const unassigned = useMemo(
-    () => allAthletes.filter((a) => a.teamId == null), // catching both null and undefined
-    [allAthletes]
-  );
+
+  const assigned = useMemo(() => {
+    if (!selectedTeamId) return [];
+
+    const byUserTeamId = allAthletes.filter((a) =>
+      Array.isArray(a.teamId)
+        ? a.teamId.includes(selectedTeamId)
+        : a.teamId === selectedTeamId
+    );
+    const memberIdSet = new Set(selectedTeam?.memberIds ?? []);
+    const byTeamMemberIds = allAthletes.filter((a) => memberIdSet.has(a.id));
+
+    const map = new Map<string, AthleteListItem>();
+    for (const a of byUserTeamId) map.set(a.id, a);
+    for (const a of byTeamMemberIds) map.set(a.id, a);
+    return Array.from(map.values());
+  }, [allAthletes, selectedTeamId, selectedTeam]);
+
+  const unassigned = useMemo(() => {
+    if (!selectedTeamId) return [];
+    const assignedIdSet = new Set(assigned.map((a) => a.id));
+    return allAthletes.filter((a) => !assignedIdSet.has(a.id));
+  }, [allAthletes, assigned, selectedTeamId]);
+
 
   // UI
   const [loading, setLoading] = useState(true);
@@ -104,16 +108,16 @@ export default function AthleteManagerScreen() {
 
   // ---- Firestore: Teams ----
   async function reloadTeams() {
-    const list = await getDocuments<Team>(
-      "",
-      query(collection(DB, "teams"), where("coachId", "==", sessionUser.id))
-    );
+    const candidateIds: string[] = [
+      sessionUser?.id,
+      sessionUser?.user?.id,
+    ].filter(Boolean) as string[];
+
+    const list = await getTeamsByCoachOrMemberIds(candidateIds);
     setTeams(list);
     if (!selectedTeamId && list.length) setSelectedTeamId(list[0].id);
-    // If selected team is null and there are more than one team, select the first team by default
   }
 
-  //TODO: Move to Generics!
   async function createTeam() {
     const name = newTeamName.trim();
     if (!name) {
@@ -125,19 +129,18 @@ export default function AthleteManagerScreen() {
       return;
     }
 
-    await addDocumentWithQuery<Team>(
-      {
-        id: "", // will be auto-generated
-        memberIds: TEST_TEAMS_MEMBERS, //TODO: Remove later
-        name,
-        color: newTeamColor,
-        description: newTeamDesc || "",
-        coachId: sessionUser.id,
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      },
-      query(collection(DB, "teams"))
-    );
+    const coachId =
+      (sessionUser?.user?.id as string | undefined)
+      ?? (sessionUser?.id as string);
+
+    await createDocumentAutoId<Team>(DB_COLLECTION_TEAMS, {
+      name,
+      color: newTeamColor,
+      description: newTeamDesc || "",
+      coachId,
+      memberIds: [],
+    });
+
     setNewTeamName("");
     setNewTeamColor("");
     setNewTeamDesc("");
@@ -156,16 +159,12 @@ export default function AthleteManagerScreen() {
     const name = editingName.trim();
     if (!name) return cancelEdit();
 
-    await updateDocument<Team>(
-      {
-        id: teamId,
-        name,
-        color: editingColor,
-        description: editingDesc || "",
-        updatedAt: Timestamp.now(),
-      },
-      "teams"
-    );
+    await updateDocumentAutoTimestamp<Team>("teams", {
+      id: teamId,
+      name,
+      color: editingColor,
+      description: editingDesc || "",
+    });
 
     cancelEdit();
     await reloadTeams();
@@ -187,33 +186,21 @@ export default function AthleteManagerScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              const db = firestore();
-
-              // select all users in this team
-              const snap = await db
-                .collection("users")
-                .where("teamId", "==", teamId)
-                .get();
-
-              // update each user to remove teamId
-              const batch = db.batch(); // use batch to do multiple updates in one go, no read-modify-write cycle
-              snap.docs.forEach((docSnap) => {
-                batch.update(db.collection("users").doc(docSnap.id), {
-                  teamId: null,
-                  updatedAt: firestore.Timestamp.now(),
-                });
+              const { updatedCount } = await deleteTeamAndUnassignMembers(teamId, {
+                userCollectionName: "authUsers",
+                teamCollectionName: "teams",
+                userTeamIdField: "teamId",
+                autoTimestampUpdatedAt: true,
               });
-              await batch.commit();
-
-              // delete the team
-              await db.collection("teams").doc(teamId).delete();
 
               if (selectedTeamId === teamId) {
                 setSelectedTeamId(null);
                 setShowTeamModal(false);
                 setShowUnassignedPanel(false);
               }
+
               await Promise.all([reloadTeams(), reloadAllAthletes()]);
+
             } catch (e) {
               console.error("Failed to delete team & unassign members", e);
               Alert.alert(
@@ -227,32 +214,15 @@ export default function AthleteManagerScreen() {
     );
   }
 
-  //TODO: Move to Generics!
-  // ---- Firestore: Athletes ----
-  async function reloadAllAthletes() {
-    setLoadingMembers(true);
-    try {
-      const snap = await firestore()
-        .collection("users")
-        .where("role", "in", ["athlete", "ATHLETE"])
-        .get();
-
-      const list: FirebaseAthleteUser[] = snap.docs.map((d) => {
-        const data = d.data() as any;
-        return {
-          id: d.id,
-          email: data.email ?? "",
-          teamId: data.teamId ?? null,
-          name: data.displayName ?? data.name ?? "",
-          displayName: data.displayName,
-        } as FirebaseAthleteUser;
-      });
-
-      setAllAthletes(list);
-    } finally {
-      setLoadingMembers(false);
-    }
+async function reloadAllAthletes() {
+  setLoadingMembers(true);
+  try {
+    const list = await getAthletesLite({ collectionName: "authUsers", roleField: "role" });
+    setAllAthletes(list);
+  } finally {
+    setLoadingMembers(false);
   }
+}
 
   function ColorPalette({
     value,
@@ -281,35 +251,26 @@ export default function AthleteManagerScreen() {
     );
   }
 
-  const selectedTeam = useMemo(
-    () => teams.find((t) => t.id === selectedTeamId) || null,
-    [teams, selectedTeamId]
-  );
-
   async function assignAthlete(userId: string) {
     if (!selectedTeamId) return;
 
-    await updateDocument<FirebaseAthleteUser>(
-      {
-        id: userId,
-        teamId: selectedTeamId,
-        updatedAt: Timestamp.now(),
-      },
-      "users"
-    );
-    await reloadAllAthletes();
+    await Promise.all([
+      updateDocumentAutoTimestamp("authUsers", { id: userId, teamId: selectedTeamId }),
+      addMemberToTeam(selectedTeamId, userId),
+    ]);
+
+    await Promise.all([reloadAllAthletes(), reloadTeams()]);
   }
 
   async function unassignAthlete(userId: string) {
-    await updateDocument<FirebaseAthleteUser>(
-      {
-        id: userId,
-        teamId: null,
-        updatedAt: Timestamp.now(),
-      },
-      "users"
-    );
-    await reloadAllAthletes();
+    if (!selectedTeamId) return;
+
+    await Promise.all([
+      updateDocumentAutoTimestamp("authUsers", { id: userId, teamId: null }),
+      removeMemberFromTeam(selectedTeamId, userId),
+    ]);
+
+    await Promise.all([reloadAllAthletes(), reloadTeams()]);
   }
 
   // ---- Modal helpers ----
@@ -543,7 +504,7 @@ export default function AthleteManagerScreen() {
 
             {/* Scrollable area */}
             <View style={styles.sheetBody}>
-              <Text style={styles.sectionTitle}>Athlete List</Text>
+              <Text style={styles.sectionTitle}>Current Athlete List</Text>
               {loadingMembers ? (
                 <ActivityIndicator />
               ) : assigned.length ? (
@@ -567,7 +528,7 @@ export default function AthleteManagerScreen() {
               {/* Unassigned */}
               {showUnassignedPanel && (
                 <View style={styles.unassignedBox}>
-                  <Text style={styles.sectionTitle}>Unassigned Athletes</Text>
+                  <Text style={styles.sectionTitle}>Assign New Athlete</Text>
                   {loadingMembers ? (
                     <ActivityIndicator />
                   ) : unassigned.length ? (
@@ -669,7 +630,7 @@ function MemberRow({
   item,
   children,
 }: {
-  item: FirebaseAthleteUser;
+  item: AthleteListItem;
   children: React.ReactNode;
 }) {
   return (

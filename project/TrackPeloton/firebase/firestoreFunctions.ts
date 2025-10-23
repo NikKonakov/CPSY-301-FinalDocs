@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  FieldValue,
   FirebaseFirestoreTypes,
   getDoc,
   getDocs,
@@ -15,14 +16,18 @@ import {
   Timestamp,
   UpdateData,
   updateDoc,
+  where,
+  writeBatch,
 } from "@react-native-firebase/firestore";
 
+import { Team } from "@/types/teamsTypes";
 import {
   FirebaseBaseDocument,
   FirebaseDocumentSnapshot,
   FirebaseReturnedDocument,
   IConvertDataToDBFormat,
 } from "../types/dbTypes";
+import { AthleteListItem, FirebaseAthleteUser } from "@/types/authTypes";
 
 export const DB = getFirestore();
 export const DB_COLLECTION_AUTHUSERS = collection(DB, "authUsers");
@@ -460,4 +465,241 @@ export async function createTeamSession(
   input: TeamSession & FirebaseBaseDocument
 ): Promise<void> {
   addDocument(input, "teams");
+}
+
+function uniq<T>(arr: T[]): T[] {
+  return Array.from(new Set(arr));
+}
+/**
+ * Fetch teams by either coachId or memberIds.
+ * - External modules should NOT import @react-native-firebase/* directly.
+ * - Internally, use both `in` and `array-contains-any` queries to cover both cases.
+ * - Each Firestore operator allows a maximum of 10 values, so slice(0, 10) is used as a safeguard.
+ */
+export async function getTeamsByCoachOrMemberIds(
+  candidateIds: string[]
+): Promise<(Team & FirebaseReturnedDocument)[]> {
+  const ids = uniq((candidateIds || []).filter(Boolean));
+  if (!ids.length) return [];
+
+  const take = ids.slice(0, 10); // Firestore limitation (max 10 values per query)
+
+  const qByCoach = query<Team & FirebaseReturnedDocument>(
+    DB_COLLECTION_TEAMS,
+    where("coachId", "in", take)
+  );
+  const qByMember = query<Team & FirebaseReturnedDocument>(
+    DB_COLLECTION_TEAMS,
+    where("memberIds", "array-contains-any", take)
+  );
+
+  const [byCoach, byMember] = await Promise.all([
+    getDocuments<Team & FirebaseReturnedDocument>("teams", qByCoach),
+    getDocuments<Team & FirebaseReturnedDocument>("teams", qByMember),
+  ]);
+
+  // Deduplicate results (some teams may appear in both queries)
+  const map = new Map<string, Team & FirebaseReturnedDocument>();
+  for (const t of byCoach) map.set(t.id, t);
+  for (const t of byMember) map.set(t.id, t);
+
+  return Array.from(map.values());
+}
+
+export type WithId<T> = T & { id: string };
+export type NewDoc<T> = Omit<T, "id" | "createdAt" | "updatedAt"> & {
+  createdAt?: FirebaseFirestoreTypes.Timestamp;
+  updatedAt?: FirebaseFirestoreTypes.Timestamp;
+};
+
+/**
+ * Create a new document of generic type T in any given collection and return its generated ID.
+ * If createdAt / updatedAt are not provided, they are automatically set to Timestamp.now().
+ * The UI layer does not need to import Firebase directly.
+ */
+export async function createDocumentAutoId<T>(
+  collectionRef: FirebaseFirestoreTypes.CollectionReference,
+  data: NewDoc<T>
+): Promise<string> {
+  const now = Timestamp.now();
+  const payload = {
+    ...data,
+    createdAt: data.createdAt ?? now,
+    updatedAt: data.updatedAt ?? now,
+  };
+  const ref = await addDoc(collectionRef as any, payload);
+  return ref.id;
+}
+
+/**
+ * Update a document in the specified collection.
+ * If `updatedAt` is not provided, it will automatically be set to Timestamp.now().
+ * The UI layer does not need to import Firebase directly.
+ */
+export async function updateDocumentAutoTimestamp<T>(
+  collectionName: string,
+  data: Partial<T> & { id: string }
+): Promise<void> {
+  const ref = doc(DB, collectionName, data.id);
+  const now = Timestamp.now();
+  const payload = {
+    ...data,
+    updatedAt: (data as any).updatedAt ?? now,
+  };
+  await updateDoc(ref, payload as any);
+}
+
+// Commits an array of Firestore write batches sequentially.
+async function commitInChunks(batches: FirebaseFirestoreTypes.WriteBatch[]) {
+  for (const b of batches) {
+    await b.commit();
+  }
+}
+
+type DeleteTeamOptions = {
+  /** Collection name where team documents are stored (default: "teams") */
+  teamCollectionName?: string;
+  /** Collection name where user (member) documents are stored (default: "authUsers" or "users", depending on your project setup) */
+  userCollectionName?: string;
+  /** Name of the user field that stores the team ID (default: "teamId") */
+  userTeamIdField?: string;
+  /** Set to false to disable automatic updatedAt injection (default: true) */
+  autoTimestampUpdatedAt?: boolean;
+};
+
+/**
+ * Delete a team with the given teamId and
+ * update all user documents belonging to that team by setting their teamId field to null.
+ * - The UI layer does not need to import Firebase directly
+ * - Automatically injects updatedAt timestamps (if enabled)
+ * - Supports batch limits (max 500 writes per batch)
+ * - Returns: { updatedCount, deletedTeamId }
+ */
+export async function deleteTeamAndUnassignMembers(
+  teamId: string,
+  opts: DeleteTeamOptions = {}
+): Promise<{ updatedCount: number; deletedTeamId: string }> {
+  const {
+    teamCollectionName = "teams",
+    userCollectionName = "authUsers", // ← Adjust this default if your project uses "users" instead
+    userTeamIdField = "teamId",
+    autoTimestampUpdatedAt = true,
+  } = opts;
+
+  // 1) Fetch all users assigned to this team
+  const usersCol = collection(DB, userCollectionName);
+  const qSnap = await getDocs(
+    query(usersCol, where(userTeamIdField, "==", teamId)) as any
+  );
+
+  // 2) Batch update users (respecting the 500 write limit)
+  const now = Timestamp.now();
+  const MAX_PER_BATCH = 450;
+  let counter = 0;
+  let currentBatch = writeBatch(DB);
+  const batches: FirebaseFirestoreTypes.WriteBatch[] = [];
+
+  qSnap.docs.forEach((docSnap: { id: string; }, idx: any) => {
+    const ref = doc(DB, userCollectionName, docSnap.id);
+    const payload: Record<string, any> = { [userTeamIdField]: null };
+    if (autoTimestampUpdatedAt) payload.updatedAt = now;
+
+    currentBatch.update(ref, payload);
+    counter++;
+
+    if (counter % MAX_PER_BATCH === 0) {
+      batches.push(currentBatch);
+      currentBatch = writeBatch(DB);
+    }
+  });
+
+  // Add the remaining batch (if any)
+  batches.push(currentBatch);
+
+  // Commit only batches that contain actual operations
+  await commitInChunks(batches.filter((b) => (b as any)._mutations?.length));
+
+  // 3) Delete the team document itself
+  const teamRef = doc(DB, teamCollectionName, teamId);
+  await deleteDoc(teamRef);
+
+  return { updatedCount: qSnap.size, deletedTeamId: teamId };
+}
+
+/**
+ * Generic helper: query documents from a specific collection using `field in (values)`
+ * and convert them into type T using the provided mapDoc function.
+ * Automatically handles Firestore's 'in' query limitation (max 10 values per query).
+ */
+export async function listDocsByFieldIn<T>(
+  collectionName: string,
+  field: string,
+  values: any[],
+  mapDoc: (data: any, id: string) => T
+): Promise<T[]> {
+  const vals = uniq(values).filter((v) => v !== undefined && v !== null);
+  if (!vals.length) return [];
+
+  const taken = vals.slice(0, 10); // Firestore 'in' operator limit (max 10 values)
+  const colRef = collection(DB, collectionName);
+  const q = query(colRef, where(field, "in", taken)) as any;
+
+  const snap = await getDocs(q);
+  return snap.docs.map((d: { data: () => any; id: string; }) => mapDoc(d.data(), d.id));
+}
+
+
+export type GetAthletesOptions = {
+    collectionName?: string;
+    roleField?: string;
+  };
+
+  export async function getAthletesLite(
+    opts: GetAthletesOptions = {}
+  ): Promise<AthleteListItem[]> {
+    const {
+      collectionName = "users",
+      roleField = "role",
+    } = opts;
+
+    const roles = ["athlete", "ATHLETE"];
+
+    const colRef = collection(DB, collectionName);
+    const q = query(colRef, where(roleField, "in", roles));
+    const snap = await getDocs(q);
+
+    return snap.docs.map((d: { data: () => any; id: any; }) => {
+      const data = d.data() as any;
+      return {
+        id: d.id,
+        email: data.email ?? "",
+        teamId: data.teamId ?? null,
+        name: data.displayName ?? data.name ?? "",
+        displayName: data.displayName,
+      } satisfies AthleteListItem;
+    });
+  }
+
+export async function addMemberToTeam(teamId: string, userId: string) {
+  const ref = doc(DB, "teams", teamId);
+  await setDoc(
+    ref,
+    {
+      memberIds: (FieldValue as any).arrayUnion(userId),
+      updatedAt: Timestamp.now(),
+    } as any,
+    { merge: true }
+  );
+}
+
+export async function removeMemberFromTeam(teamId: string, userId: string) {
+  const ref = doc(DB, "teams", teamId);
+  await setDoc(
+    ref,
+    {
+      memberIds: (FieldValue as any).arrayRemove(userId),
+      updatedAt: Timestamp.now(),
+    } as any,
+    { merge: true }
+  );
 }
