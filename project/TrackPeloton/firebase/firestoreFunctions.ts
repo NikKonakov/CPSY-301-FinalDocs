@@ -10,6 +10,7 @@ import firestore,
   getDocs,
   getFirestore,
   onSnapshot,
+  orderBy,
   query,
   QueryConstraint,
   setDoc,
@@ -26,6 +27,7 @@ import {
   FirebaseBaseDocument,
   FirebaseDocumentSnapshot,
   FirebaseReturnedDocument,
+  FirebaseTeamSessionDoc,
   IConvertDataToDBFormat,
 } from "../types/dbTypes";
 import type { AthleteListItem } from "@/types/athleteTypes";
@@ -492,6 +494,153 @@ const convertToDBFormat: IConvertDataToDBFormat = (
     time: [startDate, endDate],
   };
 };
+
+/**
+ * Builds an inclusive Firestore timestamp range.
+ *
+ * @param start - Start date (inclusive).
+ * @param endInclusive - End date (inclusive).
+ * @returns An object with `{ s, e }` where both are Firestore Timestamps.
+ *
+ * @example
+ * const { s, e } = tsRangeInclusive(firstDay, lastDay);
+ * where("startAt", ">=", s), where("startAt", "<=", e)
+ */
+function tsRangeInclusive(start: Date, endInclusive: Date) {
+  return { s: Timestamp.fromDate(start), e: Timestamp.fromDate(endInclusive) };
+}
+
+/**
+ * Retrieves all team session documents for the given teams within a month range (inclusive).
+ *
+ * @template T - The Team Session document shape extended with `id` from Firestore.
+ * @param teamIds - Team document ids to query for.
+ * @param monthStart - Month start (inclusive).
+ * @param monthEndInclusive - Month end (inclusive).
+ * @returns A promise resolving to all matching session documents across the provided teams.
+ *
+ * @remarks
+ * - Uses `where("teamId","in", teamIdsChunk)` with chunk size ≤ 10, combined with a date range on `startAt`
+ *   and `orderBy("startAt","asc")`.
+ * - **Requires a composite index** on `teamSessions(teamId asc, startAt asc)`.
+ * - If you later change the sort direction, you will need a matching composite index for that direction.
+ */
+export async function getTeamSessionsForTeamsInMonth(
+  teamIds: string[],
+  monthStart: Date,
+  monthEndInclusive: Date
+): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
+  if (!teamIds.length) return [];
+  const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
+  const { s, e } = tsRangeInclusive(monthStart, monthEndInclusive);
+
+  for (const ids of chunk(teamIds, 10)) {
+    const qx = query(
+      DB_COLLECTION_TEAMSESSIONS,
+      where("teamId", "in", ids),
+      where("startAt", ">=", s),
+      where("startAt", "<=", e),
+      orderBy("startAt", "asc")
+    ) as FirebaseFirestoreTypes.Query<FirebaseTeamSessionDoc & FirebaseReturnedDocument>;
+
+    const part = await getDocuments<FirebaseTeamSessionDoc & FirebaseReturnedDocument>("teamSessions", qx);
+    out.push(...part);
+  }
+  return out;
+}
+
+/**
+ * Fetches all teams that contain the given user id in their `memberIds` array.
+ *
+ * @template T - The Team document shape extended with `id` from Firestore.
+ * @param uid - The athlete's user id (must match the `authUsers` document id you store in `memberIds`).
+ * @returns A promise that resolves to the list of teams the user belongs to.
+ *
+ * @remarks
+ * Uses an `array-contains` query on `teams.memberIds`. No composite index is required for this query.
+ */
+export async function getTeamsForMember(
+  uid: string
+): Promise<(Team & FirebaseReturnedDocument)[]> {
+  const q = query(DB_COLLECTION_TEAMS, where("memberIds", "array-contains", uid)) as
+    FirebaseFirestoreTypes.Query<Team & FirebaseReturnedDocument>;
+  return getDocuments<Team & FirebaseReturnedDocument>("teams", q);
+}
+
+/**
+ * Retrieves all team session documents for the given teams within a single day range
+ * (inclusive start, exclusive end).
+ *
+ * @template T - The Team Session document shape extended with `id` from Firestore.
+ * @param teamIds - Team document ids to query for.
+ * @param dayStart - Day start (inclusive).
+ * @param dayEndExclusive - Day end (exclusive; usually next day's 00:00).
+ * @returns A promise resolving to all matching session documents across the provided teams for the day.
+ *
+ * @remarks
+ * - Uses `where("teamId","in", teamIdsChunk)` with chunk size ≤ 10, combined with a date range on `startAt`
+ *   and `orderBy("startAt","asc")`.
+ * - **Requires a composite index** on `teamSessions(teamId asc, startAt asc)`.
+ * - For performance, ensure `startAt` is a Firestore `Timestamp` and not a string.
+ */
+
+/**
+ * Builds a Firestore timestamp range for a single day (inclusive start, exclusive end).
+ *
+ * @param start - Day start (inclusive, usually 00:00).
+ * @param endExclusive - Day end (exclusive, usually next day's 00:00).
+ * @returns An object with `{ s, e }` where both are Firestore Timestamps.
+ *
+ * @example
+ * const { s, e } = tsRangeDay(dayStart, nextDayStart);
+ * where("startAt", ">=", s), where("startAt", "<", e)
+ */
+
+/**
+ * Splits an array into chunks of a given size.
+ *
+ * @template T - The element type of the input array.
+ * @param arr - The array to split.
+ * @param size - Maximum chunk size (defaults to 10).
+ * @returns An array of sub-arrays, each with at most `size` elements.
+ *
+ * @remarks
+ * Firestore `in` queries accept up to 10 values. This helper is used to stay within that limit.
+ */
+function chunk<T>(arr: T[], size = 10): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+
+function tsRangeDay(start: Date, endExclusive: Date) {
+  return { s: Timestamp.fromDate(start), e: Timestamp.fromDate(endExclusive) };
+}
+
+export async function getTeamSessionsForTeamsOnDay(
+  teamIds: string[],
+  dayStart: Date,
+  dayEndExclusive: Date
+): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
+  if (!teamIds.length) return [];
+  const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
+  const { s, e } = tsRangeDay(dayStart, dayEndExclusive);
+
+  for (const ids of chunk(teamIds, 10)) {
+    const qx = query(
+      DB_COLLECTION_TEAMSESSIONS,
+      where("teamId", "in", ids),
+      where("startAt", ">=", s),
+      where("startAt", "<", e),
+      orderBy("startAt", "asc")
+    ) as FirebaseFirestoreTypes.Query<FirebaseTeamSessionDoc & FirebaseReturnedDocument>;
+
+    const part = await getDocuments<FirebaseTeamSessionDoc & FirebaseReturnedDocument>("teamSessions", qx);
+    out.push(...part);
+  }
+  return out;
+}
 
 /**
  * Creates a new team session document in Firestore.
