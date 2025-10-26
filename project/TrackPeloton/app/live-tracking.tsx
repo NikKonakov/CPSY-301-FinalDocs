@@ -1,7 +1,10 @@
 import { liveTrackingStyles } from "@/_utils/css";
 import AthleteSelect from "@/components/AthleteSelect";
 import LiveSessionHeader from "@/components/LiveSessionHeader";
-import { MOCK_ATHLETE_LIVE_TRACKING } from "@/mock/constants";
+import { getDocument, getDocuments, DB } from "@/firebase/firestoreFunctions";
+import { FirebaseAthleteUser } from "@/types/authTypes";
+import { Athlete } from "@/types/liveTrackingTypes";
+import { Team } from "@/types/teamsTypes";
 import { Buffer } from "buffer";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -16,8 +19,8 @@ import {
   View,
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
-import SessionCard from "@/components/SessionCard";
 import { useLocalSearchParams } from "expo-router";
+import { collection, query, where } from "@react-native-firebase/firestore";
 
 
 // Enable test logging for development
@@ -35,6 +38,10 @@ const Livetracking = () => {
   const [connectedDevices, setConnectedDevices] = useState<any[]>([]);
   const [isScanning, setIsScanning] = useState(false);
 
+  // Athlete data state
+  const [athletes, setAthletes] = useState<Athlete[]>([]);
+  const [loadingAthletes, setLoadingAthletes] = useState(true);
+  
   // Dropdown state for athlete selection
   const [athleteOpen, setAthleteOpen] = useState(false);
   const [athleteId, setAthleteId] = useState<string | null>(null);
@@ -141,6 +148,82 @@ const Livetracking = () => {
   useEffect(() => {
     console.log("Navigation params - sessionId:", sessionId, "eventId:", eventId, "sessionTitle:", sessionTitle);
   }, [sessionId, eventId, sessionTitle]);
+
+  // Fetch team members using teamName
+  const fetchAthletes = async () => {
+    try {
+      setLoadingAthletes(true);
+
+      // Try to get session using sessionId or eventId
+      let session = null;
+      
+      if (sessionId) {
+        console.log("Fetching session with sessionId:", sessionId);
+        session = await getDocument<any>("teamSessions", sessionId as string);
+      } else if (eventId) {
+        console.log("Fetching session with eventId:", eventId);
+        // Fetch all sessions and find the one with matching eventId
+        const sessions = await getDocuments<any>("teamSessions");
+        session = sessions.find(s => s.eventId === eventId);
+      }
+      
+      if (session && session.teamName) {
+        console.log("Session found:", session);
+        console.log("TeamName from session:", session.teamName);
+        
+        // Fetch all teams and find the one with matching name
+        const teams = await getDocuments<Team>("teams");
+        const team = teams.find(t => t.name === session.teamName);
+        
+        if (team) {
+          console.log("Team found by name:", team);
+          console.log("Team memberIds:", team.memberIds);
+          
+          if (team.memberIds && team.memberIds.length > 0) {
+            // Fetch all team members
+            const teamMembers = await getDocuments<FirebaseAthleteUser>(
+              "authUsers",
+              query(
+                collection(DB, "authUsers"), 
+                where("id", "in", team.memberIds)
+              )
+            );
+            
+            console.log("Team members:", teamMembers);
+            
+            // Convert to Athlete format
+            const memberList: Athlete[] = teamMembers.map(user => ({
+              id: user.id,
+              name: user.name || "Unknown Member"
+            }));
+            
+            setAthletes(memberList);
+          } else {
+            console.log("No memberIds found in team");
+            setAthletes([]);
+          }
+        } else {
+          console.log("Team not found with name:", session.teamName);
+          setAthletes([]);
+        }
+      } else {
+        console.log("Session not found or no teamName");
+        setAthletes([]);
+      }
+    } catch (error) {
+      console.error("Failed to fetch team members:", error);
+      Alert.alert("Error", "Failed to load team members. Please try again.");
+      setAthletes([]);
+    } finally {
+      setLoadingAthletes(false);
+    }
+  };
+
+  // Load team members when sessionId or eventId changes
+  useEffect(() => {
+    fetchAthletes();
+  }, [sessionId, eventId]);
+
 
   const scanForDevices = () => {
     if (isScanning) {
@@ -266,10 +349,8 @@ const Livetracking = () => {
 
       // Standard Bluetooth SIG Characteristic UUIDs
       const HEART_RATE_CHARACTERISTIC = "00002A37-0000-1000-8000-00805F9B34FB";
-      const CYCLING_SPEED_CADENCE_CHARACTERISTIC =
-        "00002A5B-0000-1000-8000-00805F9B34FB";
-      const CYCLING_POWER_CHARACTERISTIC =
-        "00002A63-0000-1000-8000-00805F9B34FB";
+      const CYCLING_SPEED_CADENCE_CHARACTERISTIC = "00002A5B-0000-1000-8000-00805F9B34FB";
+      const CYCLING_POWER_CHARACTERISTIC = "00002A63-0000-1000-8000-00805F9B34FB";
 
       // Find and monitor heart rate
       try {
@@ -721,12 +802,12 @@ const Livetracking = () => {
       {/* Dropdown */}
       <View style={{ marginTop: 6, marginBottom: 16 }}>
         <AthleteSelect
-          athletes={MOCK_ATHLETE_LIVE_TRACKING}
+          athletes={athletes}
           value={athleteId}
           onChange={setAthleteId}
           open={athleteOpen}
           setOpen={setAthleteOpen}
-          placeholder="Select athlete"
+          placeholder={loadingAthletes ? "Loading athletes..." : "Select athlete"}
         />
       </View>
 
