@@ -33,15 +33,27 @@ export const timeConverter = (
   time: SessionCardTime,
   amPmFormat: boolean = true
 ) => {
-  if (time.startTime > time.endTime) {
-    throw new Error("Time Function: startTime must be before endTime");
-  }
-  if (time.startTime != null && time.endTime != null) {
-    return stringTimeBuilder(time, amPmFormat);
-  } else {
+  if (!time.startTime || !time.endTime) {
     throw new Error("Time Function: startTime and endTime must be defined");
   }
+
+  const start = new Date(time.startTime);
+  const end = new Date(time.endTime);
+  if (start > end) {
+    throw new Error("Time Function: startTime must be before endTime");
+  }
+    const fmt = (d: Date) =>
+    d.toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: amPmFormat,
+    });
+
+  const diffMins = Math.round((end.getTime() - start.getTime()) / (1000 * 60));
+
+  return `${fmt(start)} - ${fmt(end)} (${diffMins} mins)`;
 };
+
 const timeDifferenceInMinutes = (timeStart: Date, timeEnd: Date) => {
   /**
    * Getting time in milliseconds.

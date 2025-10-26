@@ -977,3 +977,136 @@ export async function removeMemberFromTeam(teamId: string, userId: string): Prom
 
     await setDoc(ref, payload, { merge: true });
   }
+
+/**
+ * Creates a new team session document in Firestore.
+ *
+ * Converts `startAt` and `endAt` from JavaScript `Date` objects into Firestore `Timestamp`s.
+ * Also initializes `createdAt` and `updatedAt` fields with the current server time.
+ *
+ * @param {Object} input - The session details to be stored.
+ * @param {string} input.teamId - The ID of the associated team.
+ * @param {string} input.teamName - The name of the team.
+ * @param {string} [input.teamColor] - Optional color assigned to the team.
+ * @param {string} input.title - The title of the session.
+ * @param {string} [input.cardTitle] - Optional card display title; defaults to the same as `title`.
+ * @param {Date} input.startAt - The session start time.
+ * @param {Date} input.endAt - The session end time.
+ * @param {string} [input.location] - Optional session location.
+ * @param {string} [input.coachNote] - Optional note written by the coach.
+ * @param {string} input.createdBy - The user ID of the session creator.
+ * @returns {Promise<string>} A promise that resolves to the newly created document ID.
+ *
+ * @example
+ * await createTeamSessionDoc({
+ *   teamId: "team_123",
+ *   teamName: "Team Omega",
+ *   title: "Morning Training",
+ *   startAt: new Date(),
+ *   endAt: new Date(Date.now() + 3600000),
+ *   createdBy: "coach_456"
+ * });
+ */
+export async function createTeamSessionDoc(input: {
+  teamId: string;
+  teamName: string;
+  teamColor?: string;
+  title: string;
+  cardTitle?: string;
+  startAt: Date;
+  endAt: Date;
+  location?: string;
+  coachNote?: string;
+  createdBy: string;
+}) {
+  const payload: FirebaseTeamSessionDoc = {
+    id: "",
+    teamId: input.teamId,
+    teamName: input.teamName,
+    teamColor: input.teamColor,
+    title: input.title,
+    cardTitle: input.cardTitle ?? input.title,
+    startAt: Timestamp.fromDate(input.startAt),
+    endAt: Timestamp.fromDate(input.endAt),
+    location: (input.location ?? "").trim(),
+    coachNote: (input.coachNote ?? "").trim(),
+    createdBy: input.createdBy,
+    createdAt: Timestamp.now(),
+    updatedAt: Timestamp.now(),
+  } as any;
+  return addDocument<FirebaseTeamSessionDoc>(payload, "teamSessions");
+}
+
+/**
+ * Updates an existing team session document in Firestore.
+ *
+ * Accepts a partial patch object containing only the fields that need to be updated.
+ * Automatically updates the `updatedAt` field to the current server time.
+ *
+ * Converts any provided `Date` values (`startAt`, `endAt`) to Firestore `Timestamp`s.
+ *
+ * @param {string} id - The ID of the session document to update.
+ * @param {Partial<Object>} patch - The fields to update.
+ * @param {string} [patch.teamId] - Optional team ID.
+ * @param {string} [patch.teamName] - Optional team name.
+ * @param {string} [patch.teamColor] - Optional team color.
+ * @param {string} [patch.title] - Optional session title.
+ * @param {string} [patch.cardTitle] - Optional display title.
+ * @param {Date} [patch.startAt] - Optional new start date/time.
+ * @param {Date} [patch.endAt] - Optional new end date/time.
+ * @param {string} [patch.location] - Optional new location.
+ * @param {string} [patch.coachNote] - Optional updated coach note.
+ * @param {string} [patch.createdBy] - Optional creator ID (usually unchanged).
+ * @returns {Promise<void>} A promise that resolves once the update is complete.
+ *
+ * @example
+ * await updateTeamSessionDoc("session_123", {
+ *   title: "Evening Practice",
+ *   endAt: new Date(Date.now() + 7200000)
+ * });
+ */
+export async function updateTeamSessionDoc(
+  id: string,
+  patch: Partial<{
+    teamId: string;
+    teamName: string;
+    teamColor?: string;
+    title: string;
+    cardTitle?: string;
+    startAt: Date;
+    endAt: Date;
+    location?: string;
+    coachNote?: string;
+    createdBy: string;
+  }>
+) {
+  const toSave: any = { id, updatedAt: Timestamp.now() };
+  if (patch.teamId !== undefined) toSave.teamId = patch.teamId;
+  if (patch.teamName !== undefined) toSave.teamName = patch.teamName;
+  if (patch.teamColor !== undefined) toSave.teamColor = patch.teamColor;
+  if (patch.title !== undefined) toSave.title = patch.title;
+  if (patch.cardTitle !== undefined) toSave.cardTitle = patch.cardTitle;
+  if (patch.startAt !== undefined) toSave.startAt = Timestamp.fromDate(patch.startAt);
+  if (patch.endAt !== undefined) toSave.endAt = Timestamp.fromDate(patch.endAt);
+  if (patch.location !== undefined) toSave.location = (patch.location ?? "").trim();
+  if (patch.coachNote !== undefined) toSave.coachNote = (patch.coachNote ?? "").trim();
+  if (patch.createdBy !== undefined) toSave.createdBy = patch.createdBy;
+
+  return updateDocument<FirebaseTeamSessionDoc>(toSave, "teamSessions");
+}
+
+/**
+ * Deletes a team session document from Firestore.
+ *
+ * Permanently removes the specified document from the `teamSessions` collection.
+ * Typically used when a session is cancelled or created in error.
+ *
+ * @param {string} id - The ID of the team session document to delete.
+ * @returns {Promise<void>} A promise that resolves once the document has been deleted.
+ *
+ * @example
+ * await deleteTeamSessionDoc("session_123");
+ */
+export async function deleteTeamSessionDoc(id: string) {
+  return deleteDocument({ id } as any, "teamSessions");
+}
