@@ -39,6 +39,11 @@ const Livetracking = () => {
   const [isScanning, setIsScanning] = useState(false);
 
   // Athlete data state
+  // State Management - Athlete selection dropdown
+  // "ahtlete" state for team members
+  // "loadingAthletes" state for loading athletes
+  // "athleteOpen" state for opening the athlete selection dropdown
+  // "athleteId" state for the selected athlete id
   const [athletes, setAthletes] = useState<Athlete[]>([]);
   const [loadingAthletes, setLoadingAthletes] = useState(true);
   
@@ -52,6 +57,7 @@ const Livetracking = () => {
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
 
+  // Tracking status - ( Device connetion status )
   const [trackingStatus, setTrackingStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
 
   // Live data from all sensors
