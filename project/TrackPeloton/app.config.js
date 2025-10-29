@@ -7,11 +7,19 @@ export default {
     icon: "./assets/images/icon.png",
     scheme: "trackpeloton",
     userInterfaceStyle: "automatic",
+    splash: {
+      image: "./assets/images/splash-icon.png",
+      resizeMode: "contain",
+      backgroundColor: "#ffffff",
+    },
     newArchEnabled: true,
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.trackpeloton.app",
       googleServicesFile: "./GoogleService-Info.plist",
+      config: {
+        googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
+      },
     },
     android: {
       googleServicesFile: "./google-services.json",
@@ -44,15 +52,7 @@ export default {
       "@react-native-firebase/app",
       "@react-native-firebase/auth",
       "@react-native-firebase/crashlytics",
-      [
-        "expo-splash-screen",
-        {
-          image: "./assets/images/splash-icon.png",
-          imageWidth: 200,
-          resizeMode: "contain",
-          backgroundColor: "#ffffff",
-        },
-      ],
+      "expo-splash-screen",
       [
         "expo-calendar",
         {
@@ -66,6 +66,7 @@ export default {
         {
           requestLocationPermission: true,
           locationPermission: "Allow $(PRODUCT_NAME) to use your location",
+          googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
         },
       ],
       "expo-secure-store",

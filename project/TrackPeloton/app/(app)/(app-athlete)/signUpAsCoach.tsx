@@ -1,11 +1,24 @@
-import React, { useState } from "react";
-import { Text, View, TextInput, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
+import React, { useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 export default function SignUpAsCoach() {
-  const [form, setForm] = useState({ name: "", email: "", experience: "", bio: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    experience: "",
+    bio: "",
+  });
 
-  const handleChange = (key, value) => setForm({ ...form, [key]: value });
+  const handleChange = (key: string, value: string) =>
+    setForm({ ...form, [key]: value });
 
   const handleSubmit = () => {
     alert("Coach sign-up submitted!");
@@ -18,7 +31,8 @@ export default function SignUpAsCoach() {
         <Icon name="whistle" size={64} color="#468189" style={styles.icon} />
         <Text style={styles.title}>Sign Up as a Coach</Text>
         <Text style={styles.subtitle}>
-          Help athletes reach their goals by joining TrackPeloton as a certified coach.
+          Help athletes reach their goals by joining TrackPeloton as a certified
+          coach.
         </Text>
 
         <TextInput

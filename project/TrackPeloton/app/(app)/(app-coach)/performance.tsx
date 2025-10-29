@@ -1,6 +1,7 @@
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { GoogleMaps, useLocationPermissions } from "expo-maps";
+import { useState } from "react";
 import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function Performance() {
@@ -12,9 +13,24 @@ export default function Performance() {
   });
 
   const [status, requestPermission] = useLocationPermissions();
-  console.log("Location permission status:", status);
+  const [mapError] = useState<string | null>(null);
+
+  // console.log("📍 Location permission status:", status);
+  // console.log(
+  //   "🗺️  Google Maps API Key:",
+  //   process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ? "Loaded ✅" : "Missing ❌"
+  // );
+
   const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
   const midPoint = NOSE_CREEK_LOOP[midIndex];
+
+  // Default location: Calgary, AB (Nose Creek area)
+  const initialRegion = {
+    latitude: midPoint?.latitude || 51.0447,
+    longitude: midPoint?.longitude || -114.0719,
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
+  };
 
   return (
     <ScrollView
@@ -24,11 +40,31 @@ export default function Performance() {
       <Text style={styles.title}>My Performance</Text>
       <Text style={styles.date}>{currentDate}</Text>
 
-      {/* mock maps picture*/}
-      <View className="border w-full h-96 rounded-lg">
-        <GoogleMaps.View
-          style={{ flex: 1, width: "100%", height: "100%" }}
-        ></GoogleMaps.View>
+      {/* Google Maps Test */}
+      <View className="border w-full h-96 rounded-lg bg-gray-100">
+        {mapError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorTitle}>❌ Map Error</Text>
+            <Text style={styles.errorText}>{mapError}</Text>
+            <Text style={styles.errorHint}>
+              Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3) Maps
+              SDK is enabled
+            </Text>
+          </View>
+        ) : (
+          <>
+            <GoogleMaps.View
+              style={{ flex: 1, width: "100%", height: "100%" }}
+              cameraPosition={{
+                coordinates: {
+                  latitude: initialRegion.latitude,
+                  longitude: initialRegion.longitude,
+                },
+                zoom: 14,
+              }}
+            />
+          </>
+        )}
       </View>
 
       <View style={styles.statsGrid}>
@@ -123,11 +159,58 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: "hidden",
     alignSelf: "center",
-    backgroundColor: "#f0f0f0", // placeholder background
+    backgroundColor: "#f0f0f0",
     justifyContent: "center",
     alignItems: "center",
   },
   image: { width: "100%", height: "100%" },
+  // Map testing styles
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+    backgroundColor: "#fff5f5",
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#dc2626",
+    marginBottom: 8,
+  },
+  errorText: {
+    fontSize: 14,
+    color: "#991b1b",
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  errorHint: {
+    fontSize: 12,
+    color: "#666",
+    textAlign: "center",
+    fontStyle: "italic",
+  },
+  loadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+  },
+  loadingText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#333",
+    marginBottom: 8,
+  },
+  loadingHint: {
+    fontSize: 12,
+    color: "#666",
+    textAlign: "center",
+  },
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",

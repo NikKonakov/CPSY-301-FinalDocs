@@ -25,6 +25,7 @@ import {
   Timestamp,
   where,
 } from "@react-native-firebase/firestore";
+import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -111,8 +112,7 @@ export default function Messenger() {
     useChatContext();
 
   // Firestore user management
-  const userArray = useSession().userData as FirebaseAuthUser[];
-  const sessionUser = userArray[0] as FirebaseAuthUser;
+  const sessionUser = useSession().userData as FirebaseAuthUser;
 
   // Helper function to get conversations as sorted array
   const getConversationsArray = (): ChatX[] => {
@@ -169,13 +169,19 @@ export default function Messenger() {
     targetUserIds: string[],
     isGroupChat: boolean
   ): Promise<Chat | null> => {
+    // Guard check for sessionUser
+    if (!sessionUser?.id) {
+      console.error("[handleExistingChat] sessionUser is not available");
+      return null;
+    }
+
     // Get all conversations where the current user is a member
     const returnedConversations = await getDocuments<Chat>(
       "",
       query(
         collection(DB, "conversations"),
         where("isGroupChat", "==", isGroupChat),
-        where("memberIds", "array-contains", sessionUser?.id)
+        where("memberIds", "array-contains", sessionUser.id)
       ),
       IS_TEST_LOGGING_ENABLED
     );
@@ -279,6 +285,17 @@ export default function Messenger() {
       handleLocalReroute(chatId, trimmedName);
     } catch (error) {
       console.error("[handleAddChat] Error adding chat:", error);
+      Sentry.captureException(error, {
+        tags: {
+          feature: "messenger",
+          action: "add-chat",
+        },
+        extra: {
+          isGroupChat: isGroupChat,
+          targetUserCount: inputObject?.length || 0,
+        },
+      });
+      Alert.alert("Error", "Failed to create chat. Please try again.");
     }
   };
 
@@ -318,6 +335,17 @@ export default function Messenger() {
 
   // Listen for Firestore updates
   useEffect(() => {
+    // Guard: Don't set up listeners if sessionUser is not available
+    if (!sessionUser?.id) {
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log(
+          "[Messenger] useEffect: Skipping - sessionUser not available yet"
+        );
+      }
+      setLoading(false);
+      return;
+    }
+
     if (IS_TEST_LOGGING_ENABLED) {
       console.log("[Messenger] useEffect: Setting up Firestore listeners.");
     }
@@ -328,7 +356,7 @@ export default function Messenger() {
       query(
         collection(DB, "conversations"),
         where("isDeleted", "==", false),
-        where("memberIds", "array-contains", sessionUser?.id as string),
+        where("memberIds", "array-contains", sessionUser.id),
         orderBy("updatedAt", "desc")
       ),
       (snapshot) => {
@@ -404,6 +432,16 @@ export default function Messenger() {
                   `[chatId: ${conv.id}] Error listening to messages:`,
                   error
                 );
+                Sentry.captureException(error, {
+                  tags: {
+                    feature: "messenger",
+                    action: "listen-messages",
+                  },
+                  extra: {
+                    chatId: conv.id,
+                    chatName: conv.name,
+                  },
+                });
               }
             );
           });

@@ -1,6 +1,5 @@
-import { TeamSession } from "@/types/teamsTypes";
-import firestore,
-{
+import { Team, TeamSession } from "@/types/teamsTypes";
+import firestore, {
   addDoc,
   collection,
   deleteDoc,
@@ -21,14 +20,15 @@ import firestore,
 } from "@react-native-firebase/firestore";
 
 import { DeleteTeamOptions } from "@/firebase/firestoreTypes";
-import { Team } from "@/types/teamsTypes";
+
+import type { AthleteListItem } from "@/types/athleteTypes";
+import * as Sentry from "@sentry/react-native";
 import {
   FirebaseBaseDocument,
   FirebaseDocumentSnapshot,
   FirebaseReturnedDocument,
   IConvertDataToDBFormat,
 } from "../types/dbTypes";
-import type { AthleteListItem } from "@/types/athleteTypes";
 
 export const DB = getFirestore();
 export const DB_COLLECTION_AUTHUSERS = collection(DB, "authUsers");
@@ -55,23 +55,42 @@ export const getDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument) | null> => {
-  const docRef = doc(DB, pCollection, docId);
-  const docSnap = await getDoc(docRef);
+  try {
+    const docRef = doc(DB, pCollection, docId);
+    const docSnap = await getDoc(docRef);
 
-  if (docSnap.exists()) {
-    if (isTest) {
-      console.log(
-        `Fetched from collection ${pCollection} with ID: ${docId}`,
-        docSnap.data()
-      );
+    if (docSnap.exists()) {
+      if (isTest) {
+        console.log(
+          `Fetched from collection ${pCollection} with ID: ${docId}`,
+          docSnap.data()
+        );
+      }
+      return { ...(docSnap.data() as T), id: docSnap.id };
+    } else {
+      if (isTest) {
+        let msg = `FAILED to Fetch from collection ${pCollection} with ID: ${docId}`;
+        console.error(msg);
+        alert(msg);
+      }
+      return null;
     }
-    return { ...(docSnap.data() as T), id: docSnap.id };
-  } else {
-    if (isTest) {
-      let msg = `FAILED to Fetch from collection ${pCollection} with ID: ${docId}`;
-      console.error(msg);
-      alert(msg);
-    }
+  } catch (error) {
+    console.error(
+      `[getDocument] Error fetching document ${docId} from ${pCollection}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "get-document",
+        collection: pCollection,
+      },
+      extra: {
+        docId,
+        collection: pCollection,
+      },
+    });
     return null;
   }
 };
@@ -94,20 +113,38 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
   ),
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument)[]> => {
-  const snapshot = await getDocs(queryConstraints);
-  const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
+  try {
+    const snapshot = await getDocs(queryConstraints);
+    const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
 
-  snapshot.forEach((docSnap: any) => {
-    returnedCollection.push({
-      ...(docSnap.data() as T),
-      id: docSnap.id,
+    snapshot.forEach((docSnap: any) => {
+      returnedCollection.push({
+        ...(docSnap.data() as T),
+        id: docSnap.id,
+      });
     });
-  });
-  if (isTest) {
-    console.log(`Collection Snapshot`, snapshot);
-    console.log(`Returned everything from ${pCollection} `, returnedCollection);
+    if (isTest) {
+      console.log(`Collection Snapshot`, snapshot);
+      console.log(
+        `Returned everything from ${pCollection} `,
+        returnedCollection
+      );
+    }
+    return returnedCollection;
+  } catch (error) {
+    console.error(
+      `[getDocuments] Error fetching documents from ${pCollection}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "get-documents",
+        collection: pCollection,
+      },
+    });
+    return [];
   }
-  return returnedCollection;
 };
 
 /**
@@ -221,15 +258,30 @@ export const addDocument = async <T extends FirebaseBaseDocument>(
   pCollection: string,
   isTest: boolean = false
 ): Promise<string> => {
-  const { id, ...otherItems } = object;
-  const docRef = await addDoc(collection(DB, pCollection), { ...otherItems });
+  try {
+    const { id, ...otherItems } = object;
+    const docRef = await addDoc(collection(DB, pCollection), { ...otherItems });
 
-  if (isTest) {
-    console.log(
-      `FB_ADD_DOC:A new document has been to collection ${pCollection} with ID:${docRef.id}`
+    if (isTest) {
+      console.log(
+        `FB_ADD_DOC:A new document has been to collection ${pCollection} with ID:${docRef.id}`
+      );
+    }
+    return docRef.id;
+  } catch (error) {
+    console.error(
+      `[addDocument] Error adding document to ${pCollection}:`,
+      error
     );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "add-document",
+        collection: pCollection,
+      },
+    });
+    throw error;
   }
-  return docRef.id;
 };
 
 /**
@@ -275,27 +327,45 @@ export const setDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ) => {
-  let originalFetch;
-  let newFetch;
-  if (isTest) {
-    console.log(
-      `FB_SET_DOC:Set Document function has been fired with ID: ${object.id}`
-    );
-    console.log(`FB_SET_DOC:Fetching Old Document`);
-    originalFetch = await getDocument(object.id, pCollection, isTest);
-  }
-  const docRef = doc(DB, pCollection, object.id);
-  await setDoc(docRef, object);
-  if (isTest) {
-    console.log(`FB_SET_DOC:Fetching New Document`);
-    newFetch = await getDocument(object.id, pCollection, isTest);
-    if (originalFetch !== newFetch) {
-      console.log(`FB_SET_DOC:Document value has been changed`);
-    } else {
-      console.log(`FB_SET_DOC:Document has not been changed`);
+  try {
+    let originalFetch;
+    let newFetch;
+    if (isTest) {
+      console.log(
+        `FB_SET_DOC:Set Document function has been fired with ID: ${object.id}`
+      );
+      console.log(`FB_SET_DOC:Fetching Old Document`);
+      originalFetch = await getDocument(object.id, pCollection, isTest);
     }
-    console.log(`FB_SET_DOC:New Doc`, originalFetch);
-    console.log(`FB_SET_DOC:Old Doc`, newFetch);
+    const docRef = doc(DB, pCollection, object.id);
+    await setDoc(docRef, object);
+    if (isTest) {
+      console.log(`FB_SET_DOC:Fetching New Document`);
+      newFetch = await getDocument(object.id, pCollection, isTest);
+      if (originalFetch !== newFetch) {
+        console.log(`FB_SET_DOC:Document value has been changed`);
+      } else {
+        console.log(`FB_SET_DOC:Document has not been changed`);
+      }
+      console.log(`FB_SET_DOC:New Doc`, originalFetch);
+      console.log(`FB_SET_DOC:Old Doc`, newFetch);
+    }
+  } catch (error) {
+    console.error(
+      `[setDocument] Error setting document in ${pCollection}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "set-document",
+        collection: pCollection,
+      },
+      extra: {
+        docId: object.id,
+      },
+    });
+    throw error;
   }
 };
 
@@ -321,31 +391,49 @@ export const updateDocument = async <
   pQuery: QueryConstraint = query(collection(DB, pCollection)),
   isTest: boolean = false
 ) => {
-  let originalFetch;
-  let newFetch;
-  if (isTest) {
-    console.log(
-      `FB_UPD_DOC:Update Document function has been fired with ID: ${object.id}`
-    );
-    console.log(`FB_UPD_DOC:Fetching Old Document`);
-    originalFetch = await getDocument(object.id, pCollection, isTest);
-  }
-  const { id, ...updateData } = object;
-  const docRef = doc(DB, pCollection, id);
-  await updateDoc(docRef, {
-    ...updateData,
-    updatedAt: Timestamp.now(),
-  });
-  if (isTest) {
-    console.log(`FB_UPD_DOC:Fetching New Document`);
-    newFetch = await getDocument(id, pCollection, isTest);
-    if (JSON.stringify(originalFetch) !== JSON.stringify(newFetch)) {
-      console.log(`FB_UPD_DOC:Document value has been changed`);
-    } else {
-      console.log(`FB_UPD_DOC:Document has not been changed`);
+  try {
+    let originalFetch;
+    let newFetch;
+    if (isTest) {
+      console.log(
+        `FB_UPD_DOC:Update Document function has been fired with ID: ${object.id}`
+      );
+      console.log(`FB_UPD_DOC:Fetching Old Document`);
+      originalFetch = await getDocument(object.id, pCollection, isTest);
     }
-    console.log(`FB_UPD_DOC:New Doc`, newFetch);
-    console.log(`FB_UPD_DOC:Old Doc`, originalFetch);
+    const { id, ...updateData } = object;
+    const docRef = doc(DB, pCollection, id);
+    await updateDoc(docRef, {
+      ...updateData,
+      updatedAt: Timestamp.now(),
+    });
+    if (isTest) {
+      console.log(`FB_UPD_DOC:Fetching New Document`);
+      newFetch = await getDocument(id, pCollection, isTest);
+      if (JSON.stringify(originalFetch) !== JSON.stringify(newFetch)) {
+        console.log(`FB_UPD_DOC:Document value has been changed`);
+      } else {
+        console.log(`FB_UPD_DOC:Document has not been changed`);
+      }
+      console.log(`FB_UPD_DOC:New Doc`, newFetch);
+      console.log(`FB_UPD_DOC:Old Doc`, originalFetch);
+    }
+  } catch (error) {
+    console.error(
+      `[updateDocument] Error updating document in ${pCollection}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "update-document",
+        collection: pCollection,
+      },
+      extra: {
+        docId: object.id,
+      },
+    });
+    throw error;
   }
 };
 
@@ -354,27 +442,45 @@ export const deleteDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ) => {
-  let originalFetch;
-  let newFetch;
-  if (isTest) {
-    console.log(
-      `FB_DEL_DOC:Set Document function has been fired with ID: ${object.id}`
-    );
-    console.log(`FB_DEL_DOC:Fetching Old Document`);
-    originalFetch = await getDocument(object.id, pCollection, isTest);
-  }
-  const docRef = doc(DB, pCollection, object.id);
-  await deleteDoc(docRef);
-  if (isTest) {
-    console.log(`FB_DEL_DOC:Fetching New Document`);
-    newFetch = await getDocument(object.id, pCollection, isTest);
-    if (originalFetch !== newFetch) {
-      console.log(`FB_DEL_DOC:Document value has been changed`);
-    } else {
-      console.log(`FB_DEL_DOC:Document has not been changed`);
+  try {
+    let originalFetch;
+    let newFetch;
+    if (isTest) {
+      console.log(
+        `FB_DEL_DOC:Set Document function has been fired with ID: ${object.id}`
+      );
+      console.log(`FB_DEL_DOC:Fetching Old Document`);
+      originalFetch = await getDocument(object.id, pCollection, isTest);
     }
-    console.log(`FB_DEL_DOC:New Doc`, originalFetch);
-    console.log(`FB_DEL_DOC:Old Doc`, newFetch);
+    const docRef = doc(DB, pCollection, object.id);
+    await deleteDoc(docRef);
+    if (isTest) {
+      console.log(`FB_DEL_DOC:Fetching New Document`);
+      newFetch = await getDocument(object.id, pCollection, isTest);
+      if (originalFetch !== newFetch) {
+        console.log(`FB_DEL_DOC:Document value has been changed`);
+      } else {
+        console.log(`FB_DEL_DOC:Document has not been changed`);
+      }
+      console.log(`FB_DEL_DOC:New Doc`, originalFetch);
+      console.log(`FB_DEL_DOC:Old Doc`, newFetch);
+    }
+  } catch (error) {
+    console.error(
+      `[deleteDocument] Error deleting document from ${pCollection}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "delete-document",
+        collection: pCollection,
+      },
+      extra: {
+        docId: object.id,
+      },
+    });
+    throw error;
   }
 };
 
@@ -579,7 +685,6 @@ export type NewDoc<T> = Omit<T, "id" | "createdAt" | "updatedAt"> & {
   updatedAt?: FirebaseFirestoreTypes.Timestamp;
 };
 
-
 /**
  * Commits an array of Firestore write batches sequentially.
  *
@@ -624,7 +729,7 @@ export async function deleteTeamAndUnassignMembers(
   const now = Timestamp.now();
   const MAX_PER_BATCH = 450;
   let currentBatch = writeBatch(DB);
-  let opsInCurrent = 0; 
+  let opsInCurrent = 0;
   const batches: FirebaseFirestoreTypes.WriteBatch[] = [];
 
   const pushBatchIfFull = () => {
@@ -673,32 +778,39 @@ export async function deleteTeamAndUnassignMembers(
  * @returns {Promise<T[]>} An array of mapped documents across all chunks.
  */
 export async function listDocsByFieldIn<T>(
-    collectionName: string,
-    field: string,
-    values: readonly unknown[],
-    mapDoc: (data: FirebaseFirestoreTypes.DocumentData, id: string) => T
-  ): Promise<T[]> {
-    const uniqVals = Array.from(new Set(values)).filter(v => v !== undefined && v !== null);
-    if (uniqVals.length === 0) return [];
+  collectionName: string,
+  field: string,
+  values: readonly unknown[],
+  mapDoc: (data: FirebaseFirestoreTypes.DocumentData, id: string) => T
+): Promise<T[]> {
+  const uniqVals = Array.from(new Set(values)).filter(
+    (v) => v !== undefined && v !== null
+  );
+  if (uniqVals.length === 0) return [];
 
-    const chunks: unknown[][] = [];
-    for (let i = 0; i < uniqVals.length; i += 10) chunks.push(uniqVals.slice(i, i + 10));
+  const chunks: unknown[][] = [];
+  for (let i = 0; i < uniqVals.length; i += 10)
+    chunks.push(uniqVals.slice(i, i + 10));
 
-    const colRef = collection(DB, collectionName);
-    const queries = chunks.map(vals =>
-      getDocs(query(colRef, where(field, "in", vals as unknown[])) as
-        FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>)
-    );
+  const colRef = collection(DB, collectionName);
+  const queries = chunks.map((vals) =>
+    getDocs(
+      query(
+        colRef,
+        where(field, "in", vals as unknown[])
+      ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>
+    )
+  );
 
-    const snapshots = await Promise.all(queries);
-    const out: T[] = [];
-    for (const snap of snapshots) {
-      for (const d of snap.docs as FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>[]) {
-        out.push(mapDoc(d.data(), d.id));
-      }
+  const snapshots = await Promise.all(queries);
+  const out: T[] = [];
+  for (const snap of snapshots) {
+    for (const d of snap.docs as FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>[]) {
+      out.push(mapDoc(d.data(), d.id));
     }
-    return out;
   }
+  return out;
+}
 
 /**
  * Convenience wrapper over `listDocsByFieldIn` for documents that include an `id` field.
@@ -714,18 +826,17 @@ export async function listDocsByFieldIn<T>(
  * @returns {Promise<T[]>} An array of typed documents across all chunks.
  */
 export async function listDocsByFieldInWithId<T extends FirebaseBaseDocument>(
-    collectionName: string,
-    field: string,
-    values: readonly unknown[],
-    mapDoc?: (data: Omit<T, "id">, id: string) => T
-  ): Promise<T[]> {
-    return listDocsByFieldIn<T>(
-      collectionName,
-      field,
-      values,
-      (data, id) => (mapDoc ? mapDoc(data as Omit<T, "id">, id) : ({ ...(data as object), id } as T))
-    );
-  }
+  collectionName: string,
+  field: string,
+  values: readonly unknown[],
+  mapDoc?: (data: Omit<T, "id">, id: string) => T
+): Promise<T[]> {
+  return listDocsByFieldIn<T>(collectionName, field, values, (data, id) =>
+    mapDoc
+      ? mapDoc(data as Omit<T, "id">, id)
+      : ({ ...(data as object), id } as T)
+  );
+}
 
 /**
  * Options used to configure `getAthletesLite()`.
@@ -734,9 +845,9 @@ export async function listDocsByFieldInWithId<T extends FirebaseBaseDocument>(
  * @property {string} [roleField="role"] - Field name used to filter users by role.
  */
 export type GetAthletesOptions = {
-    collectionName?: string;
-    roleField?: string;
-  };
+  collectionName?: string;
+  roleField?: string;
+};
 
 /**
  * Lightweight query that returns basic athlete information.
@@ -752,24 +863,24 @@ export type GetAthletesOptions = {
  * const athletes = await getAthletesLite();
  */
 export async function getAthletesLite(
-    opts: GetAthletesOptions = {}
-  ): Promise<AthleteListItem[]> {
-    const {
-      collectionName = "authUsers",
-      roleField = "role",
-    } = opts;
+  opts: GetAthletesOptions = {}
+): Promise<AthleteListItem[]> {
+  const { collectionName = "authUsers", roleField = "role" } = opts;
 
-    const roles = ["athlete", "ATHLETE"];
+  const roles = ["athlete", "ATHLETE"];
 
-    const colRef = collection(DB, collectionName);
-    const q = query(
-      colRef,
-      where(roleField, "in", roles)
-    ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>;
+  const colRef = collection(DB, collectionName);
+  const q = query(
+    colRef,
+    where(roleField, "in", roles)
+  ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>;
 
-    const snap = await getDocs(q);
+  const snap = await getDocs(q);
 
-    return snap.docs.map((d: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>): AthleteListItem => {
+  return snap.docs.map(
+    (
+      d: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>
+    ): AthleteListItem => {
       const data = d.data();
 
       return {
@@ -779,8 +890,9 @@ export async function getAthletesLite(
         name: (data.displayName as string) ?? (data.name as string) ?? "",
         displayName: data.displayName as string | undefined,
       };
-    });
-  }
+    }
+  );
+}
 /**
  * Adds a member (athlete) to a team document.
  * Uses Firestore's `arrayUnion` to safely append the userId to the `memberIds` array.
@@ -794,16 +906,19 @@ export async function getAthletesLite(
  * @example
  * await addMemberToTeam("team_123", "user_456");
  */
- export async function addMemberToTeam(teamId: string, userId: string): Promise<void> {
-    const ref = doc(DB, "teams", teamId);
+export async function addMemberToTeam(
+  teamId: string,
+  userId: string
+): Promise<void> {
+  const ref = doc(DB, "teams", teamId);
 
-    const payload = {
-      memberIds: firestore.FieldValue.arrayUnion(userId),
-      updatedAt: Timestamp.now(),
-    };
+  const payload = {
+    memberIds: firestore.FieldValue.arrayUnion(userId),
+    updatedAt: Timestamp.now(),
+  };
 
-    await setDoc(ref, payload, { merge: true });
-  }
+  await setDoc(ref, payload, { merge: true });
+}
 
 /**
  * Removes a member (athlete) from a team document.
@@ -818,13 +933,16 @@ export async function getAthletesLite(
  * @example
  * await removeMemberFromTeam("team_123", "user_456");
  */
-export async function removeMemberFromTeam(teamId: string, userId: string): Promise<void> {
-    const ref = doc(DB, "teams", teamId);
+export async function removeMemberFromTeam(
+  teamId: string,
+  userId: string
+): Promise<void> {
+  const ref = doc(DB, "teams", teamId);
 
-    const payload = {
-      memberIds: firestore.FieldValue.arrayRemove(userId),
-      updatedAt: Timestamp.now(),
-    };
+  const payload = {
+    memberIds: firestore.FieldValue.arrayRemove(userId),
+    updatedAt: Timestamp.now(),
+  };
 
-    await setDoc(ref, payload, { merge: true });
-  }
+  await setDoc(ref, payload, { merge: true });
+}

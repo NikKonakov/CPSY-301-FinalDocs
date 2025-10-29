@@ -12,6 +12,7 @@ import {
   updateDoc,
 } from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import * as Sentry from "@sentry/react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -35,8 +36,7 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const userArray = useSession().userData as FirebaseAuthUser[];
-  const sessionUser = userArray[0] as FirebaseAuthUser;
+  const sessionUser = useSession().userData as FirebaseAuthUser;
 
   // Get conversation data from context
   const { getConversation } = useChatContext();
@@ -84,6 +84,17 @@ export default function ChatScreen() {
       setInput("");
     } catch (error) {
       console.error("Error sending message:", error);
+      Sentry.captureException(error, {
+        tags: {
+          feature: "messenger",
+          action: "send-message",
+          role: "coach",
+        },
+        extra: {
+          chatId: chatId as string,
+          messageLength: input.length,
+        },
+      });
       setError("Failed to send message");
     }
   };

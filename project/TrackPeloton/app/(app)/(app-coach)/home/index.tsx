@@ -87,10 +87,10 @@ export default function HomeScreen() {
   const [cards, setCards] = useState<SessionCardProps[]>([]);
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
 
+  
+  const sessionUser = useSession().userData as FirebaseAuthUser;
   // Firestore user management
   try {
-    const userArray = useSession().userData as FirebaseAuthUser[];
-    const sessionUser = userArray[0] as FirebaseAuthUser;
     if (IS_TEST_LOGGING_ENABLED) {
       console.log("[COACH HOME] Session user data:", sessionUser);
     }
