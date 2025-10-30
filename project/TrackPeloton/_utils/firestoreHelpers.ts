@@ -11,12 +11,33 @@ export function fsQuery(
   return query(collectionRef, ...queryConstraints);
 }
 
-export function mapDataToSessionCard(value: any): SessionCardProps {
+export function mapDataToSessionCard(value: any): SessionCardProps & { id?: string } {
+  const id =
+    value?.id ??
+    value?.doc?.id ??
+    value?.ref?.id ??
+    undefined;
+
+  const start =
+    value?.startAt?.toDate?.() ??
+    (value?.startAt instanceof Date ? value.startAt : undefined);
+
+  const end =
+    value?.endAt?.toDate?.() ??
+    (value?.endAt instanceof Date ? value.endAt : undefined);
+
+  const eventId =
+    value?.meta?.eventId ??
+    value?.eventId ??
+    id;
+
   return {
+    id,
+
     cardTitle: value?.title ?? "",
     time: {
-      startTime: value?.startAt?.toDate ? value.startAt.toDate() : new Date(),
-      endTime: value?.endAt?.toDate ? value.endAt.toDate() : new Date(),
+      startTime: start ?? new Date(),
+      endTime: end ?? new Date(),
     },
     location: value?.location
       ? { locationName: String(value.location), latitude: 0, longitude: 0 }
@@ -27,6 +48,6 @@ export function mapDataToSessionCard(value: any): SessionCardProps {
     isTracking: false,
     teamName: value?.teamName,
     teamColor: value?.teamColor ?? value?.color,
-    meta: { eventId: value?.eventId },
+    meta: { eventId },
   };
 }

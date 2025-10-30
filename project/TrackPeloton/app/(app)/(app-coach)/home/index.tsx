@@ -177,11 +177,11 @@ export default function HomeScreen() {
   };
 
   const openInCalendar = (card: any) => {
-    const eventId = card?.meta?.eventId;
+    const eventId = card?.id ?? card?.meta?.eventId;
     if (!eventId) return;
     router.push({
       pathname: "/calendar",
-      params: { focusEventId: eventId },
+      params: { focusEventId: String(eventId) },
     });
   };
 

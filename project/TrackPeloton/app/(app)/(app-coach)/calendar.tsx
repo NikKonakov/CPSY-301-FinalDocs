@@ -32,10 +32,13 @@ import {
   deleteTeamSessionDoc,
 } from "@/firebase/firestoreFunctions";
 
+import { useFocusDateBySessionId } from "@/firebase/firestoreFunctions";
+
 import {
   buildMonthDotsShared,
   loadDaySessionsShared,
 } from "@/_utils/calendar.shared";
+import { useLocalSearchParams } from "expo-router";
 
 // time constants in milliseconds
 const ONE_MINUTE = 60 * 1000;
@@ -133,6 +136,7 @@ function TeamChips({
 }
 
 export default function CalendarScreen() {
+  const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
   const TODAY = toLocalYmd(new Date());
 
   // Current session user
@@ -238,6 +242,13 @@ export default function CalendarScreen() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useFocusDateBySessionId(focusEventId, async (ymd) => {
+  setSelectedDate(ymd);
+  setHasSelection(true);
+  await refreshDayList(ymd);
+  await refreshMonthDots(ymd, ymd, true);
+  });
 
   // Refresh when teams change
   useEffect(() => {
