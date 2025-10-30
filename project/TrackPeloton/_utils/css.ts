@@ -731,16 +731,22 @@ export const liveTrackingStyles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 10,
+    gap: 8,
   },
   addButton: {
     backgroundColor: "#4caf50",
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 5,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    minHeight: 44,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   addButtonText: {
     color: "white",
     fontWeight: "600",
+    textAlign: "center",
+    width: "100%",
   },
   connectedTitle: {
     fontSize: 16,
@@ -750,17 +756,23 @@ export const liveTrackingStyles = StyleSheet.create({
   },
   disconnectButton: {
     backgroundColor: "#f44336",
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 5,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    minHeight: 44,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   disconnectButtonText: {
     color: "white",
     fontWeight: "600",
+    textAlign: "center",
+    width: "100%",
   },
   dataGrid: {
     flex: 1,
     marginTop: 10,
+    paddingBottom: 96,
   },
   dataRow: {
     flexDirection: "row",
@@ -795,7 +807,7 @@ export const liveTrackingStyles = StyleSheet.create({
     alignItems: "center",
   },
   button: {
-    backgroundColor: "#2196f3",
+    backgroundColor: "#468189",
     paddingHorizontal: 30,
     paddingVertical: 15,
     borderRadius: 10,
@@ -934,6 +946,10 @@ export const liveTrackingStyles = StyleSheet.create({
   disconnectBtnText: {
     color: "white",
     fontWeight: "600",
+  },
+  footerContainer: {
+    paddingTop: 8,
+    paddingBottom: 12,
   },
 });
 

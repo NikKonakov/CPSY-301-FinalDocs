@@ -2,6 +2,7 @@ import { liveTrackingStyles } from "@/_utils/css";
 import AthleteSelect from "@/components/AthleteSelect";
 import LiveSessionHeader from "@/components/LiveSessionHeader";
 import { getDocument, getDocuments, DB } from "@/firebase/firestoreFunctions";
+import { addDocument } from "@/firebase/firestoreFunctions";
 import { FirebaseAthleteUser } from "@/types/authTypes";
 import { Athlete } from "@/types/liveTrackingTypes";
 import { Team } from "@/types/teamsTypes";
@@ -20,7 +21,9 @@ import {
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
 import { useLocalSearchParams } from "expo-router";
-import { collection, query, where } from "@react-native-firebase/firestore";
+import { collection, query, where, addDoc } from "@react-native-firebase/firestore";
+import { Icon } from "@/components/ui/icon";
+import { Pause, Play, RefreshCw } from "lucide-react-native";
 
 
 // Enable test logging for development
@@ -51,8 +54,12 @@ const Livetracking = () => {
   const [athleteOpen, setAthleteOpen] = useState(false);
   const [athleteId, setAthleteId] = useState<string | null>(null);
 
-  // Tracking state NOT USED ATM
+  // Tracking state
   const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
@@ -67,6 +74,18 @@ const Livetracking = () => {
     power: 0,
     speed: 0,
     timeDuration: 0,
+  });
+
+  // Aggregation for averages (sums and sample counts)
+  const metricsAggRef = useRef({
+    hrSum: 0,
+    hrCount: 0,
+    cadenceSum: 0,
+    cadenceCount: 0,
+    powerSum: 0,
+    powerCount: 0,
+    speedSum: 0,
+    speedCount: 0,
   });
 
   useEffect(() => {
@@ -279,6 +298,17 @@ const Livetracking = () => {
       // Start session timer when first device connects
       if (connectedDevices.length === 0) {
         setSessionStartTime(Date.now());
+        // reset aggregations for a fresh session
+        metricsAggRef.current = {
+          hrSum: 0,
+          hrCount: 0,
+          cadenceSum: 0,
+          cadenceCount: 0,
+          powerSum: 0,
+          powerCount: 0,
+          speedSum: 0,
+          speedCount: 0,
+        };
       }
 
       setShowDeviceModal(false);
@@ -321,6 +351,17 @@ const Livetracking = () => {
     });
     setSessionStartTime(null);
     setTrackingStatus('disconnected');
+    // reset aggregations
+    metricsAggRef.current = {
+      hrSum: 0,
+      hrCount: 0,
+      cadenceSum: 0,
+      cadenceCount: 0,
+      powerSum: 0,
+      powerCount: 0,
+      speedSum: 0,
+      speedCount: 0,
+    };
   };
 
   const addMoreSensors = () => {
@@ -394,8 +435,14 @@ const Livetracking = () => {
                     if (IS_TEST_LOGGING_ENABLED)
                       console.log("Real heart rate data received:", heartRate);
 
-                    // Update live data
-                    setLiveData((prev) => ({ ...prev, heartRate }));
+                    // Update live data (respect pause)
+                    if (!pausedRef.current) {
+                      setLiveData((prev) => ({ ...prev, heartRate }));
+                      if (heartRate > 0) {
+                        metricsAggRef.current.hrSum += heartRate;
+                        metricsAggRef.current.hrCount += 1;
+                      }
+                    }
                   }
                 });
               }
@@ -444,16 +491,20 @@ const Livetracking = () => {
                       if (IS_TEST_LOGGING_ENABLED)
                         console.log("Speed data received:", speed);
                       
-                      if (speed > 0) {
+                      if (speed > 0 && !pausedRef.current) {
                         setLiveData((prev) => ({ ...prev, speed }));
+                        metricsAggRef.current.speedSum += speed;
+                        metricsAggRef.current.speedCount += 1;
                       }
                     } else if (isCadenceDevice) {
                       const cadence = parseCadenceData(characteristic.value);
                       if (IS_TEST_LOGGING_ENABLED)
                         console.log("Cadence data received:", cadence);
                       
-                      if (cadence > 0) {
+                      if (cadence > 0 && !pausedRef.current) {
                         setLiveData((prev) => ({ ...prev, cadence }));
+                        metricsAggRef.current.cadenceSum += cadence;
+                        metricsAggRef.current.cadenceCount += 1;
                       }
                     } else {
                       // Fallback: try both parsers for unknown devices
@@ -466,12 +517,22 @@ const Livetracking = () => {
                           cadence,
                         });
 
-                      setLiveData((prev) => {
-                        const newData = { ...prev };
-                        if (speed > 0) newData.speed = speed;
-                        if (cadence > 0) newData.cadence = cadence;
-                        return newData;
-                      });
+                      if (!pausedRef.current) {
+                        setLiveData((prev) => {
+                          const newData = { ...prev };
+                          if (speed > 0) {
+                            newData.speed = speed;
+                            metricsAggRef.current.speedSum += speed;
+                            metricsAggRef.current.speedCount += 1;
+                          }
+                          if (cadence > 0) {
+                            newData.cadence = cadence;
+                            metricsAggRef.current.cadenceSum += cadence;
+                            metricsAggRef.current.cadenceCount += 1;
+                          }
+                          return newData;
+                        });
+                      }
                     }
                   }
                 });
@@ -519,8 +580,14 @@ const Livetracking = () => {
                     if (IS_TEST_LOGGING_ENABLED)
                       console.log("Real power data received:", power);
 
-                    // Update live data
-                    setLiveData((prev) => ({ ...prev, power }));
+                    // Update live data (respect pause)
+                    if (!pausedRef.current) {
+                      setLiveData((prev) => ({ ...prev, power }));
+                      if (power > 0) {
+                        metricsAggRef.current.powerSum += power;
+                        metricsAggRef.current.powerCount += 1;
+                      }
+                    }
                   }
                 });
               }
@@ -797,6 +864,101 @@ const Livetracking = () => {
     }
   };
 
+  // Controls
+  const onTogglePause = () => {
+    setPaused((p) => !p);
+  };
+
+  const onRefresh = () => {
+    if (isScanning) {
+      stopScan();
+      setTimeout(() => scanForDevices(), 100);
+    } else {
+      scanForDevices();
+    }
+  };
+
+  const endTrackingAndSave = async () => {
+    try {
+      if (!athleteId) {
+        Alert.alert("Select Athlete", "Please select an athlete before saving.");
+        return;
+      }
+      const endedAt = new Date();
+      const durationSeconds = sessionStartTime
+        ? Math.max(0, Math.floor((Date.now() - sessionStartTime) / 1000))
+        : liveData.timeDuration || 0;
+
+      // Validate we have updated data from at least one sensor or time
+      const hasAnyMetric =
+        metricsAggRef.current.hrCount > 0 ||
+        metricsAggRef.current.cadenceCount > 0 ||
+        metricsAggRef.current.powerCount > 0 ||
+        metricsAggRef.current.speedCount > 0 ||
+        durationSeconds > 0;
+      if (!hasAnyMetric) {
+        Alert.alert(
+          "No Data",
+          "No live data was recorded yet. Please connect a sensor and try again."
+        );
+        return;
+      }
+
+      const hrAvg = metricsAggRef.current.hrCount > 0
+        ? Math.round(metricsAggRef.current.hrSum / metricsAggRef.current.hrCount)
+        : 0;
+      const cadenceAvg = metricsAggRef.current.cadenceCount > 0
+        ? Math.round(metricsAggRef.current.cadenceSum / metricsAggRef.current.cadenceCount)
+        : 0;
+      const powerAvg = metricsAggRef.current.powerCount > 0
+        ? Math.round(metricsAggRef.current.powerSum / metricsAggRef.current.powerCount)
+        : 0;
+      const speedAvg = metricsAggRef.current.speedCount > 0
+        ? parseFloat((metricsAggRef.current.speedSum / metricsAggRef.current.speedCount).toFixed(1))
+        : 0;
+
+      const payload = {
+        sessionId: Array.isArray(sessionId) ? sessionId[0] : sessionId || null,
+        eventId: Array.isArray(eventId) ? eventId[0] : eventId || null,
+        sessionTitle:
+          (Array.isArray(sessionTitle) ? sessionTitle[0] : sessionTitle) ||
+          "Live Tracking",
+        athleteId: athleteId,
+        metrics: {
+          heartRate: hrAvg,
+          cadence: cadenceAvg,
+          power: powerAvg,
+          speed: speedAvg,
+          durationSeconds,
+        },
+        deviceCount: connectedDevices.length,
+        startedAt: sessionStartTime ? new Date(sessionStartTime) : null,
+        endedAt,
+        createdAt: new Date(),
+      } as any;
+
+      // Save under the chosen athlete document
+      const summariesRef = collection(
+        DB,
+        `authUsers/${athleteId}/liveSessionSummaries`
+      );
+      await addDoc(summariesRef, payload);
+
+      Alert.alert("Summary Saved", "Live tracking summary has been saved.");
+
+      // Cleanup
+      await disconnectAllDevices();
+      setPaused(false);
+    } catch (e) {
+      console.error("Failed to save summary:", e);
+      Alert.alert(
+        "Save Failed",
+        "Could not save the summary. Please try again.",
+        [{ text: "OK" }]
+      );
+    }
+  };
+
   return (
     <View style={liveTrackingStyles.container}>
       {/* Header */}
@@ -864,50 +1026,6 @@ const Livetracking = () => {
             ))}
           </View>
 
-          <View style={liveTrackingStyles.dataGrid}>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.heartRate} bpm
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.speed.toFixed(1)} km/h
-                </Text>
-              </View>
-            </View>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Power</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.power} W
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.cadence} rpm
-                </Text>
-              </View>
-            </View>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Time</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {formatTimeDuration(liveData.timeDuration)}
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Devices</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {connectedDevices.length}
-                </Text>
-              </View>
-            </View>
-          </View>
         </View>
       ) : (
         <View style={liveTrackingStyles.buttonContainer}>
@@ -930,6 +1048,108 @@ const Livetracking = () => {
           </Text>
         </View>
       )}
+
+      {/* Always-visible data grid */}
+      <View style={liveTrackingStyles.dataGrid}>
+        <View style={liveTrackingStyles.dataRow}>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0 ? `${liveData.heartRate} bpm` : "--"}
+            </Text>
+          </View>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0
+                ? `${liveData.speed.toFixed(1)} km/h`
+                : "--"}
+            </Text>
+          </View>
+        </View>
+        <View style={liveTrackingStyles.dataRow}>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Power</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0 ? `${liveData.power} W` : "--"}
+            </Text>
+          </View>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0 ? `${liveData.cadence} rpm` : "--"}
+            </Text>
+          </View>
+        </View>
+        <View style={liveTrackingStyles.dataRow}>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Time</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0
+                ? formatTimeDuration(liveData.timeDuration)
+                : "--"}
+            </Text>
+          </View>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Devices</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Footer: Pause/Refresh above Save Summary */}
+      <View style={liveTrackingStyles.footerContainer}>
+        <View style={[liveTrackingStyles.headerButtons, { marginTop: 0 }]}>
+          <TouchableOpacity
+            style={[
+              liveTrackingStyles.addButton,
+              { flex: 1, marginRight: 8, marginBottom: 8, backgroundColor: "#FFF9D0" },
+            ]}
+            onPress={onTogglePause}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+              <Text
+                style={[liveTrackingStyles.addButtonText, { color: "#468189" }]}
+              >
+                {paused ? "Resume" : "Pause"}
+              </Text>
+              <Icon as={paused ? Play : Pause} size={18} color="#468189" />
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              liveTrackingStyles.addButton,
+              { flex: 1, marginRight: 8, marginBottom: 8, backgroundColor: "#FFF9D0" },
+            ]}
+            onPress={onRefresh}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+              <Text
+                style={[liveTrackingStyles.addButtonText, { color: "#468189" }]}
+              >
+                Refresh
+              </Text>
+              <Icon as={RefreshCw} size={18} color="#468189" />
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Save Summary Button */}
+        <TouchableOpacity
+          style={[
+            liveTrackingStyles.disconnectButton,
+            { width: "100%", opacity: athleteId ? 1 : 0.6 },
+          ]}
+          disabled={!athleteId}
+          onPress={endTrackingAndSave}
+        >
+          <Text style={liveTrackingStyles.disconnectButtonText}>
+            End Tracking & Save Summary
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Device Selection Modal */}
       <Modal
