@@ -18,7 +18,13 @@ import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, Text, View } from "react-native";
+import {
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 // --- Date filter helpers ---
 const isToday = (d: Date) => {
@@ -117,8 +123,8 @@ export default function HomeScreen() {
     if (!start) return;
     const eventId = card?.meta?.eventId;
     router.push({
-      pathname: "/live-tracking",
-      params: eventId ? { eventId } : {},
+      pathname: "/(app)/(app-coach)/performance",
+      params: eventId ? { sessionId: eventId } : {},
     });
   };
 
@@ -153,6 +159,18 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           <GreetingRow name={userData.user.name} greeting={greeting} />
+
+          {/* Connect Device Button */}
+          <TouchableOpacity
+            onPress={() => router.push("/(app)/(app-athlete)/connect-device")}
+            className="bg-blue-500 p-4 rounded-lg mb-4 flex-row items-center justify-center gap-2"
+          >
+            <FontAwesome6 name="bluetooth" size={18} color="white" />
+            <Text className="text-white font-semibold text-base">
+              Connect Your Device
+            </Text>
+          </TouchableOpacity>
+
           <Accordion type="multiple">
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>

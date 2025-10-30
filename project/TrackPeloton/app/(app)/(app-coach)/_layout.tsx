@@ -1,3 +1,22 @@
+/**
+ * @file Coach Layout
+ * @description Tab navigation layout for coach users
+ *
+ * Features:
+ * - Bottom tab navigation with 4 tabs (Home, Calendar, Performance, Chat)
+ * - Theme-aware color scheme (light/dark mode)
+ * - Haptic feedback on tab press
+ * - Portal host for modals and overlays
+ *
+ * Tab Structure:
+ * - Home: Upcoming sessions and quick actions
+ * - Calendar: Session scheduling and management
+ * - Performance: Historical session data viewer
+ * - Chat: Team messaging
+ *
+ * @module app/(app)/(app-coach)/_layout
+ */
+
 import { Tabs } from "expo-router";
 import { Platform } from "react-native";
 
@@ -8,17 +27,31 @@ import { FontAwesome } from "@expo/vector-icons";
 import { PortalHost } from "@rn-primitives/portal";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+/**
+ * Root Tabbed Coach Layout
+ * Main layout wrapper with gesture handler and portal support
+ *
+ * @returns {JSX.Element} Coach tab navigation layout
+ */
 export default function RootTabbedCoachLayout() {
   return (
-    <GestureHandlerRootView>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <CoachTabLayout />
       <PortalHost />
     </GestureHandlerRootView>
   );
 }
 
+/**
+ * Coach Tab Layout
+ * Bottom tab navigator with theme-aware styling
+ *
+ * @returns {JSX.Element} Tabs navigator
+ */
 function CoachTabLayout() {
   const colorScheme = useColorScheme();
+
+  // Theme-aware tab colors
   const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c";
   const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c";
 
@@ -53,7 +86,7 @@ function CoachTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="calendar" //The name of the screen has to match the file name of the page
+        name="calendar"
         options={{
           title: "Calendar",
           tabBarIcon: ({ color }) => (

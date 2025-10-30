@@ -1,3 +1,15 @@
+/**
+ * @file Sign In Page
+ * @description Authentication page using Google Sign-In for TrackPeloton
+ *
+ * Features:
+ * - Google OAuth authentication
+ * - Responsive card-based UI
+ * - WebBrowser session completion handling
+ *
+ * @module app/sign-in
+ */
+
 import { useSession } from "@/context/authContext";
 import "@/global.css";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
@@ -5,8 +17,15 @@ import * as WebBrowser from "expo-web-browser";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
+// Complete any pending authentication sessions from WebBrowser
 WebBrowser.maybeCompleteAuthSession();
 
+/**
+ * Login Page Component
+ * Provides Google Sign-In interface for user authentication
+ *
+ * @returns {JSX.Element} Login page with Google authentication button
+ */
 export default function LoginPage() {
   const { signIn } = useSession();
 

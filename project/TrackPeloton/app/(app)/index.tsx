@@ -150,8 +150,8 @@ export default function HomeScreen() {
     if (!start) return;
     const eventId = card?.meta?.eventId;
     router.push({
-      pathname: "/live-tracking",
-      params: eventId ? { eventId } : {},
+      pathname: "/(app)/(app-coach)/performance",
+      params: eventId ? { sessionId: eventId } : {},
     });
   };
 

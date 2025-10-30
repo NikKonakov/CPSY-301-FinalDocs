@@ -1,3 +1,28 @@
+/**
+ * @fileoverview Coach Calendar Screen - Session scheduling and device calendar integration
+ *
+ * Features:
+ * - Visual monthly calendar with session indicators
+ * - Create/edit/delete training sessions for teams
+ * - Two-way sync with device calendar (expo-calendar)
+ * - Real-time Firestore integration for team sessions
+ * - Team selection via chip-based UI
+ * - Date/time pickers for session scheduling
+ * - Duration and route selection
+ *
+ * Firestore Collections:
+ * - `teamSessions`: Stores all training session documents
+ * - `teams`: Team information for session assignment
+ *
+ * Device Calendar Integration:
+ * - Creates events in device calendar with coaching metadata
+ * - Stores eventId for bidirectional sync
+ * - Updates/deletes device events when sessions change
+ *
+ * TODO: Extract TeamChips component to separate file for reusability
+ * TODO: Move helper functions (diffMinutes, ymdFromDate) to utilities
+ */
+
 import {
   endOfDayYmd,
   firstDayOfMonth,
@@ -43,20 +68,31 @@ import {
   writeBatch,
 } from "@react-native-firebase/firestore";
 
-// time constants in milliseconds
+// === CONSTANTS ===
+
+/** Time constants in milliseconds */
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
 
+/** Firestore collection names */
 const TEAM_SESSIONS_NAME = "teamSessions";
 const TEAMS = "teams";
 
+// === HELPER FUNCTIONS ===
+// TODO: Move to @/_utils/timeUtils for reusability
+
+/**
+ * Convert Date object to YYYY-MM-DD string in local timezone
+ * @param {Date} d - Date to convert
+ * @returns {string} Date string in YYYY-MM-DD format
+ */
 const ymdFromDate = (d: Date) => toLocalYmd(d);
 
 /**
- * Calculates the difference in minutes between two Date objects.
- * @param {Date} a - Start date.
- * @param {Date} b - End date.
- * @returns {number} Number of minutes between a and b (0 if b <= a).
+ * Calculate the difference in minutes between two Date objects
+ * @param {Date} a - Start date
+ * @param {Date} b - End date
+ * @returns {number} Number of minutes between a and b (0 if b <= a)
  */
 function diffMinutes(a: Date, b: Date): number {
   const diffMs = b.getTime() - a.getTime();
@@ -64,16 +100,23 @@ function diffMinutes(a: Date, b: Date): number {
   return Math.round(diffMs / ONE_MINUTE);
 }
 
-// Chip-based team selector
+// === COMPONENTS ===
+
 /**
- * Renders a row of selectable team chips.
+ * TeamChips - Chip-based team selector component
+ *
+ * Renders a horizontal row of selectable team chips with visual feedback.
+ * Displays loading state and error messages.
+ *
+ * TODO: Extract to separate component file for reusability across coach screens
+ *
  * @param {Object} props
- * @param {Array} props.teams - Array of team objects.
- * @param {string|null} props.value - Selected team id.
- * @param {(next: string) => void} props.onChange - Callback for selection change.
- * @param {boolean} [props.loading] - Loading state.
- * @param {string|null} [props.error] - Error message.
- * @returns {JSX.Element}
+ * @param {Array} props.teams - Array of team objects with id, name, and optional color
+ * @param {string|null} props.value - Currently selected team id
+ * @param {(next: string) => void} props.onChange - Callback when selection changes
+ * @param {boolean} [props.loading] - Loading state indicator
+ * @param {string|null} [props.error] - Error message to display
+ * @returns {JSX.Element} Team selection chip row
  */
 function TeamChips({
   teams,
@@ -166,77 +209,132 @@ function TeamChips({
   );
 }
 
+/**
+ * CalendarScreen - Main calendar component for session scheduling
+ *
+ * Manages:
+ * - Monthly calendar view with session indicators
+ * - Session creation/editing modal
+ * - Device calendar synchronization
+ * - Real-time Firestore updates
+ * - Team selection and session filtering
+ *
+ * Features:
+ * - Two-way sync between device calendar and Firestore
+ * - Visual indicators (dots) for sessions on calendar
+ * - Date/time pickers for session scheduling
+ * - Team-based session management
+ * - Support for URL parameters (focusEventId, focusDate)
+ *
+ * @returns {JSX.Element} Calendar screen with session management
+ */
 export default function CalendarScreen() {
   const TODAY = toLocalYmd(new Date());
 
-  // Team state
+  // === TEAM STATE ===
+  /** List of teams this coach manages */
   const [coachTeams, setCoachTeams] = useState<CoachTeam[]>([]);
+  /** Currently selected team for new sessions */
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  /** Loading state for team data fetch */
   const [loadingTeams, setLoadingTeams] = useState(false);
+  /** Error message from team loading */
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
+  /** Lookup map of team metadata for sessions */
   const [sessionTeams, setSessionTeams] = useState<
     Record<string, { name: string; color?: string }>
   >({});
 
+  /** Memoized team name lookup by ID */
   const nameById = React.useMemo(
     () => Object.fromEntries(coachTeams.map((t) => [t.id, t.name])),
     [coachTeams]
   );
 
+  /** Memoized team color lookup by ID (with default fallback) */
   const teamColorById = React.useMemo(
     () =>
       Object.fromEntries(coachTeams.map((t) => [t.id, t.color ?? "#468189"])),
     [coachTeams]
   );
 
+  /** Memoized color lookup (without fallback) */
   const colorById = React.useMemo(
     () => Object.fromEntries(coachTeams.map((t) => [t.id, t.color])),
     [coachTeams]
   );
 
-  // Calendar state
+  // === CALENDAR STATE ===
+  /** Device calendar ID for syncing events */
   const [calendarId, setCalendarId] = useState<string | null>(null);
+  /** Currently selected date in YYYY-MM-DD format */
   const [selectedDate, setSelectedDate] = useState<string>(TODAY);
+  /** Whether a date is actively selected */
   const [hasSelection, setHasSelection] = useState(false);
+  /** Currently visible month in YYYY-MM-DD format */
   const [visibleMonth, setVisibleMonth] = useState<string>(TODAY);
+  /** Marked dates object for calendar indicators/dots */
   const [marked, setMarked] = useState<Record<string, any>>({});
+  /** Events scheduled on the selected date */
   const [eventsForDay, setEventsForDay] = useState<DeviceCalendar.Event[]>([]);
-
+  /** List of all device calendar IDs */
   const [deviceCalendarIds, setDeviceCalendarIds] = useState<string[]>([]);
 
+  /** URL parameter for focusing on specific event */
   const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
 
-  // Modal/edit state
+  // === MODAL/EDIT STATE ===
+  /** Whether the session modal is open */
   const [open, setOpen] = useState(false);
+  /** Whether editing existing session (vs creating new) */
   const [isEditing, setIsEditing] = useState(false);
+  /** Device calendar event ID being edited */
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
   const [draftDate, setDraftDate] = useState<string>(TODAY);
+  // === SESSION FORM STATE ===
+  /** Session title/name */
   const [title, setTitle] = useState("");
+  /** Session start date and time */
   const [startTime, setStartTime] = useState<Date>(new Date());
+  /** Session end date and time (default: 1 hour after start) */
   const [endTime, setEndTime] = useState<Date>(new Date(Date.now() + ONE_HOUR));
+  /** Session location/route name */
   const [location, setLocation] = useState("");
+  /** Additional session notes */
   const [notes, setNotes] = useState("");
+  /** Show success banner after save */
   const [savedBanner, setSavedBanner] = useState(false);
 
+  /** URL parameter for focusing on specific date */
   const { focusDate } = useLocalSearchParams<{ focusDate?: string }>();
 
-  const selectedTeamColor =
-    coachTeams.find((t) => t.id === selectedTeamId)?.color ?? "#031926";
+  // === EFFECTS ===
 
-  // Device calendar init
+  /**
+   * Initialize device calendar on mount
+   * - Requests calendar permissions
+   * - Selects first writable calendar
+   * - Loads team data
+   * - Refreshes calendar indicators
+   */
   useEffect(() => {
     async function initCalendar() {
+      // Check if device calendar is available
       const available = await DeviceCalendar.isAvailableAsync();
       if (!available) {
         Alert.alert("Calendar not available on this device.");
         return;
       }
+
+      // Request calendar permissions
       const { status } = await DeviceCalendar.requestCalendarPermissionsAsync();
       if (status !== "granted") {
         Alert.alert("Calendar permission was not granted.");
         return;
       }
+
+      // Get available calendars
       const calendars = await DeviceCalendar.getCalendarsAsync(
         DeviceCalendar.EntityTypes.EVENT
       );
@@ -244,21 +342,32 @@ export default function CalendarScreen() {
         Alert.alert("No calendars found.");
         return;
       }
+
+      // Select first writable calendar (or first available)
       const writable = calendars.filter((c) => c.allowsModifications);
       const chosen = writable[0]?.id || calendars[0].id;
       setCalendarId(chosen);
 
+      // Store all calendar IDs for reference
       setDeviceCalendarIds(calendars.map((c) => c.id));
 
+      // Load team data
       try {
         await loadAllTeams();
       } catch {}
+
+      // Initial calendar data refresh
       await refreshMonthDots(chosen, visibleMonth, selectedDate, hasSelection);
       await refreshDayList(selectedDate);
     }
     initCalendar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * Refresh calendar dots when calendar ID or teams change
+   * Updates visual indicators for sessions on calendar
+   */
   useEffect(() => {
     if (!calendarId) return;
     (async () => {
@@ -269,8 +378,13 @@ export default function CalendarScreen() {
         hasSelection
       );
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calendarId, coachTeams]);
 
+  /**
+   * Reload teams when modal opens
+   * Ensures team list is up-to-date when creating/editing sessions
+   */
   useEffect(() => {
     if (!open) return;
     (async () => {
@@ -287,22 +401,34 @@ export default function CalendarScreen() {
     })();
   }, [open]);
 
+  /**
+   * Handle focusDate URL parameter
+   * Navigates to specific date when provided via route params
+   */
   useEffect(() => {
     (async () => {
       if (!calendarId || !focusDate) return;
+
+      // Parse and validate date
       const d = new Date(String(focusDate));
       if (isNaN(d.getTime())) return;
 
+      // Set selected date and refresh calendar
       const ymd = toLocalYmd(d);
       setSelectedDate(ymd);
       setHasSelection(true);
       await refreshDayList(ymd);
       await refreshMonthDots(calendarId, ymd, ymd, true);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calendarId, focusDate]);
 
+  // === HELPER FUNCTIONS ===
+
   /**
-   * Loads all teams for the coach from Firestore and updates state.
+   * Load all teams for the coach from Firestore
+   * Updates coachTeams state and selects first team if none selected
+   *
    * @returns {Promise<void>}
    */
   async function loadAllTeams() {
@@ -312,6 +438,7 @@ export default function CalendarScreen() {
       const teams = await getDocuments<CoachTeam>("teams");
 
       setCoachTeams(teams);
+      // Auto-select first team if none selected
       setSelectedTeamId((prev) => prev ?? teams[0]?.id ?? null);
     } catch (e) {
       console.warn("[teams] load error", e);
@@ -321,10 +448,15 @@ export default function CalendarScreen() {
     }
   }
 
+  /**
+   * Handle focusEventId URL parameter
+   * Finds session by eventId and navigates calendar to that date
+   */
   useEffect(() => {
     (async () => {
       if (!focusEventId) return;
 
+      // Query Firestore for session with matching eventId
       const q = query(
         collection(DB, TEAM_SESSIONS_NAME),
         where("eventId", "==", String(focusEventId)),
@@ -333,10 +465,12 @@ export default function CalendarScreen() {
 
       const [doc] = await getDocuments<TeamSession>(TEAM_SESSIONS_NAME, q);
 
+      // Extract session start date
       const startAt: Date | null = (doc as any)?.startAt?.toDate?.() ?? null;
 
       if (!startAt) return;
 
+      // Navigate calendar to session date
       const ymd = ymdFromDate(startAt);
       setSelectedDate(ymd);
       setHasSelection?.(true);
@@ -346,14 +480,21 @@ export default function CalendarScreen() {
         await refreshMonthDots(calendarId, ymd, ymd, true);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusEventId, calendarId]);
 
   /**
-   * Refreshes the calendar dots for the month, marking days with sessions.
-   * @param {string} calId - Calendar ID.
-   * @param {string} yyyyMmDd - Month in YYYY-MM-DD format.
-   * @param {string} [highlightedDate] - Date to highlight.
-   * @param {boolean} [selectedOn] - Whether selection is active.
+   * Refresh calendar dots for the visible month
+   *
+   * Queries Firestore for sessions in the month and creates visual indicators:
+   * - Colored dots for each team (up to 5 teams per day)
+   * - Selected date highlighting
+   * - Team colors from coachTeams state
+   *
+   * @param {string} calId - Device calendar ID (unused in current implementation)
+   * @param {string} yyyyMmDd - Date in month to display (YYYY-MM-DD)
+   * @param {string} [highlightedDate] - Optional date to highlight
+   * @param {boolean} [selectedOn] - Whether selection is active
    * @returns {Promise<void>}
    */
   async function refreshMonthDots(
@@ -363,9 +504,11 @@ export default function CalendarScreen() {
     selectedOn?: boolean
   ) {
     try {
+      // Get month boundaries
       const start = firstDayOfMonth(yyyyMmDd);
       const end = lastDayOfMonth(yyyyMmDd);
 
+      // Query Firestore for sessions in this month
       const q = query(
         collection(DB, TEAM_SESSIONS_NAME),
         where("startAt", ">=", Timestamp.fromDate(start)),
@@ -375,19 +518,23 @@ export default function CalendarScreen() {
 
       const snap = await getDocs(q);
 
+      // Build map of dates -> teams with sessions
       const dayDots = new Map<string, Map<string, true>>();
       snap.forEach((docx: FirebaseFirestoreTypes.QueryDocumentSnapshot) => {
         const data = docx.data() as any;
         const teamId = data.teamId as string | undefined;
         const startAt: Date | undefined = data.startAt?.toDate?.();
         if (!teamId || !startAt) return;
+
         const day = toLocalYmd(startAt);
         if (!dayDots.has(day)) dayDots.set(day, new Map());
         dayDots.get(day)!.set(teamId, true);
       });
 
+      // Convert to react-native-calendars format
       const newMarked: Record<string, any> = {};
       dayDots.forEach((teamsSet, day) => {
+        // Create colored dot for each team (max 5)
         const dots = Array.from(teamsSet.keys())
           .slice(0, 5)
           .map((teamId) => ({
@@ -397,6 +544,7 @@ export default function CalendarScreen() {
         newMarked[day] = { marked: dots.length > 0, dots };
       });
 
+      // Add selected date highlighting
       const on = selectedOn ?? hasSelection;
       const sel = on
         ? (highlightedDate ?? selectedDate)
@@ -409,6 +557,7 @@ export default function CalendarScreen() {
           selectedTextColor: "#ffffff",
         };
       }
+
       setMarked(newMarked);
     } catch (e: any) {
       console.log("[refreshMonthDots] skip dots:", e?.code, e?.message);
