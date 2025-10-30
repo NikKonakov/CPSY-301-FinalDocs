@@ -1,8 +1,7 @@
 import { liveTrackingStyles } from "@/_utils/css";
 import AthleteSelect from "@/components/AthleteSelect";
 import LiveSessionHeader from "@/components/LiveSessionHeader";
-import { getDocument, getDocuments, DB } from "@/firebase/firestoreFunctions";
-import { addDocument } from "@/firebase/firestoreFunctions";
+import { getDocument, getDocuments, DB, setDocument } from "@/firebase/firestoreFunctions";
 import { FirebaseAthleteUser } from "@/types/authTypes";
 import { Athlete } from "@/types/liveTrackingTypes";
 import { Team } from "@/types/teamsTypes";
@@ -917,6 +916,9 @@ const Livetracking = () => {
         ? parseFloat((metricsAggRef.current.speedSum / metricsAggRef.current.speedCount).toFixed(1))
         : 0;
 
+      // Compute distance in kilometers from average speed (km/h) and duration (s)
+      const distance = parseFloat(((speedAvg * (durationSeconds / 3600))).toFixed(2));
+
       const payload = {
         sessionId: Array.isArray(sessionId) ? sessionId[0] : sessionId || null,
         eventId: Array.isArray(eventId) ? eventId[0] : eventId || null,
@@ -943,6 +945,19 @@ const Livetracking = () => {
         `authUsers/${athleteId}/liveSessionSummaries`
       );
       await addDoc(summariesRef, payload);
+
+      // Save averaged metrics to livedata/{athleteId}
+      await setDocument(
+        {
+          id: athleteId,
+          heartRate: hrAvg,
+          cadence: cadenceAvg,
+          power: powerAvg,
+          speed: speedAvg,
+          distance,
+        },
+        "livedata"
+      );
 
       Alert.alert("Summary Saved", "Live tracking summary has been saved.");
 
