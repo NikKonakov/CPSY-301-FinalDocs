@@ -1242,3 +1242,78 @@ export function useFocusDateBySessionId(
     };
   }, [focusEventId, onResolve]);
 }
+
+type UseUpcomingForTeamsParams = {
+  teamIds: string[];
+  dateFrom?: Date | null;
+  dateTo?: Date | null;
+};
+
+export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
+  const { teamIds, dateFrom: pFrom, dateTo } = params;
+  const [sessions, setSessions] = React.useState<any[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<unknown>(null);
+
+  React.useEffect(() => {
+    let unsubs: Array<() => void> = [];
+    const all = new Map<string, any>();
+    const wire = () => {
+      const arr = Array.from(all.values());
+      arr.sort((a, b) => {
+        const as = a?.startAt?.toDate?.() ?? a?.startAt;
+        const bs = b?.startAt?.toDate?.() ?? b?.startAt;
+        return (as?.getTime?.() ?? new Date(as).getTime()) - (bs?.getTime?.() ?? new Date(bs).getTime());
+      });
+      setSessions(arr);
+    };
+
+    (async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        if (!teamIds?.length) {
+          setSessions([]);
+          setLoading(false);
+          return;
+        }
+
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        const dateFrom = pFrom ?? startOfToday;
+
+        const chunks: string[][] = [];
+        for (let i = 0; i < teamIds.length; i += 10) chunks.push(teamIds.slice(i, i + 10));
+
+        for (const ids of chunks) {
+          let qx = query(DB_COLLECTION_TEAMSESSIONS) as any;
+          qx = query(qx, where("teamId", "in", ids));
+          qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
+          if (dateTo) qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
+          qx = query(qx, orderBy("startAt", "asc"));
+
+          const u = listenToCollection(
+            (docs: any[]) => {
+              docs.forEach((d: any) => all.set(d.id, d));
+              wire();
+              setLoading(false);
+            },
+            "teamSessions",
+            qx
+          );
+          unsubs.push(u);
+        }
+      } catch (e) {
+        setError(e);
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      unsubs.forEach((fn) => fn());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(teamIds), pFrom?.getTime?.(), dateTo?.getTime?.()]);
+
+  return { sessions, loading, error };
+}
