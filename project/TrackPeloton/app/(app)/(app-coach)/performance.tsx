@@ -15,12 +15,6 @@ export default function Performance() {
   const [status, requestPermission] = useLocationPermissions();
   const [mapError] = useState<string | null>(null);
 
-  // console.log("📍 Location permission status:", status);
-  // console.log(
-  //   "🗺️  Google Maps API Key:",
-  //   process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ? "Loaded ✅" : "Missing ❌"
-  // );
-
   const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
   const midPoint = NOSE_CREEK_LOOP[midIndex];
 

@@ -1,639 +1,129 @@
 import { liveTrackingStyles } from "@/_utils/css";
 import AthleteSelect from "@/components/AthleteSelect";
 import LiveSessionHeader from "@/components/LiveSessionHeader";
+import ConnectedDevicesList from "@/components/live-tracking/ConnectedDevicesList";
+import DeviceModal from "@/components/live-tracking/DeviceModal";
+import LiveDataGrid from "@/components/live-tracking/LiveDataGrid";
+import { useBluetooth } from "@/hooks/useBluetooth";
+import { useDeviceMonitoring } from "@/hooks/useDeviceMonitoring";
+import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { MOCK_ATHLETE_LIVE_TRACKING } from "@/mock/constants";
-import { Buffer } from "buffer";
-import React, { useEffect, useRef, useState } from "react";
-import {
-  Alert,
-  Modal,
-  Permission,
-  PermissionsAndroid,
-  Platform,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { BleManager } from "react-native-ble-plx";
-// Enable test logging for development
-const IS_TEST_LOGGING_ENABLED = false;
+import * as Sentry from "@sentry/react-native";
+import React, { useEffect, useState } from "react";
+import { Text, TouchableOpacity, View } from "react-native";
 
 const Livetracking = () => {
-  // useRef hook: Creates a persistent refrence to BLE Manager
-  const bleManagerRef = useRef(new BleManager());
-  // useState hook: Manages the state of the devices array
-  const [devices, setDevices] = useState<any[]>([]);
-  // Simple state management
-  const [connectedDevices, setConnectedDevices] = useState<any[]>([]);
-  const [isScanning, setIsScanning] = useState(false);
+  // Custom hooks
+  const {
+    devices,
+    connectedDevices,
+    isScanning,
+    scanForDevices,
+    connectToDevice,
+    disconnectDevice,
+    disconnectAllDevices,
+  } = useBluetooth();
 
-  // Dropdown state for athlete selection
+  const { liveData, startDeviceMonitoring, resetLiveData, updateTimeDuration } =
+    useDeviceMonitoring();
+
+  const { elapsedTime, startSession, stopSession } = useSessionTimer();
+
+  // UI state management
   const [athleteOpen, setAthleteOpen] = useState(false);
   const [athleteId, setAthleteId] = useState<string | null>(null);
-
-  // Tracking state NOT USED ATM
-  const [paused, setPaused] = useState(false);
-
   const [showDeviceModal, setShowDeviceModal] = useState(false);
-  const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
 
-  // Live data from all sensors
-  const [liveData, setLiveData] = useState({
-    heartRate: 0,
-    cadence: 0,
-    power: 0,
-    speed: 0,
-    timeDuration: 0,
-  });
-
+  // Update elapsed time in live data
   useEffect(() => {
-    const requestBluetoothPermissions = async () => {
-      try {
-        if (Platform.OS === "android") {
-          let permissionsToRequest: Permission[] = [];
-          // API 31+ (Android 12+)
-          if (Platform.Version >= 31) {
-            // If location is needed for BLE scanning, include these:
-            permissionsToRequest.push(
-              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
-            );
-            permissionsToRequest.push(
-              PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION
-            );
-            // BLUETOOTH_SCAN and BLUETOOTH_CONNECT only on API 31+
-            permissionsToRequest.push(
-              PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN
-            );
-            permissionsToRequest.push(
-              PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT
-            );
-          } else {
-            // On lower APIs, only location permissions are needed
-            permissionsToRequest.push(
-              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
-            );
-            permissionsToRequest.push(
-              PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION
-            );
-          }
+    updateTimeDuration(elapsedTime);
+  }, [elapsedTime, updateTimeDuration]);
 
-          const granted =
-            await PermissionsAndroid.requestMultiple(permissionsToRequest);
-          const allGranted = Object.values(granted).every(
-            (permission) => permission === PermissionsAndroid.RESULTS.GRANTED
-          );
-
-          if (!allGranted) {
-            Alert.alert(
-              "Permissions Required",
-              "Bluetooth permissions are required to scan for devices."
-            );
-            return false;
-          }
-        }
-        return true;
-      } catch (error) {
-        console.error("Permission request error:", error);
-        return false;
-      }
-    };
-
-    requestBluetoothPermissions();
-    return () => {
-      // Cleanup BLE manager and stop scans to prevent leaks
-      try {
-        bleManagerRef.current.stopDeviceScan();
-      } catch (e) {
-        // Ignore if scan was not running
-        console.error("Error stopping scan:", e);
-      }
-      bleManagerRef.current.destroy();
-    };
-  }, []);
-
-  // Global time tracking effect
-  useEffect(() => {
-    let timeInterval: NodeJS.Timeout;
-
-    if (sessionStartTime) {
-      timeInterval = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
-        setLiveData((prev) => ({ ...prev, timeDuration: elapsed }));
-      }, 1000);
-    }
-
-    return () => {
-      if (timeInterval) clearInterval(timeInterval);
-    };
-  }, [sessionStartTime]);
-
-  const scanForDevices = () => {
-    if (isScanning) {
-      stopScan();
-      return;
-    }
-
-    setDevices([]);
-    setIsScanning(true);
-    setShowDeviceModal(true);
-
-    bleManagerRef.current.startDeviceScan(
-      null,
-      null,
-      (error: any, device: any) => {
-        if (error) {
-          setIsScanning(false);
-          return;
-        }
-
-        if (device && device.name) {
-          setDevices((prevDevices: any[]) => {
-            const exists = prevDevices.some((d) => d.id === device.id);
-            if (!exists) {
-              return [...prevDevices, device];
-            }
-            return prevDevices;
-          });
-        }
-      }
-    );
-  };
-
-  const stopScan = () => {
-    bleManagerRef.current.stopDeviceScan();
-    setIsScanning(false);
-  };
-
-  const connectToDevice = async (device: any) => {
+  // Handle first device connection
+  const handleConnectDevice = async (device: any) => {
     try {
-      await device.connect();
+      const success = await connectToDevice(device);
+      if (success) {
+        // Start session timer when first device connects
+        if (connectedDevices.length === 0) {
+          startSession();
+        }
 
-      // Add device to connected list
-      setConnectedDevices((prev) => [...prev, device]);
+        setShowDeviceModal(false);
 
-      // Start session timer when first device connects
-      if (connectedDevices.length === 0) {
-        setSessionStartTime(Date.now());
+        // Start monitoring this device
+        await startDeviceMonitoring(device, connectedDevices);
+
+        Sentry.addBreadcrumb({
+          category: "live_tracking",
+          message: `Device connected and monitoring started: ${device.name}`,
+          level: "info",
+        });
       }
-
-      setShowDeviceModal(false);
-
-      // Start monitoring this device
-      await startDeviceMonitoring(device);
     } catch (error) {
-      console.error("Failed to connect to device:", error);
+      Sentry.captureException(error, {
+        tags: { feature: "live_tracking", action: "connect_device" },
+        extra: { deviceId: device.id, deviceName: device.name },
+      });
     }
   };
 
-  const disconnectDevice = async (device: any) => {
+  const handleDisconnectAll = async () => {
     try {
-      await device.cancelConnection();
-      setConnectedDevices((prev) => prev.filter((d) => d.id !== device.id));
+      await disconnectAllDevices();
+      resetLiveData();
+      stopSession();
+
+      Sentry.addBreadcrumb({
+        category: "live_tracking",
+        message: "All devices disconnected and session stopped",
+        level: "info",
+      });
     } catch (error) {
-      console.error("Failed to disconnect:", error);
+      Sentry.captureException(error, {
+        tags: { feature: "live_tracking", action: "disconnect_all" },
+      });
     }
   };
 
-  const disconnectAllDevices = async () => {
-    for (const device of connectedDevices) {
-      await disconnectDevice(device);
+  const handleScanForDevices = () => {
+    try {
+      setShowDeviceModal(true);
+      scanForDevices();
+    } catch (error) {
+      Sentry.captureException(error, {
+        tags: { feature: "live_tracking", action: "scan" },
+      });
     }
-    setLiveData({
-      heartRate: 0,
-      cadence: 0,
-      power: 0,
-      speed: 0,
-      timeDuration: 0,
-    });
-    setSessionStartTime(null);
   };
 
   const addMoreSensors = () => {
-    setShowDeviceModal(true);
-    scanForDevices();
-  };
-
-  const startDeviceMonitoring = async (device: any) => {
     try {
-      if (IS_TEST_LOGGING_ENABLED)
-        console.log("Starting device monitoring for:", device.name);
-      await device.discoverAllServicesAndCharacteristics();
-
-      // Get all available services
-      const services = await device.services();
-      if (IS_TEST_LOGGING_ENABLED)
-        console.log(
-          "Available services:",
-          services.map((s: any) => s.uuid)
-        );
-
-      // Simple device type detection
-      const deviceName = (device.name || "").toLowerCase();
-      const isCadenceDevice = deviceName.includes("cadence");
-      const isSpeedDevice = deviceName.includes("speed");
-
-      // Standard Bluetooth SIG Service UUIDs
-      const HEART_RATE_SERVICE = "0000180D-0000-1000-8000-00805F9B34FB";
-      const CYCLING_SPEED_CADENCE_SERVICE =
-        "00001816-0000-1000-8000-00805F9B34FB";
-      const CYCLING_POWER_SERVICE = "00001818-0000-1000-8000-00805F9B34FB";
-
-      // Standard Bluetooth SIG Characteristic UUIDs
-      const HEART_RATE_CHARACTERISTIC = "00002A37-0000-1000-8000-00805F9B34FB";
-      const CYCLING_SPEED_CADENCE_CHARACTERISTIC =
-        "00002A5B-0000-1000-8000-00805F9B34FB";
-      const CYCLING_POWER_CHARACTERISTIC =
-        "00002A63-0000-1000-8000-00805F9B34FB";
-
-      // Find and monitor heart rate
-      try {
-        for (const service of services) {
-          if (
-            service.uuid.toLowerCase().includes("180d") ||
-            service.uuid === HEART_RATE_SERVICE
-          ) {
-            if (IS_TEST_LOGGING_ENABLED)
-              console.log("Found heart rate service:", service.uuid);
-            const characteristics = await service.characteristics();
-            if (IS_TEST_LOGGING_ENABLED)
-              console.log(
-                "Heart rate characteristics:",
-                characteristics.map((c: any) => c.uuid)
-              );
-
-            for (const char of characteristics) {
-              if (
-                char.uuid.toLowerCase().includes("2a37") ||
-                char.uuid === HEART_RATE_CHARACTERISTIC
-              ) {
-                if (IS_TEST_LOGGING_ENABLED)
-                  console.log(
-                    "Setting up heart rate monitoring on characteristic:",
-                    char.uuid
-                  );
-                char.monitor((error: any, characteristic: any) => {
-                  if (error) {
-                    console.error("Heart rate monitoring error:", error);
-                    return;
-                  }
-                  if (characteristic && characteristic.value) {
-                    const heartRate = parseHeartRateData(characteristic.value);
-                    if (IS_TEST_LOGGING_ENABLED)
-                      console.log("Real heart rate data received:", heartRate);
-
-                    // Update live data
-                    setLiveData((prev) => ({ ...prev, heartRate }));
-                  }
-                });
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Heart rate service not available:", error);
-      }
-
-      // Find and monitor cycling speed and cadence (monitor all devices)
-      try {
-        for (const service of services) {
-          if (
-            service.uuid.toLowerCase().includes("1816") ||
-            service.uuid === CYCLING_SPEED_CADENCE_SERVICE
-          ) {
-            if (IS_TEST_LOGGING_ENABLED)
-              console.log("Found speed/cadence service:", service.uuid);
-            const characteristics = await service.characteristics();
-            if (IS_TEST_LOGGING_ENABLED)
-              console.log(
-                "Speed/cadence characteristics:",
-                characteristics.map((c: any) => c.uuid)
-              );
-
-            for (const char of characteristics) {
-              if (
-                char.uuid.toLowerCase().includes("2a5b") ||
-                char.uuid === CYCLING_SPEED_CADENCE_CHARACTERISTIC
-              ) {
-                if (IS_TEST_LOGGING_ENABLED)
-                  console.log(
-                    "Setting up speed/cadence monitoring on characteristic:",
-                    char.uuid
-                  );
-                char.monitor((error: any, characteristic: any) => {
-                  if (error) {
-                    console.error("Speed/cadence monitoring error:", error);
-                    return;
-                  }
-                  if (characteristic && characteristic.value) {
-                    const { speed, cadence } = parseSpeedCadenceData(
-                      characteristic.value
-                    );
-                    if (IS_TEST_LOGGING_ENABLED)
-                      console.log("Real speed/cadence data received:", {
-                        speed,
-                        cadence,
-                      });
-
-                    // Update live data - always update if data is available
-                    setLiveData((prev) => {
-                      const newData = { ...prev };
-                      if (speed > 0) newData.speed = speed;
-                      if (cadence > 0) newData.cadence = cadence;
-                      return newData;
-                    });
-                  }
-                });
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Speed/cadence service not available:", error);
-      }
-
-      // Find and monitor cycling power
-      try {
-        for (const service of services) {
-          if (
-            service.uuid.toLowerCase().includes("1818") ||
-            service.uuid === CYCLING_POWER_SERVICE
-          ) {
-            if (IS_TEST_LOGGING_ENABLED)
-              console.log("Found power service:", service.uuid);
-            const characteristics = await service.characteristics();
-            if (IS_TEST_LOGGING_ENABLED)
-              console.log(
-                "Power characteristics:",
-                characteristics.map((c: any) => c.uuid)
-              );
-
-            for (const char of characteristics) {
-              if (
-                char.uuid.toLowerCase().includes("2a63") ||
-                char.uuid === CYCLING_POWER_CHARACTERISTIC
-              ) {
-                if (IS_TEST_LOGGING_ENABLED)
-                  console.log(
-                    "Setting up power monitoring on characteristic:",
-                    char.uuid
-                  );
-                char.monitor((error: any, characteristic: any) => {
-                  if (error) {
-                    console.error("Power monitoring error:", error);
-                    return;
-                  }
-                  if (characteristic && characteristic.value) {
-                    const power = parsePowerData(characteristic.value);
-                    if (IS_TEST_LOGGING_ENABLED)
-                      console.log("Real power data received:", power);
-
-                    // Update live data
-                    setLiveData((prev) => ({ ...prev, power }));
-                  }
-                });
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Power service not available:", error);
-      }
-
-      // Time tracking is handled globally, not per device
-
-      // Fallback: Try to monitor all characteristics for any data
-      if (IS_TEST_LOGGING_ENABLED)
-        console.log(
-          "Setting up fallback monitoring for all characteristics..."
-        );
-      for (const service of services) {
-        try {
-          const characteristics = await service.characteristics();
-          for (const char of characteristics) {
-            if (char.isNotifiable || char.isIndicatable) {
-              if (IS_TEST_LOGGING_ENABLED)
-                console.log(
-                  "Monitoring characteristic:",
-                  char.uuid,
-                  "in service:",
-                  service.uuid
-                );
-              char.monitor((error: any, characteristic: any) => {
-                if (error) {
-                  console.error(
-                    "Fallback monitoring error for",
-                    char.uuid,
-                    ":",
-                    error
-                  );
-                  return;
-                }
-                if (characteristic && characteristic.value) {
-                  if (IS_TEST_LOGGING_ENABLED)
-                    console.log(
-                      "Fallback data received from",
-                      char.uuid,
-                      ":",
-                      characteristic.value
-                    );
-                  // Try to parse as different data types
-                  try {
-                    const bytes = new Uint8Array(characteristic.value);
-                    if (bytes.length > 0) {
-                      if (IS_TEST_LOGGING_ENABLED)
-                        console.log("Raw data bytes:", Array.from(bytes));
-                    }
-                  } catch (e) {
-                    console.error("Could not parse raw data", e);
-                  }
-                }
-              });
-            }
-          }
-        } catch (error) {
-          console.error(
-            "Error setting up fallback monitoring for service:",
-            service.uuid,
-            error
-          );
-        }
-      }
-
-      // Check if no data received after 10 seconds
-      setTimeout(() => {
-        if (
-          connectedDevices.length > 0 &&
-          liveData.heartRate === 0 &&
-          liveData.power === 0 &&
-          liveData.speed === 0
-        ) {
-          Alert.alert(
-            "No Data",
-            "Connected but no live data received. Check your sensors.",
-            [{ text: "OK" }]
-          );
-        }
-      }, 10000);
+      handleScanForDevices();
+      Sentry.addBreadcrumb({
+        category: "live_tracking",
+        message: "User initiated add more sensors",
+        level: "info",
+      });
     } catch (error) {
-      console.error("Failed to start monitoring:", error);
+      Sentry.captureException(error, {
+        tags: { feature: "live_tracking", action: "add_sensors" },
+      });
     }
-  };
-
-  // Parse heart rate data from Bluetooth characteristic
-  const parseHeartRateData = (data: any): number => {
-    try {
-      if (!data || data.length < 2) return 0;
-      const bytes = Buffer.from(data, "base64");
-      const flags = bytes[0];
-      let heartRate = 0;
-
-      if (flags & 0x01) {
-        heartRate = bytes[1] | (bytes[2] << 8);
-      } else {
-        heartRate = bytes[1];
-      }
-
-      return heartRate > 0 && heartRate < 300 ? heartRate : 0;
-    } catch (error) {
-      console.error("Heart rate parsing error:", error);
-      return 0;
-    }
-  };
-
-  // Parse speed and cadence data from Bluetooth characteristic
-  const parseSpeedCadenceData = (
-    data: any
-  ): { speed: number; cadence: number } => {
-    try {
-      if (!data) return { speed: 0, cadence: 0 };
-      const bytes = Buffer.from(data, "base64");
-      if (IS_TEST_LOGGING_ENABLED)
-        console.log("Speed/cadence raw bytes:", Array.from(bytes));
-
-      if (bytes.length < 1) return { speed: 0, cadence: 0 };
-      const flags = bytes[0];
-
-      let speed = 0;
-      let cadence = 0;
-
-      // Check if wheel data is present (bit 0)
-      if (flags & 0x01 && bytes.length >= 7) {
-        const wheelRevolutions =
-          bytes[1] | (bytes[2] << 8) | (bytes[3] << 16) | (bytes[4] << 24);
-        const lastWheelEventTime = bytes[5] | (bytes[6] << 8);
-        if (IS_TEST_LOGGING_ENABLED)
-          console.log("Wheel data:", { wheelRevolutions, lastWheelEventTime });
-
-        if (lastWheelEventTime > 0) {
-          const wheelCircumference = 2.1; // meters
-          const timeInSeconds = lastWheelEventTime / 1024;
-          speed = (wheelRevolutions * wheelCircumference * 3.6) / timeInSeconds;
-        }
-      }
-
-      // Check if crank data is present (bit 1)
-      if (flags & 0x02 && bytes.length >= 11) {
-        const crankRevolutions = bytes[7] | (bytes[8] << 8);
-        const lastCrankEventTime = bytes[9] | (bytes[10] << 8);
-        if (IS_TEST_LOGGING_ENABLED)
-          console.log("Crank data:", { crankRevolutions, lastCrankEventTime });
-
-        if (lastCrankEventTime > 0) {
-          const timeInSeconds = lastCrankEventTime / 1024;
-          cadence = (crankRevolutions * 60) / timeInSeconds;
-        }
-      }
-
-      // For cadence-only sensors, try alternative parsing
-      if (cadence === 0 && bytes.length >= 3) {
-        // Try different parsing methods for cadence
-        const possibleCadence1 = bytes[1] | (bytes[2] << 8);
-        const possibleCadence2 = bytes[2];
-        const possibleCadence3 = bytes[1];
-
-        if (IS_TEST_LOGGING_ENABLED)
-          console.log("Trying alternative cadence parsing:", {
-            bytes: Array.from(bytes),
-            method1: possibleCadence1,
-            method2: possibleCadence2,
-            method3: possibleCadence3,
-          });
-
-        if (possibleCadence1 > 0 && possibleCadence1 < 300) {
-          cadence = possibleCadence1;
-        } else if (possibleCadence2 > 0 && possibleCadence2 < 300) {
-          cadence = possibleCadence2;
-        } else if (possibleCadence3 > 0 && possibleCadence3 < 300) {
-          cadence = possibleCadence3;
-        }
-
-        if (cadence > 0) {
-          if (IS_TEST_LOGGING_ENABLED)
-            console.log("Alternative cadence parsing successful:", cadence);
-        }
-      }
-
-      if (IS_TEST_LOGGING_ENABLED)
-        console.log("Parsed speed/cadence:", { speed, cadence });
-      return {
-        speed: speed > 0 && speed < 200 ? speed : 0,
-        cadence: cadence > 0 && cadence < 300 ? cadence : 0,
-      };
-    } catch (error) {
-      console.error("Speed/cadence parsing error:", error);
-      return { speed: 0, cadence: 0 };
-    }
-  };
-
-  // Parse power data from Bluetooth characteristic
-  const parsePowerData = (data: any): number => {
-    try {
-      if (!data || data.length < 4) return 0;
-      const bytes = Buffer.from(data, "base64");
-      const power = bytes[0] | (bytes[1] << 8);
-      return power > 0 && power < 2000 ? power : 0;
-    } catch (error) {
-      console.error("Power parsing error:", error);
-      return 0;
-    }
-  };
-
-  // Parse battery data from Bluetooth characteristic
-  const parseBatteryData = (data: any): number => {
-    try {
-      if (!data || data.length < 1) return 0;
-      const bytes = Buffer.from(data, "base64");
-      return bytes[0];
-    } catch (error) {
-      console.error("Battery parsing error:", error);
-      return 0;
-    }
-  };
-
-  // Format time duration from seconds to HH:MM:SS
-  const formatTimeDuration = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-
-    if (hours > 0) {
-      return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-    } else {
-      return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-    }
-  };
-
-  // Format GPS coordinates
-  const formatGPS = (lat: number, lng: number): string => {
-    if (lat === 0 && lng === 0) return "No GPS";
-    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   };
 
   const closeDeviceModal = () => {
-    setShowDeviceModal(false);
-    if (isScanning) {
-      stopScan();
+    try {
+      setShowDeviceModal(false);
+      Sentry.addBreadcrumb({
+        category: "live_tracking",
+        message: "Device modal closed",
+        level: "info",
+      });
+    } catch (error) {
+      Sentry.captureException(error, {
+        tags: { feature: "live_tracking", action: "close_modal" },
+      });
     }
   };
 
@@ -660,93 +150,18 @@ const Livetracking = () => {
       <Text style={liveTrackingStyles.title}>Live Tracking</Text>
 
       {connectedDevices.length > 0 ? (
-        <View style={liveTrackingStyles.connectedContainer}>
-          <View style={liveTrackingStyles.connectedHeader}>
-            <Text style={liveTrackingStyles.connectedTitle}>
-              Connected Devices ({connectedDevices.length})
-            </Text>
-            <View style={liveTrackingStyles.headerButtons}>
-              <TouchableOpacity
-                style={liveTrackingStyles.addButton}
-                onPress={addMoreSensors}
-              >
-                <Text style={liveTrackingStyles.addButtonText}>
-                  + Add Sensor
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={liveTrackingStyles.disconnectButton}
-                onPress={disconnectAllDevices}
-              >
-                <Text style={liveTrackingStyles.disconnectButtonText}>
-                  Disconnect All
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Simple connected devices list */}
-          <View style={liveTrackingStyles.devicesList}>
-            {connectedDevices.map((device) => (
-              <View key={device.id} style={liveTrackingStyles.deviceItem}>
-                <Text style={liveTrackingStyles.deviceName}>{device.name}</Text>
-                <TouchableOpacity
-                  style={liveTrackingStyles.disconnectBtn}
-                  onPress={() => disconnectDevice(device)}
-                >
-                  <Text style={liveTrackingStyles.disconnectBtnText}>
-                    Disconnect
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
-
-          <View style={liveTrackingStyles.dataGrid}>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.heartRate} bpm
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.speed.toFixed(1)} km/h
-                </Text>
-              </View>
-            </View>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Power</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.power} W
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.cadence} rpm
-                </Text>
-              </View>
-            </View>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Time</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {formatTimeDuration(liveData.timeDuration)}
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Devices</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {connectedDevices.length}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
+        <>
+          <ConnectedDevicesList
+            devices={connectedDevices}
+            onDisconnect={disconnectDevice}
+            onAddSensor={addMoreSensors}
+            onDisconnectAll={handleDisconnectAll}
+          />
+          <LiveDataGrid
+            liveData={liveData}
+            deviceCount={connectedDevices.length}
+          />
+        </>
       ) : (
         <View style={liveTrackingStyles.buttonContainer}>
           <TouchableOpacity
@@ -754,7 +169,7 @@ const Livetracking = () => {
               liveTrackingStyles.button,
               isScanning && liveTrackingStyles.scanningButton,
             ]}
-            onPress={scanForDevices}
+            onPress={handleScanForDevices}
           >
             <Text style={liveTrackingStyles.buttonText}>
               {isScanning ? "Stop Scanning" : "Scan for Devices"}
@@ -770,72 +185,13 @@ const Livetracking = () => {
       )}
 
       {/* Device Selection Modal */}
-      <Modal
+      <DeviceModal
         visible={showDeviceModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={closeDeviceModal}
-      >
-        <View style={liveTrackingStyles.modalOverlay}>
-          <View style={liveTrackingStyles.modalContainer}>
-            <View style={liveTrackingStyles.modalHeader}>
-              <Text style={liveTrackingStyles.modalTitle}>
-                Select Device to Connect
-              </Text>
-              <TouchableOpacity
-                onPress={closeDeviceModal}
-                style={liveTrackingStyles.closeButton}
-              >
-                <Text style={liveTrackingStyles.closeButtonText}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={liveTrackingStyles.modalContent}>
-              <Text style={liveTrackingStyles.scanStatusText}>
-                {isScanning
-                  ? "Scanning for Bluetooth devices..."
-                  : "Scan completed"}
-              </Text>
-              <Text style={liveTrackingStyles.deviceCountText}>
-                Found {devices.length} device{devices.length !== 1 ? "s" : ""}
-              </Text>
-
-              {devices.length > 0 ? (
-                <ScrollView style={liveTrackingStyles.modalDeviceList}>
-                  {devices.map((device) => (
-                    <TouchableOpacity
-                      key={device.id}
-                      style={liveTrackingStyles.modalDeviceItem}
-                      onPress={() => connectToDevice(device)}
-                    >
-                      <View style={liveTrackingStyles.modalDeviceInfo}>
-                        <Text style={liveTrackingStyles.modalDeviceName}>
-                          {device.name || "Unknown Device"}
-                        </Text>
-                        <Text style={liveTrackingStyles.modalDeviceId}>
-                          ID: {device.id}
-                        </Text>
-                      </View>
-                      <TouchableOpacity
-                        style={liveTrackingStyles.modalConnectButton}
-                        onPress={() => connectToDevice(device)}
-                      >
-                        <Text style={liveTrackingStyles.modalConnectButtonText}>
-                          Connect
-                        </Text>
-                      </TouchableOpacity>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              ) : (
-                <Text style={liveTrackingStyles.noDevicesText}>
-                  No devices found. Make sure your device is discoverable.
-                </Text>
-              )}
-            </View>
-          </View>
-        </View>
-      </Modal>
+        devices={devices}
+        isScanning={isScanning}
+        onClose={closeDeviceModal}
+        onConnectDevice={handleConnectDevice}
+      />
     </View>
   );
 };
