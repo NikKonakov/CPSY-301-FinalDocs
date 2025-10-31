@@ -147,33 +147,30 @@ export default function HomeScreen() {
               </AccordionTrigger>
               <AccordionContent>
                 <View>
-                  {cardsForUI.length ? (
-                    <>
-                      <SessionFilters
-                        value={filter}
-                        onChange={setFilter}
-                        count={filteredCards.length}
-                        showTitle={false}
-                      />
-                      <SessionCardMapperByDate
-                        childrenProps={{
-                          title: "Upcoming Sessions",
-                          sessionCards: cardsForUI.map((c) => ({ ...c, showActions: false })),
-                          onStartTracking: undefined,
-                          onOpenCalendar: undefined,
-                        }}
-                      />
-                    </>
+                  <SessionFilters
+                    value={filter}
+                    onChange={setFilter}
+                    count={filteredCards.length}
+                    showTitle={false}
+                  />
+                  <View style={{ height: 10 }} />
+                  {cardsForUI.length > 0 ? (
+                    <SessionCardMapperByDate
+                      childrenProps={{
+                        title: "Upcoming Sessions",
+                        sessionCards: cardsForUI.map((c) => ({ ...c, showActions: false })),
+                        onStartTracking: undefined,
+                        onOpenCalendar: undefined,
+                      }}
+                    />
                   ) : (
                     <View className="flex flex-row items-center justify-center gap-2">
                       <Text className="text-md text-slate-900 text-center">
-                        Oops, no sessions found
+                        {filter === "TODAY"
+                          ? "No sessions for Today"
+                          : "No sessions in the next 7 days"}
                       </Text>
-                      <FontAwesome6
-                        name="beer-mug-empty"
-                        size={14}
-                        color="black"
-                      />
+                      <FontAwesome6 name="beer-mug-empty" size={14} color="black" />
                     </View>
                   )}
                 </View>
