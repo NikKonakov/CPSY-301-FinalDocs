@@ -57,9 +57,6 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
 
   const iconColor = teamColor;
 
-  const formatTime = (val: Date) =>
-    val.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
   return (
     <View style={styles.card}>
       {/* Title */}

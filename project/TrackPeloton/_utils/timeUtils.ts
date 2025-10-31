@@ -43,11 +43,11 @@ export const timeConverter = (
     throw new Error("Time Function: startTime must be before endTime");
   }
     const fmt = (d: Date) =>
-    d.toLocaleTimeString([], {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: amPmFormat,
-    });
+      d.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: amPmFormat,
+      });
 
   const diffMins = Math.round((end.getTime() - start.getTime()) / (1000 * 60));
 

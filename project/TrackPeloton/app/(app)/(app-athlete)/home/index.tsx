@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
-import { getTeamsForMember, useUpcomingSessionsForTeams } from "@/firebase/firestoreFunctions";
+import { getTeamsForMember } from "@/firebase/firestoreFunctions";
+import { useUpcomingSessionsForTeams } from "@/firebase/hooks/useTeamSessions";
 import { FirebaseAuthUser } from "@/types/authTypes";
 import { FontAwesome6 } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
@@ -72,7 +73,7 @@ export default function HomeScreen() {
     (async () => {
       if (!uid) return;
       const teams = await getTeamsForMember(uid);
-      setTeamIds(teams.map(t => t.id));
+      setTeamIds(teams.map((t) => t.id));
     })();
   }, [uid]);
 
@@ -157,7 +158,7 @@ export default function HomeScreen() {
                       <SessionCardMapperByDate
                         childrenProps={{
                           title: "Upcoming Sessions",
-                          sessionCards: cardsForUI.map(c => ({ ...c, showActions: false })),
+                          sessionCards: cardsForUI.map((c) => ({ ...c, showActions: false })),
                           onStartTracking: undefined,
                           onOpenCalendar: undefined,
                         }}

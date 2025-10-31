@@ -32,7 +32,7 @@ import {
   deleteTeamSessionDoc,
 } from "@/firebase/firestoreFunctions";
 
-import { useFocusDateBySessionId } from "@/firebase/firestoreFunctions";
+import { useFocusDateBySessionId } from "@/firebase/hooks/useTeamSessions";
 
 import {
   buildMonthDotsShared,
@@ -243,12 +243,17 @@ export default function CalendarScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useFocusDateBySessionId(focusEventId, async (ymd) => {
-  setSelectedDate(ymd);
-  setHasSelection(true);
-  await refreshDayList(ymd);
-  await refreshMonthDots(ymd, ymd, true);
-  });
+  const handleFocusDate = React.useCallback(
+    async (ymd: string) => {
+      setSelectedDate(ymd);
+      setHasSelection(true);
+      await refreshDayList(ymd);
+      await refreshMonthDots(ymd, ymd, true);
+    },
+    [refreshDayList, refreshMonthDots]
+  );
+
+  useFocusDateBySessionId(focusEventId, handleFocusDate);
 
   // Refresh when teams change
   useEffect(() => {
