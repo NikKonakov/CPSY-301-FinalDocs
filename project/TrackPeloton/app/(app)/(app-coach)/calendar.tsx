@@ -25,7 +25,7 @@ import { Calendar as MyCalendar } from "react-native-calendars";
 import { useSession } from "@/context/authContext";
 import type { FirebaseAuthUser } from "@/types/authTypes";
 
-import { getDocuments } from "@/firebase/firestoreFunctions";
+import { getDocument, getDocuments } from "@/firebase/firestoreFunctions";
 import {
   createTeamSessionDoc,
   updateTeamSessionDoc,
@@ -38,7 +38,7 @@ import {
   buildMonthDotsShared,
   loadDaySessionsShared,
 } from "@/_utils/calendar.shared";
-import { useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
 // time constants in milliseconds
 const ONE_MINUTE = 60 * 1000;
@@ -138,6 +138,8 @@ function TeamChips({
 export default function CalendarScreen() {
   const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
   const TODAY = toLocalYmd(new Date());
+  const [focusHandled, setFocusHandled] = useState(false);
+  const monthKey = (ymd: string) => ymd.slice(0, 7); 
 
   // Current session user
   const { userData } = useSession() as {
@@ -176,6 +178,24 @@ export default function CalendarScreen() {
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
 
+  const markedForCalendar = {
+    ...marked,
+    ...( (!hasSelection || selectedDate === TODAY) && {
+      [TODAY]: {
+        ...(marked[TODAY] || {}),
+        selected: true,
+        selectedColor: "#468189",
+        selectedTextColor: "#ffffff",
+      },
+    }),
+    [selectedDate]: {
+      ...(marked[selectedDate] || {}),
+      selected: true,
+      selectedColor: "#a9cacf",
+      selectedTextColor: "#031926",
+    },
+  };
+
   /** Load all teams (shared model) */
   async function loadAllTeams() {
     try {
@@ -196,6 +216,7 @@ export default function CalendarScreen() {
   }
 
   /** Refresh month dots using shared utility */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   async function refreshMonthDots(
     yyyyMmDd: string,
     highlightedDate?: string,
@@ -224,6 +245,7 @@ export default function CalendarScreen() {
   }
 
   /** Refresh sessions for the selected day */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   async function refreshDayList(yyyyMmDd: string) {
     if (!coachTeams.length) {
       setSessions([]);
@@ -245,15 +267,46 @@ export default function CalendarScreen() {
 
   const handleFocusDate = React.useCallback(
     async (ymd: string) => {
+      if (focusHandled) return;
+      setFocusHandled(true);
+
       setSelectedDate(ymd);
+      setVisibleMonth(ymd);
       setHasSelection(true);
+
       await refreshDayList(ymd);
       await refreshMonthDots(ymd, ymd, true);
     },
-    [refreshDayList, refreshMonthDots]
+    [focusHandled, refreshDayList, refreshMonthDots]
   );
 
   useFocusDateBySessionId(focusEventId, handleFocusDate);
+
+    const focusByEventId = React.useCallback(async () => {
+    if (!focusEventId) return;
+
+    const doc = await getDocument<any>(String(focusEventId), "teamSessions");
+    const ts = doc?.startAt;
+    const startAt: Date | null =
+      ts?.toDate ? ts.toDate() : (ts instanceof Date ? ts : null);
+    if (!startAt) return;
+
+    const y = startAt.getFullYear();
+    const m = `${startAt.getMonth() + 1}`.padStart(2, "0");
+    const d = `${startAt.getDate()}`.padStart(2, "0");
+    const ymd = `${y}-${m}-${d}`;
+
+    await handleFocusDate(ymd);
+  }, [focusEventId, handleFocusDate]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      setFocusHandled(false);
+      focusByEventId();
+      return () => {};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [focusEventId, focusByEventId])
+  );
 
   // Refresh when teams change
   useEffect(() => {
@@ -274,9 +327,12 @@ export default function CalendarScreen() {
   /** Handle day press in calendar */
   async function onDayPress(d: CalendarDate) {
     setSelectedDate(d.dateString);
+    if (monthKey(d.dateString) !== monthKey(visibleMonth)) {
+      setVisibleMonth(d.dateString);
+    }
     setHasSelection(true);
     await refreshDayList(d.dateString);
-    await refreshMonthDots(visibleMonth, d.dateString, true);
+    await refreshMonthDots(d.dateString, d.dateString, true);
   }
 
   /** Open Android time picker with validation */
@@ -428,7 +484,8 @@ export default function CalendarScreen() {
       </View>
 
       <MyCalendar
-        current={selectedDate}
+        key={monthKey(visibleMonth)}
+        current={visibleMonth}
         onDayPress={onDayPress}
         onMonthChange={onMonthChange}
         markedDates={{
