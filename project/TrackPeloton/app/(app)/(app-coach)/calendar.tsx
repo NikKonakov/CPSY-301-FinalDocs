@@ -32,8 +32,6 @@ import {
   deleteTeamSessionDoc,
 } from "@/firebase/firestoreFunctions";
 
-import { useFocusDateBySessionId } from "@/firebase/hooks/useTeamSessions";
-
 import {
   buildMonthDotsShared,
   loadDaySessionsShared,
@@ -179,23 +177,6 @@ export default function CalendarScreen() {
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
 
-  const markedForCalendar = {
-    ...marked,
-    ...( (!hasSelection || selectedDate === TODAY) && {
-      [TODAY]: {
-        ...(marked[TODAY] || {}),
-        selected: true,
-        selectedColor: "#468189",
-        selectedTextColor: "#ffffff",
-      },
-    }),
-    [selectedDate]: {
-      ...(marked[selectedDate] || {}),
-      selected: true,
-      selectedColor: "#a9cacf",
-      selectedTextColor: "#031926",
-    },
-  };
 
   /** Load all teams (shared model) */
   async function loadAllTeams() {
@@ -217,7 +198,6 @@ export default function CalendarScreen() {
   }
 
   /** Refresh sessions for the selected day */
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const refreshDayList = React.useCallback(async (yyyyMmDd: string) => {
     if (!coachTeams.length) {
       setSessions([]);
@@ -314,7 +294,7 @@ export default function CalendarScreen() {
       await refreshDayList(selectedDate);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coachTeams]);
+  }, [coachTeams, visibleMonth, selectedDate]);
 
   /** Handle month change in calendar */
   async function onMonthChange(m: CalendarDate) {
