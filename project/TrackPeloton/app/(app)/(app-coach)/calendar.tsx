@@ -140,6 +140,7 @@ export default function CalendarScreen() {
   const TODAY = toLocalYmd(new Date());
   const [focusHandled, setFocusHandled] = useState(false);
   const monthKey = (ymd: string) => ymd.slice(0, 7); 
+  const appliedFocusIdRef = React.useRef<string | null>(null);
 
   // Current session user
   const { userData } = useSession() as {
@@ -215,45 +216,42 @@ export default function CalendarScreen() {
     }
   }
 
-  /** Refresh month dots using shared utility */
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  async function refreshMonthDots(
-    yyyyMmDd: string,
-    highlightedDate?: string,
-    selectedOn?: boolean
-  ) {
-    if (!coachTeams.length) {
-      setMarked({});
-      return;
-    }
-    const dots: MonthDotMap = await buildMonthDotsShared(coachTeams, yyyyMmDd);
-    const newMarked: Record<string, any> = {};
-    for (const [day, v] of Object.entries(dots)) {
-      newMarked[day] = { marked: true, dots: v.dots };
-    }
-    const on = selectedOn ?? hasSelection;
-    const sel = on ? highlightedDate ?? selectedDate : toLocalYmd(new Date());
-    if (sel) {
-      newMarked[sel] = {
-        ...(newMarked[sel] || {}),
-        selected: true,
-        selectedColor: "#468189",
-        selectedTextColor: "#ffffff",
-      };
-    }
-    setMarked(newMarked);
-  }
-
   /** Refresh sessions for the selected day */
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  async function refreshDayList(yyyyMmDd: string) {
+  const refreshDayList = React.useCallback(async (yyyyMmDd: string) => {
     if (!coachTeams.length) {
       setSessions([]);
       return;
     }
     const list = await loadDaySessionsShared(coachTeams, yyyyMmDd);
     setSessions(list);
-  }
+  }, [coachTeams]);
+
+  const refreshMonthDots = React.useCallback(
+    async (yyyyMmDd: string, highlightedDate?: string, selectedOn?: boolean) => {
+      if (!coachTeams.length) {
+        setMarked({});
+        return;
+      }
+      const dots: MonthDotMap = await buildMonthDotsShared(coachTeams, yyyyMmDd);
+      const newMarked: Record<string, any> = {};
+      for (const [day, v] of Object.entries(dots)) {
+        newMarked[day] = { marked: true, dots: v.dots };
+      }
+      const on = selectedOn ?? hasSelection;
+      const sel = on ? highlightedDate ?? selectedDate : toLocalYmd(new Date());
+      if (sel) {
+        newMarked[sel] = {
+          ...(newMarked[sel] || {}),
+          selected: true,
+          selectedColor: "#468189",
+          selectedTextColor: "#ffffff",
+        };
+      }
+      setMarked(newMarked);
+    },
+    [coachTeams, hasSelection, selectedDate]
+  );
 
   // Initial load
   useEffect(() => {
@@ -280,10 +278,9 @@ export default function CalendarScreen() {
     [focusHandled, refreshDayList, refreshMonthDots]
   );
 
-  useFocusDateBySessionId(focusEventId, handleFocusDate);
-
     const focusByEventId = React.useCallback(async () => {
     if (!focusEventId) return;
+    if (appliedFocusIdRef.current === String(focusEventId)) return;
 
     const doc = await getDocument<any>(String(focusEventId), "teamSessions");
     const ts = doc?.startAt;
@@ -297,11 +294,12 @@ export default function CalendarScreen() {
     const ymd = `${y}-${m}-${d}`;
 
     await handleFocusDate(ymd);
+    appliedFocusIdRef.current = String(focusEventId);
   }, [focusEventId, handleFocusDate]);
 
   useFocusEffect(
     React.useCallback(() => {
-      setFocusHandled(false);
+      setFocusHandled((prev) => (prev ? false : prev));
       focusByEventId();
       return () => {};
     // eslint-disable-next-line react-hooks/exhaustive-deps
