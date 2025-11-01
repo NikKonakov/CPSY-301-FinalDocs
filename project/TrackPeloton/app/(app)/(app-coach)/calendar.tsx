@@ -279,7 +279,7 @@ export default function CalendarScreen() {
 
   useFocusEffect(
     React.useCallback(() => {
-      setFocusHandled((prev) => (prev ? false : prev));
+      setFocusHandled(() => false);
       focusByEventId();
       return () => {};
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1030,7 +1030,7 @@ export async function createTeamSessionDoc(input: {
   location?: string;
   coachNote?: string;
   createdBy: string;
-}) : Promise<string> {
+}): Promise<string> {
   const colRef = firestore().collection("teamSessions");
   const docRef = colRef.doc();
   const id = docRef.id;
