@@ -62,25 +62,11 @@ export default function HomeScreen() {
 
   const { userData } = useSession() as { userData: FirebaseAuthUser[] | FirebaseAuthUser | undefined };
   const sessionUser = Array.isArray(userData) ? userData[0] : userData;
-  function getSessionUserInfo(user: unknown): { uid?: string; displayName: string } {
-      if (user && typeof user === "object") {
-        // @ts-ignore
-        if ("user" in user && typeof (user as any).user === "object") {
-          const innerUser = (user as any).user;
-          return {
-            uid: innerUser.id ?? undefined,
-            displayName: innerUser.name ?? "",
-          };
-        }
-        // @ts-ignore
-        return {
-          uid: (user as any).id ?? undefined,
-          displayName: (user as any).name ?? "",
-        };
-      }
-      return { displayName: "" };
-    }
-    const { uid, displayName } = getSessionUserInfo(sessionUser);
+  const uid = sessionUser?.id ?? (sessionUser as any)?.user?.id;
+  const displayName =
+  sessionUser?.user?.name ??
+  sessionUser?.name ??
+  "";
 
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {

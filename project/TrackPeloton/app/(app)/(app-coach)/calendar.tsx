@@ -137,6 +137,7 @@ export default function CalendarScreen() {
   const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
   const TODAY = toLocalYmd(new Date());
   const [focusHandled, setFocusHandled] = useState(false);
+  // Extracts 'YYYY-MM' from a 'YYYY-MM-DD' string.
   const monthKey = (ymd: string) => ymd.slice(0, 7); 
   const appliedFocusIdRef = React.useRef<string | null>(null);
 
@@ -188,11 +189,11 @@ export default function CalendarScreen() {
       );
       setCoachTeams(teams);
       setSelectedTeamId((prev) => prev ?? teams[0]?.id ?? null);
-    } catch (e: any) {
-      console.warn("[teams] load error", e);
-      setCoachTeams([]);
-      setTeamLoadError(e?.message ?? String(e));
-    } finally {
+    } catch (e) {
+        console.warn("[teams] load error", e);
+        setCoachTeams([]);
+        setTeamLoadError(e instanceof Error ? e.message : String(e));
+      } finally {
       setLoadingTeams(false);
     }
   }

@@ -1034,7 +1034,6 @@ export async function createTeamSessionDoc(input: {
   const colRef = firestore().collection("teamSessions");
   const docRef = colRef.doc();
   const id = docRef.id;
-  
   const payload: FirebaseTeamSessionDoc = {
     id,
     teamId: input.teamId,
