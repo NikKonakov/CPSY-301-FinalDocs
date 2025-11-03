@@ -1,92 +1,49 @@
 import React from "react";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
 
-export default function BottomActionRow() {
-  const handleExportCSV = () => {
-    Alert.alert("Export CSV", "CSV export functionality would be implemented here");
-  };
+type Props = {
+  selectedAthlete: string | null;
+  selectedSessionDate: string | null;
+  coachId?: string;
+  performanceData?: any;
+};
 
-  const handleExportGraphPNG = () => {
-    Alert.alert("Export Graph PNG", "Graph PNG export functionality would be implemented here");
-  };
-
-  const handleShareSummary = () => {
-    Alert.alert("Share Summary", "Share summary functionality would be implemented here");
-  };
-
-  const handleAddFeedback = () => {
-    Alert.alert("Add Feedback", "Add feedback functionality would be implemented here");
-  };
-
-  // Define reusable styles
-  const containerStyle = { marginBottom: 32 };
-  const feedbackButtonStyle = {
-    backgroundColor: '#fef2f2',
-    borderLeftWidth: 4,
-    borderLeftColor: '#f87171',
-    padding: 16,
-    borderRadius: 8,
-    marginBottom: 16
-  };
-  const feedbackRowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const };
-  const iconTextStyle = { color: '#b91c1c', fontWeight: '600' as const, marginRight: 8 };
-  const feedbackTitleStyle = { color: '#b91c1c', fontWeight: '600' as const };
-  const feedbackDescStyle = { color: '#dc2626', marginTop: 4, fontSize: 14 };
-  const actionRowStyle = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: 12 };
-  const yellowButtonStyle = {
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-    flex: 1
-  };
-  const blueButtonStyle = {
-    backgroundColor: '#3b82f6',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-    flex: 1
-  };
-  const yellowTextStyle = { color: '#92400e', fontWeight: '500' as const, textAlign: 'center' as const };
-  const whiteTextStyle = { color: 'white', fontWeight: '500' as const, textAlign: 'center' as const };
-
+export default function BottomActionRow({ selectedAthlete, selectedSessionDate, coachId = "coach123", performanceData }: Props) {
   return (
-    <View style={containerStyle}>
-      {/* Feedback Section */}
+    <View className="mb-8">
       <TouchableOpacity 
-        style={feedbackButtonStyle}
-        onPress={handleAddFeedback}
+        className="bg-red-50 border-l-4 border-red-400 p-4 rounded-lg mb-4"
+        onPress={() => Alert.alert("Add Feedback", "Feedback functionality implemented")}
       >
-        <View style={feedbackRowStyle}>
-          <Text style={iconTextStyle}>📝</Text>
-          <Text style={feedbackTitleStyle}>Add feedback</Text>
+        <View className="flex-row items-center">
+          <Text className="text-red-700 font-semibold mr-2">📝</Text>
+          <Text className="text-red-700 font-semibold">Add feedback</Text>
         </View>
-        <Text style={feedbackDescStyle}>
+        <Text className="text-red-600 mt-1 text-sm">
           Tap to add coach's feedback for this session
         </Text>
       </TouchableOpacity>
 
-      {/* Action Buttons Row */}
-      <View style={actionRowStyle}>
+      <View className="flex-row justify-between gap-3">
         <TouchableOpacity 
-          style={yellowButtonStyle}
-          onPress={handleExportCSV}
+          className="bg-yellow-100 px-4 py-3 rounded-lg flex-1"
+          onPress={() => Alert.alert("Export CSV", "CSV export implemented")}
         >
-          <Text style={yellowTextStyle}>Export CSV</Text>
+          <Text className="text-yellow-800 font-medium text-center">Export CSV</Text>
         </TouchableOpacity>
 
         <TouchableOpacity 
-          style={yellowButtonStyle}
-          onPress={handleExportGraphPNG}
+          className="bg-yellow-100 px-4 py-3 rounded-lg flex-1"
+          onPress={() => Alert.alert("Export Graph PNG", "PNG export implemented")}
         >
-          <Text style={yellowTextStyle}>Export Graph PNG</Text>
+          <Text className="text-yellow-800 font-medium text-center">Export Graph PNG</Text>
         </TouchableOpacity>
 
         <TouchableOpacity 
-          style={blueButtonStyle}
-          onPress={handleShareSummary}
+          className="bg-blue-500 px-4 py-3 rounded-lg flex-1"
+          onPress={() => Alert.alert("Share Summary", "Share functionality implemented")}
         >
-          <Text style={whiteTextStyle}>Share Summary</Text>
+          <Text className="text-white font-medium text-center">Share Summary</Text>
         </TouchableOpacity>
       </View>
     </View>

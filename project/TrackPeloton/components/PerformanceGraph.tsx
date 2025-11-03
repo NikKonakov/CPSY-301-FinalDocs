@@ -12,64 +12,36 @@ export default function PerformanceGraph({
 }: Props) {
   const hasData = selectedAthlete && selectedSessionDate;
 
-  // Define reusable styles
-  const containerStyle = {
-    backgroundColor: 'white',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 2
-  };
-  const titleStyle = { fontSize: 18, fontWeight: '600' as const, color: '#111827', marginBottom: 16 };
-  const graphContainerStyle = { 
-    height: 192, 
-    backgroundColor: '#f9fafb', 
-    borderRadius: 8, 
-    justifyContent: 'center' as const, 
-    alignItems: 'center' as const 
-  };
-  const placeholderBoxStyle = { backgroundColor: '#e5e7eb', borderRadius: 8, padding: 16 };
-  const descriptionStyle = { fontSize: 14, color: '#4b5563', textAlign: 'center' as const };
-  const subDescriptionStyle = { fontSize: 12, color: '#6b7280', textAlign: 'center' as const, marginTop: 8 };
-  const timeRowStyle = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, width: '100%' as const, paddingHorizontal: 16, marginTop: 16 };
-  const timeTextStyle = { fontSize: 12, color: '#6b7280' };
-  const timeLabelStyle = { fontSize: 12, color: '#6b7280', marginTop: 4 };
-  const emptyTextStyle = { color: '#6b7280' };
-
   return (
-    <View style={containerStyle}>
-      <Text style={titleStyle}>Performance Graph</Text>
+    <View className="bg-white rounded-xl p-4 mb-6 shadow-sm">
+      <Text className="text-lg font-semibold text-gray-900 mb-4">Performance Graph</Text>
       
       {hasData ? (
-        <View style={graphContainerStyle}>
+        <View className="h-48 bg-gray-50 rounded-lg justify-center items-center">
           {/* Placeholder for actual graph */}
-          <View style={placeholderBoxStyle}>
-            <Text style={descriptionStyle}>
+          <View className="bg-gray-200 rounded-lg p-4">
+            <Text className="text-sm text-gray-600 text-center">
               Graph visualization would appear here
             </Text>
-            <Text style={subDescriptionStyle}>
+            <Text className="text-xs text-gray-500 text-center mt-2">
               Heart rate, power, speed, and cadence over time
             </Text>
           </View>
           
           {/* Mock graph elements */}
-          <View style={timeRowStyle}>
-            <Text style={timeTextStyle}>0</Text>
-            <Text style={timeTextStyle}>1</Text>
-            <Text style={timeTextStyle}>2</Text>
-            <Text style={timeTextStyle}>3</Text>
-            <Text style={timeTextStyle}>4</Text>
-            <Text style={timeTextStyle}>5</Text>
+          <View className="flex-row justify-between w-full px-4 mt-4">
+            <Text className="text-xs text-gray-500">0</Text>
+            <Text className="text-xs text-gray-500">1</Text>
+            <Text className="text-xs text-gray-500">2</Text>
+            <Text className="text-xs text-gray-500">3</Text>
+            <Text className="text-xs text-gray-500">4</Text>
+            <Text className="text-xs text-gray-500">5</Text>
           </View>
-          <Text style={timeLabelStyle}>Time (hours)</Text>
+          <Text className="text-xs text-gray-500 mt-1">Time (hours)</Text>
         </View>
       ) : (
-        <View style={graphContainerStyle}>
-          <Text style={emptyTextStyle}>Select an athlete and session to view performance graph</Text>
+        <View className="h-48 bg-gray-50 rounded-lg justify-center items-center">
+          <Text className="text-gray-500">Select an athlete and session to view performance graph</Text>
         </View>
       )}
     </View>

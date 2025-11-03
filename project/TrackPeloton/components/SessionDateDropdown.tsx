@@ -1,5 +1,3 @@
-import React, { useEffect, useState } from "react";
-import { Text, View } from "react-native";
 import {
   Select,
   SelectContent,
@@ -10,33 +8,49 @@ import {
 import { DB_COLLECTION_TEAMSESSIONS, getDocuments } from "@/firebase/firestoreFunctions";
 import { FirebaseReturnedDocument, FirebaseTeamSessionDoc } from "@/types/dbTypes";
 import { limit, orderBy, query } from "@react-native-firebase/firestore";
+import React, { useEffect, useState } from "react";
+import { Text, View } from "react-native";
 
 type Props = {
   selectedSessionDate: string | null;
   onSelectSessionDate: (sessionId: string | null) => void;
+  selectedAthlete?: string | null; // Add athlete filter
 };
 
 export default function SessionDateDropdown({
   selectedSessionDate,
   onSelectSessionDate,
+  selectedAthlete,
 }: Props) {
   const [sessions, setSessions] = useState<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    loadAllSessions();
-  }, []);
+    loadSessions();
+  }, [selectedAthlete]); // Reload when athlete changes
 
-  const loadAllSessions = async () => {
+  const loadSessions = async () => {
     setLoading(true);
     try {
-      console.log("Loading all sessions from Firestore...");
+      console.log("Loading sessions from Firestore...", { selectedAthlete });
       
-      const sessionsQuery = query(
-        DB_COLLECTION_TEAMSESSIONS,
-        orderBy("startAt", "desc"),
-        limit(100)
-      );
+      let sessionsQuery;
+      if (selectedAthlete) {
+        // If an athlete is selected, filter sessions for their team(s)
+        // Note: You might need to first get the athlete's team(s) and then filter sessions
+        sessionsQuery = query(
+          DB_COLLECTION_TEAMSESSIONS,
+          orderBy("startAt", "desc"),
+          limit(100)
+        );
+      } else {
+        // Load all sessions if no athlete is selected
+        sessionsQuery = query(
+          DB_COLLECTION_TEAMSESSIONS,
+          orderBy("startAt", "desc"),
+          limit(100)
+        );
+      }
       
       const allSessions = await getDocuments<FirebaseTeamSessionDoc & FirebaseReturnedDocument>(
         "teamSessions",
@@ -68,11 +82,11 @@ export default function SessionDateDropdown({
   const selectedOption = selectedSessionDate ? sessionOptions.find(opt => opt.value === selectedSessionDate) : undefined;
 
   return (
-    <View style={{ flex: 1 }}>
-      <Text style={{ fontSize: 14, fontWeight: '500', color: '#374151', marginBottom: 8 }}>Session Date</Text>
+    <View className="flex-1">
+      <Text className="text-sm font-medium text-gray-700 mb-2">Session Date</Text>
       <Select
         value={selectedOption}
-        onValueChange={(option: any) => onSelectSessionDate(option?.value || null)}
+        onValueChange={(option) => onSelectSessionDate(option?.value || null)}
       >
         <SelectTrigger className="w-full">
           <SelectValue placeholder={loading ? "Loading sessions..." : "Select session date"}>

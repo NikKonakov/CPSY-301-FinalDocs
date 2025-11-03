@@ -30,6 +30,10 @@ export default function Performance() {
     }
   };
 
+  // Get selected athlete name for display
+  const selectedAthleteData = athletes.find(a => a.id === selectedAthlete);
+  const athleteName = selectedAthleteData?.name || selectedAthleteData?.displayName || "Select Athlete";
+
   // Mock map data - replace with actual data from selected session
   const mapRegion = {
     latitude: 51.0447,
@@ -44,16 +48,16 @@ export default function Performance() {
   ];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#f9fafb' }}>
+    <ScrollView className="flex-1 bg-gray-50">
       {/* Header */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 48, paddingBottom: 16, backgroundColor: 'white' }}>
-        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#111827', marginBottom: 4 }}>Performance Overview</Text>
-        <Text style={{ fontSize: 14, color: '#4b5563', marginBottom: 16 }}>
-          {selectedAthlete && selectedSessionDate ? "John Doe • Today" : "Coach"}
+      <View className="px-4 pt-12 pb-4 bg-white">
+        <Text className="text-2xl font-bold text-gray-900 mb-1">Performance Overview</Text>
+        <Text className="text-sm text-gray-600 mb-4">
+          {selectedAthlete && selectedSessionDate ? `${athleteName} • Session Selected` : "Coach Performance Dashboard"}
         </Text>
         
         {/* Dropdowns Row */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        <View className="flex-row justify-between gap-3">
           <AthleteDropdown
             athletes={athletes}
             selectedAthlete={selectedAthlete}
@@ -63,12 +67,13 @@ export default function Performance() {
           <SessionDateDropdown
             selectedSessionDate={selectedSessionDate}
             onSelectSessionDate={setSelectedSessionDate}
+            selectedAthlete={selectedAthlete}
           />
         </View>
       </View>
 
       {/* Content */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+      <View className="px-4 pt-4">
         {/* Map */}
         <MapPanel region={mapRegion} markers={mapMarkers} />
 
@@ -85,7 +90,12 @@ export default function Performance() {
         />
 
         {/* Bottom Action Row */}
-        <BottomActionRow />
+        <BottomActionRow 
+          selectedAthlete={selectedAthlete}
+          selectedSessionDate={selectedSessionDate}
+          coachId="coach123" // You would get this from your auth context
+          performanceData={{}} // Pass actual performance data here
+        />
       </View>
     </ScrollView>
   );

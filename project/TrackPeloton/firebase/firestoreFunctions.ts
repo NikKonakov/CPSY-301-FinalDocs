@@ -1,6 +1,5 @@
 import { TeamSession } from "@/types/teamsTypes";
-import firestore,
-{
+import firestore, {
   addDoc,
   collection,
   deleteDoc,
@@ -22,6 +21,7 @@ import firestore,
 } from "@react-native-firebase/firestore";
 
 import { DeleteTeamOptions } from "@/firebase/firestoreTypes";
+import type { AthleteListItem } from "@/types/athleteTypes";
 import { Team } from "@/types/teamsTypes";
 import {
   FirebaseBaseDocument,
@@ -30,7 +30,6 @@ import {
   FirebaseTeamSessionDoc,
   IConvertDataToDBFormat,
 } from "../types/dbTypes";
-import type { AthleteListItem } from "@/types/athleteTypes";
 
 export const DB = getFirestore();
 export const DB_COLLECTION_AUTHUSERS = collection(DB, "authUsers");
@@ -40,6 +39,7 @@ export const DB_COLLECTION_CONVERSATIONS = collection(DB, "conversations");
 export const DB_COLLECTION_EVENTS = collection(DB, "events");
 export const DB_COLLECTION_COACHES = collection(DB, "coaches");
 export const DB_COLLECTION_USERS = collection(DB, "users");
+export const DB_COLLECTION_FEEDBACK = collection(DB, "feedback");
 
 /**
  * Retrieves a document from a specified Firestore collection by its ID.
@@ -977,3 +977,65 @@ export async function removeMemberFromTeam(teamId: string, userId: string): Prom
 
     await setDoc(ref, payload, { merge: true });
   }
+
+/**
+ * Retrieves feedback for a specific athlete and session combination.
+ * 
+ * @param athleteId - The ID of the athlete
+ * @param sessionId - The ID of the session
+ * @returns Promise resolving to the feedback document or null if not found
+ */
+export async function getFeedbackForSession(
+  athleteId: string,
+  sessionId: string
+): Promise<(import("@/types/feedbackTypes").CoachFeedback & FirebaseReturnedDocument) | null> {
+  try {
+    const feedbackQuery = query(
+      DB_COLLECTION_FEEDBACK,
+      where("athleteId", "==", athleteId),
+      where("sessionId", "==", sessionId)
+    );
+    
+    const feedbacks = await getDocuments<import("@/types/feedbackTypes").CoachFeedback & FirebaseReturnedDocument>(
+      "feedback",
+      feedbackQuery as any
+    );
+    
+    return feedbacks.length > 0 ? feedbacks[0] : null;
+  } catch (error) {
+    console.error("Error getting feedback:", error);
+    return null;
+  }
+}
+
+/**
+ * Creates or updates feedback for a session.
+ * 
+ * @param feedback - The feedback data to save
+ * @returns Promise resolving to the feedback document ID
+ */
+export async function saveFeedback(
+  feedback: Omit<import("@/types/feedbackTypes").CoachFeedback, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): Promise<string> {
+  const now = Timestamp.now();
+  
+  if (feedback.id) {
+    // Update existing feedback
+    await updateDocument({
+      id: feedback.id,
+      feedbackText: feedback.feedbackText,
+      rating: feedback.rating,
+      updatedAt: now,
+    }, "feedback");
+    return feedback.id;
+  } else {
+    // Create new feedback
+    const newFeedback = {
+      ...feedback,
+      id: "",
+      createdAt: now,
+      updatedAt: now,
+    };
+    return await addDocument(newFeedback, "feedback");
+  }
+}

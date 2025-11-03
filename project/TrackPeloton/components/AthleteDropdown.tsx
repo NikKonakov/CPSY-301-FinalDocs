@@ -32,11 +32,11 @@ export default function AthleteDropdown({
   const selectedOption = selectedAthlete ? athleteOptions.find(opt => opt.value === selectedAthlete) : undefined;
 
   return (
-    <View style={{ flex: 1 }}>
-      <Text style={{ fontSize: 14, fontWeight: '500', color: '#374151', marginBottom: 8 }}>Athlete</Text>
+    <View className="flex-1">
+      <Text className="text-sm font-medium text-gray-700 mb-2">Athlete</Text>
       <Select
         value={selectedOption}
-        onValueChange={(option: any) => onSelectAthlete(option?.value || null)}
+        onValueChange={(option) => onSelectAthlete(option?.value || null)}
       >
         <SelectTrigger className="w-full">
           <SelectValue placeholder={loading ? "Loading..." : "Select athlete"}>

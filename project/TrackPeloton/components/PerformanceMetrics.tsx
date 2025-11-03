@@ -1,4 +1,6 @@
-import React from "react";
+import { getDocument } from "@/firebase/firestoreFunctions";
+import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
+import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 type Props = {
@@ -6,7 +8,7 @@ type Props = {
   selectedSessionDate: string | null;
 };
 
-// Mock data based on the image
+// Mock data based on the image - would be replaced with actual session data
 const mockMetrics = {
   distance: "42.1 km",
   movingTime: "1h 31m",
@@ -24,112 +26,137 @@ export default function PerformanceMetrics({
   selectedAthlete,
   selectedSessionDate,
 }: Props) {
-  const hasData = selectedAthlete && selectedSessionDate;
+  const [sessionData, setSessionData] = useState<FirebaseTeamSessionDoc | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  // Define reusable styles
-  const containerStyle = { marginBottom: 24 };
-  const rowStyle = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, marginBottom: 16 };
-  const lastRowStyle = { flexDirection: 'row' as const, justifyContent: 'space-between' as const };
-  const cardWithMarginStyle = { 
-    backgroundColor: 'white', 
-    borderRadius: 12, 
-    padding: 16, 
-    flex: 1, 
-    marginRight: 8, 
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 2
+  useEffect(() => {
+    if (selectedSessionDate) {
+      loadSessionData();
+    } else {
+      setSessionData(null);
+    }
+  }, [selectedSessionDate]);
+
+  const loadSessionData = async () => {
+    if (!selectedSessionDate) return;
+    
+    setLoading(true);
+    try {
+      const session = await getDocument<FirebaseTeamSessionDoc>(
+        selectedSessionDate,
+        "teamSessions"
+      );
+      setSessionData(session);
+    } catch (error) {
+      console.error("Error loading session data:", error);
+      setSessionData(null);
+    } finally {
+      setLoading(false);
+    }
   };
-  const cardStyle = { 
-    backgroundColor: 'white', 
-    borderRadius: 12, 
-    padding: 16, 
-    flex: 1,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 2
+
+  const hasData = selectedAthlete && selectedSessionDate;
+  
+  // Format session times for display
+  const formatSessionTimes = (session: FirebaseTeamSessionDoc) => {
+    const startTime = session.startAt?.toDate ? session.startAt.toDate() : new Date(session.startAt as any);
+    const endTime = session.endAt?.toDate ? session.endAt.toDate() : new Date(session.endAt as any);
+    
+    return {
+      startingTime: startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      endingTime: endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      duration: Math.round((endTime.getTime() - startTime.getTime()) / (1000 * 60)) // minutes
+    };
   };
-  const labelStyle = { fontSize: 14, color: '#4b5563', marginBottom: 4 };
-  const valueStyle = { fontSize: 24, fontWeight: 'bold' as const, color: '#111827' };
+
+  const getDisplayMetrics = () => {
+    if (!sessionData) return mockMetrics;
+    
+    const times = formatSessionTimes(sessionData);
+    return {
+      ...mockMetrics,
+      startingTime: times.startingTime,
+      endingTime: times.endingTime,
+      elapsedTime: `${Math.floor(times.duration / 60)}h ${times.duration % 60}m`,
+    };
+  };
+
+  const displayMetrics = getDisplayMetrics();
 
   return (
-    <View style={containerStyle}>
+    <View className="mb-6">
       {/* Distance and Moving Time Row */}
-      <View style={rowStyle}>
-        <View style={cardWithMarginStyle}>
-          <Text style={labelStyle}>Distance</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.distance : "--"}
+      <View className="flex-row justify-between mb-4">
+        <View className="bg-white rounded-xl p-4 flex-1 mr-2 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Distance</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.distance : "--"}
           </Text>
         </View>
-        <View style={cardWithMarginStyle}>
-          <Text style={labelStyle}>Moving Time</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.movingTime : "--"}
+        <View className="bg-white rounded-xl p-4 flex-1 mr-2 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Moving Time</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.movingTime : "--"}
           </Text>
         </View>
-        <View style={cardStyle}>
-          <Text style={labelStyle}>Elapsed Time</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.elapsedTime : "--"}
+        <View className="bg-white rounded-xl p-4 flex-1 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Elapsed Time</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.elapsedTime : "--"}
           </Text>
         </View>
       </View>
 
       {/* Time Details Row */}
-      <View style={rowStyle}>
-        <View style={cardWithMarginStyle}>
-          <Text style={labelStyle}>Paused Time</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.pausedTime : "--"}
+      <View className="flex-row justify-between mb-4">
+        <View className="bg-white rounded-xl p-4 flex-1 mr-2 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Paused Time</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.pausedTime : "--"}
           </Text>
         </View>
-        <View style={cardWithMarginStyle}>
-          <Text style={labelStyle}>Starting Time</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.startingTime : "--"}
+        <View className="bg-white rounded-xl p-4 flex-1 mr-2 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Starting Time</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.startingTime : "--"}
           </Text>
         </View>
-        <View style={cardStyle}>
-          <Text style={labelStyle}>Ending Time</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.endingTime : "--"}
+        <View className="bg-white rounded-xl p-4 flex-1 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Ending Time</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.endingTime : "--"}
           </Text>
         </View>
       </View>
 
       {/* Performance Metrics Row */}
-      <View style={rowStyle}>
-        <View style={cardWithMarginStyle}>
-          <Text style={labelStyle}>Avg Power</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.avgPower : "--"}
+      <View className="flex-row justify-between mb-4">
+        <View className="bg-white rounded-xl p-4 flex-1 mr-2 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Avg Power</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.avgPower : "--"}
           </Text>
         </View>
-        <View style={cardStyle}>
-          <Text style={labelStyle}>Avg Heart Rate</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.avgHeartRate : "--"}
+        <View className="bg-white rounded-xl p-4 flex-1 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Avg Heart Rate</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.avgHeartRate : "--"}
           </Text>
         </View>
       </View>
 
       {/* Speed and Cadence Row */}
-      <View style={lastRowStyle}>
-        <View style={cardWithMarginStyle}>
-          <Text style={labelStyle}>Avg Speed</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.avgSpeed : "--"}
+      <View className="flex-row justify-between">
+        <View className="bg-white rounded-xl p-4 flex-1 mr-2 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Avg Speed</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.avgSpeed : "--"}
           </Text>
         </View>
-        <View style={cardStyle}>
-          <Text style={labelStyle}>Avg Cadence</Text>
-          <Text style={valueStyle}>
-            {hasData ? mockMetrics.avgCadence : "--"}
+        <View className="bg-white rounded-xl p-4 flex-1 shadow-sm">
+          <Text className="text-sm text-gray-600 mb-1">Avg Cadence</Text>
+          <Text className="text-2xl font-bold text-gray-900">
+            {hasData ? displayMetrics.avgCadence : "--"}
           </Text>
         </View>
       </View>
