@@ -36,6 +36,7 @@ export type SessionCardProps = {
   teamColor?: string;
   onStartTracking?: (card: SessionCardProps) => void;
   onOpenCalendar?: (card: SessionCardProps) => void;
+  showActions?: boolean;
 };
 
 const SessionCard: React.FC<SessionCardProps> = (props) => {
@@ -49,6 +50,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
     teamColor,
     onStartTracking,
     onOpenCalendar,
+    showActions = true,
   } = props;
 
   const [isModalOpen, setIsModalOpen] = React.useState(false);
@@ -115,6 +117,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
       ) : null}
 
       {/* Actions */}
+      {showActions ? (
       <View style={styles.buttonRow}>
         <TouchableOpacity
           style={styles.primaryButton}
@@ -130,6 +133,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
           <Text style={styles.buttonTextSecondary}>View in Calendar</Text>
         </TouchableOpacity>
       </View>
+      ) : null}
 
       {/* Edit modal */}
       {isModalOpen ? (
