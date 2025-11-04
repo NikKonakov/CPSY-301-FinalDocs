@@ -204,6 +204,7 @@ export default function HomeScreen() {
     if (!start) return;
 
     const eventId = card?.meta?.eventId;
+    const sessionTitle = card?.cardTitle;
     router.push({
       pathname: "/(app)/(app-coach)/performance",
       params: eventId ? { sessionId: eventId } : {},

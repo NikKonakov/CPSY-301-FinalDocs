@@ -79,7 +79,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
         <View style={styles.sessionDetailRow}>
           <FontAwesome6 name="clock" size={15} color="#4b7b7c" />
           <Text style={styles.sessionDetailText}>
-            {timeConverter(time, timeFormat === 12)}
+            {timeConverter(time)}
           </Text>
         </View>
       ) : null}

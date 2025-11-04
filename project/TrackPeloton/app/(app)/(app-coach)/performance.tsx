@@ -29,8 +29,6 @@ import { ScrollView, Text, View } from "react-native";
 export default function Performance() {
   // === URL PARAMETERS ===
   const params = useLocalSearchParams();
-  /** Session ID from route params - TODO: Use to fetch from Firestore */
-  const sessionId = params.sessionId as string | undefined;
 
   // === STATE ===
   /** Current date for display */

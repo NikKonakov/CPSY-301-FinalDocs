@@ -149,6 +149,7 @@ export default function HomeScreen() {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return;
     const eventId = card?.meta?.eventId;
+    const sessionTitle = card?.cardTitle;
     router.push({
       pathname: "/(app)/(app-coach)/performance",
       params: eventId ? { sessionId: eventId } : {},

@@ -37,7 +37,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/authContext";
 import { getTeamsForMember } from "@/firebase/firestoreFunctions";
 import { useUpcomingSessionsForTeams } from "@/firebase/hooks/useTeamSessions";
 import { FontAwesome6 } from "@expo/vector-icons";
@@ -103,14 +102,11 @@ function mapFS(
  */
 export default function HomeScreen() {
   // TODO: Implement sign-out functionality in UI
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { signOut: signOutFunc } = useSession();
 
   /** Current user profile from Google Sign-In */
   const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
 
   const uid = userData?.id;
-  const displayName = userData?.name ?? "";
 
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
@@ -175,25 +171,6 @@ export default function HomeScreen() {
       (c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))
     );
   }, [cards, filter]);
-
-  /**
-   * startTracking - Navigates to performance screen for live tracking
-   *
-   * Called when athlete presses "Start Tracking" on a session card
-   * Only enabled if session is within 30-minute window
-   *
-   * @param card - Session card with metadata
-   */
-  const startTracking = (card: any) => {
-    const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
-    if (!start) return;
-    const eventId = card?.meta?.eventId;
-    // TODO: Route to athlete performance screen instead of coach
-    router.push({
-      pathname: "/(app)/(app-coach)/performance",
-      params: eventId ? { sessionId: eventId } : {},
-    });
-  };
 
   /**
    * openInCalendar - Opens calendar screen focused on specific session

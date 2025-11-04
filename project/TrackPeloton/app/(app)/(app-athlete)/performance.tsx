@@ -13,7 +13,7 @@ import { ScrollView, Text } from "react-native";
 export default function Performance() {
   // Using mock data for development/testing - replace with Firestore data later
   // setSessions will be used when fetching real data from Firestore
-  const [sessions, setSessions] = useState<MyPerformanceCardProps[]>(
+  const [sessions] = useState<MyPerformanceCardProps[]>(
     MOCK_PERFORMANCE_SESSIONS
   );
 

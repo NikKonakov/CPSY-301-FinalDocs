@@ -65,10 +65,6 @@ import { useFocusEffect, useLocalSearchParams } from "expo-router";
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
 
-/** Firestore collection names */
-const TEAM_SESSIONS_NAME = "teamSessions";
-const TEAMS = "teams";
-
 // === HELPER FUNCTIONS ===
 // TODO: Move to @/_utils/timeUtils for reusability
 
