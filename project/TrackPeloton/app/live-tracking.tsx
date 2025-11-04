@@ -1,7 +1,10 @@
 import { liveTrackingStyles } from "@/_utils/css";
 import AthleteSelect from "@/components/AthleteSelect";
 import LiveSessionHeader from "@/components/LiveSessionHeader";
-import { MOCK_ATHLETE_LIVE_TRACKING } from "@/mock/constants";
+import { getDocument, getDocuments, DB, setDocument } from "@/firebase/firestoreFunctions";
+import { FirebaseAthleteUser } from "@/types/authTypes";
+import { Athlete } from "@/types/liveTrackingTypes";
+import { Team } from "@/types/teamsTypes";
 import { Buffer } from "buffer";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -16,10 +19,23 @@ import {
   View,
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
+import { useLocalSearchParams } from "expo-router";
+import { collection, query, where, addDoc } from "@react-native-firebase/firestore";
+import { Icon } from "@/components/ui/icon";
+import { Pause, Play, RefreshCw } from "lucide-react-native";
+
+
 // Enable test logging for development
 const IS_TEST_LOGGING_ENABLED = false;
 
 const Livetracking = () => {
+  // Get session parameters from navigation
+  const params = useLocalSearchParams();
+  // Normalize params - useLocalSearchParams can return arrays or strings
+  const sessionId = Array.isArray(params.sessionId) ? params.sessionId[0] : params.sessionId;
+  const eventId = Array.isArray(params.eventId) ? params.eventId[0] : params.eventId;
+  const sessionTitle = Array.isArray(params.sessionTitle) ? params.sessionTitle[0] : params.sessionTitle;
+  
   // useRef hook: Creates a persistent refrence to BLE Manager
   const bleManagerRef = useRef(new BleManager());
   // useState hook: Manages the state of the devices array
@@ -28,15 +44,31 @@ const Livetracking = () => {
   const [connectedDevices, setConnectedDevices] = useState<any[]>([]);
   const [isScanning, setIsScanning] = useState(false);
 
+  // Athlete data state
+  // State Management - Athlete selection dropdown
+  // "ahtlete" state for team members
+  // "loadingAthletes" state for loading athletes
+  // "athleteOpen" state for opening the athlete selection dropdown
+  // "athleteId" state for the selected athlete id
+  const [athletes, setAthletes] = useState<Athlete[]>([]);
+  const [loadingAthletes, setLoadingAthletes] = useState(true);
+  
   // Dropdown state for athlete selection
   const [athleteOpen, setAthleteOpen] = useState(false);
   const [athleteId, setAthleteId] = useState<string | null>(null);
 
-  // Tracking state NOT USED ATM
+  // Tracking state
   const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
+
+  // Tracking status - ( Device connetion status )
+  const [trackingStatus, setTrackingStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
 
   // Live data from all sensors
   const [liveData, setLiveData] = useState({
@@ -45,6 +77,18 @@ const Livetracking = () => {
     power: 0,
     speed: 0,
     timeDuration: 0,
+  });
+
+  // Aggregation for averages (sums and sample counts)
+  const metricsAggRef = useRef({
+    hrSum: 0,
+    hrCount: 0,
+    cadenceSum: 0,
+    cadenceCount: 0,
+    powerSum: 0,
+    powerCount: 0,
+    speedSum: 0,
+    speedCount: 0,
   });
 
   useEffect(() => {
@@ -128,6 +172,100 @@ const Livetracking = () => {
     };
   }, [sessionStartTime]);
 
+  // Log navigation parameters for debugging
+  useEffect(() => {
+    console.log("Navigation params - sessionId:", sessionId, "eventId:", eventId, "sessionTitle:", sessionTitle);
+  }, [sessionId, eventId, sessionTitle]);
+
+  // Fetch team members using teamId from session
+  const fetchAthletes = async () => {
+    try {
+      setLoadingAthletes(true);
+
+      // eventId is actually the sessionId (document ID) - use whichever is provided
+      const actualSessionId = sessionId ? String(sessionId) : (eventId ? String(eventId) : null);
+
+      if (!actualSessionId) {
+        console.log("No sessionId or eventId provided, skipping fetch");
+        setAthletes([]);
+        setLoadingAthletes(false);
+        return;
+      }
+
+      // Fetch session by sessionId (eventId is treated as sessionId)
+      console.log("Fetching session with sessionId:", actualSessionId);
+      const session = await getDocument<any>(actualSessionId, "teamSessions");
+      
+      if (!session) {
+        console.log("Session not found with id:", actualSessionId);
+        setAthletes([]);
+        return;
+      }
+
+      console.log("Session found:", session);
+      console.log("Session data:", JSON.stringify(session, null, 2));
+      const teamId = session.teamId;
+      
+      if (!teamId) {
+        console.log("No teamId found in session");
+        console.log("Available session keys:", Object.keys(session));
+        setAthletes([]);
+        return;
+      }
+
+      console.log("TeamId from session:", teamId);
+      
+      // Fetch team by teamId
+      const team = await getDocument<Team>(teamId, "teams");
+      
+      if (!team) {
+        console.log("Team not found with teamId:", teamId);
+        setAthletes([]);
+        return;
+      }
+
+      console.log("Team found:", team);
+      console.log("Team memberIds:", team.memberIds);
+      
+      if (!team.memberIds || team.memberIds.length === 0) {
+        console.log("No memberIds found in team");
+        setAthletes([]);
+        return;
+      }
+
+      // Fetch all team members
+      const teamMembers = await getDocuments<FirebaseAthleteUser>(
+        "authUsers",
+        query(
+          collection(DB, "authUsers"), 
+          where("id", "in", team.memberIds)
+        )
+      );
+      
+      console.log("Team members:", teamMembers);
+      
+      // Convert to Athlete format
+      const memberList: Athlete[] = teamMembers.map(user => ({
+        id: user.id,
+        name: user.name || "Unknown Member"
+      }));
+      
+      setAthletes(memberList);
+    } catch (error) {
+      console.error("Failed to fetch team members:", error);
+      Alert.alert("Error", "Failed to load team members. Please try again.");
+      setAthletes([]);
+    } finally {
+      setLoadingAthletes(false);
+    }
+  };
+
+  // Load team members when sessionId or eventId changes
+  useEffect(() => {
+    fetchAthletes();
+  }, [sessionId, eventId]);
+
+
   const scanForDevices = () => {
     if (isScanning) {
       stopScan();
@@ -167,6 +305,7 @@ const Livetracking = () => {
 
   const connectToDevice = async (device: any) => {
     try {
+      setTrackingStatus('connecting');
       await device.connect();
 
       // Add device to connected list
@@ -175,21 +314,41 @@ const Livetracking = () => {
       // Start session timer when first device connects
       if (connectedDevices.length === 0) {
         setSessionStartTime(Date.now());
+        // reset aggregations for a fresh session
+        metricsAggRef.current = {
+          hrSum: 0,
+          hrCount: 0,
+          cadenceSum: 0,
+          cadenceCount: 0,
+          powerSum: 0,
+          powerCount: 0,
+          speedSum: 0,
+          speedCount: 0,
+        };
       }
 
       setShowDeviceModal(false);
+      setTrackingStatus('connected');
 
       // Start monitoring this device
       await startDeviceMonitoring(device);
     } catch (error) {
       console.error("Failed to connect to device:", error);
+      setTrackingStatus('disconnected');
     }
   };
 
   const disconnectDevice = async (device: any) => {
     try {
       await device.cancelConnection();
-      setConnectedDevices((prev) => prev.filter((d) => d.id !== device.id));
+      setConnectedDevices((prev) => {
+        const newConnectedDevices = prev.filter((d) => d.id !== device.id);
+        // Update tracking status based on remaining connected devices
+        if (newConnectedDevices.length === 0) {
+          setTrackingStatus('disconnected');
+        }
+        return newConnectedDevices;
+      });
     } catch (error) {
       console.error("Failed to disconnect:", error);
     }
@@ -207,6 +366,18 @@ const Livetracking = () => {
       timeDuration: 0,
     });
     setSessionStartTime(null);
+    setTrackingStatus('disconnected');
+    // reset aggregations
+    metricsAggRef.current = {
+      hrSum: 0,
+      hrCount: 0,
+      cadenceSum: 0,
+      cadenceCount: 0,
+      powerSum: 0,
+      powerCount: 0,
+      speedSum: 0,
+      speedCount: 0,
+    };
   };
 
   const addMoreSensors = () => {
@@ -241,10 +412,8 @@ const Livetracking = () => {
 
       // Standard Bluetooth SIG Characteristic UUIDs
       const HEART_RATE_CHARACTERISTIC = "00002A37-0000-1000-8000-00805F9B34FB";
-      const CYCLING_SPEED_CADENCE_CHARACTERISTIC =
-        "00002A5B-0000-1000-8000-00805F9B34FB";
-      const CYCLING_POWER_CHARACTERISTIC =
-        "00002A63-0000-1000-8000-00805F9B34FB";
+      const CYCLING_SPEED_CADENCE_CHARACTERISTIC = "00002A5B-0000-1000-8000-00805F9B34FB";
+      const CYCLING_POWER_CHARACTERISTIC = "00002A63-0000-1000-8000-00805F9B34FB";
 
       // Find and monitor heart rate
       try {
@@ -282,8 +451,14 @@ const Livetracking = () => {
                     if (IS_TEST_LOGGING_ENABLED)
                       console.log("Real heart rate data received:", heartRate);
 
-                    // Update live data
-                    setLiveData((prev) => ({ ...prev, heartRate }));
+                    // Update live data (respect pause)
+                    if (!pausedRef.current) {
+                      setLiveData((prev) => ({ ...prev, heartRate }));
+                      if (heartRate > 0) {
+                        metricsAggRef.current.hrSum += heartRate;
+                        metricsAggRef.current.hrCount += 1;
+                      }
+                    }
                   }
                 });
               }
@@ -294,7 +469,7 @@ const Livetracking = () => {
         console.error("Heart rate service not available:", error);
       }
 
-      // Find and monitor cycling speed and cadence (monitor all devices)
+      // Find and monitor cycling speed and cadence (separate sensors)
       try {
         for (const service of services) {
           if (
@@ -326,22 +501,55 @@ const Livetracking = () => {
                     return;
                   }
                   if (characteristic && characteristic.value) {
-                    const { speed, cadence } = parseSpeedCadenceData(
-                      characteristic.value
-                    );
-                    if (IS_TEST_LOGGING_ENABLED)
-                      console.log("Real speed/cadence data received:", {
-                        speed,
-                        cadence,
-                      });
+                    // Detect sensor type and parse accordingly
+                    if (isSpeedDevice) {
+                      const speed = parseSpeedData(characteristic.value);
+                      if (IS_TEST_LOGGING_ENABLED)
+                        console.log("Speed data received:", speed);
+                      
+                      if (speed > 0 && !pausedRef.current) {
+                        setLiveData((prev) => ({ ...prev, speed }));
+                        metricsAggRef.current.speedSum += speed;
+                        metricsAggRef.current.speedCount += 1;
+                      }
+                    } else if (isCadenceDevice) {
+                      const cadence = parseCadenceData(characteristic.value);
+                      if (IS_TEST_LOGGING_ENABLED)
+                        console.log("Cadence data received:", cadence);
+                      
+                      if (cadence > 0 && !pausedRef.current) {
+                        setLiveData((prev) => ({ ...prev, cadence }));
+                        metricsAggRef.current.cadenceSum += cadence;
+                        metricsAggRef.current.cadenceCount += 1;
+                      }
+                    } else {
+                      // Fallback: try both parsers for unknown devices
+                      const speed = parseSpeedData(characteristic.value);
+                      const cadence = parseCadenceData(characteristic.value);
+                      
+                      if (IS_TEST_LOGGING_ENABLED)
+                        console.log("Unknown device - trying both parsers:", {
+                          speed,
+                          cadence,
+                        });
 
-                    // Update live data - always update if data is available
-                    setLiveData((prev) => {
-                      const newData = { ...prev };
-                      if (speed > 0) newData.speed = speed;
-                      if (cadence > 0) newData.cadence = cadence;
-                      return newData;
-                    });
+                      if (!pausedRef.current) {
+                        setLiveData((prev) => {
+                          const newData = { ...prev };
+                          if (speed > 0) {
+                            newData.speed = speed;
+                            metricsAggRef.current.speedSum += speed;
+                            metricsAggRef.current.speedCount += 1;
+                          }
+                          if (cadence > 0) {
+                            newData.cadence = cadence;
+                            metricsAggRef.current.cadenceSum += cadence;
+                            metricsAggRef.current.cadenceCount += 1;
+                          }
+                          return newData;
+                        });
+                      }
+                    }
                   }
                 });
               }
@@ -388,8 +596,14 @@ const Livetracking = () => {
                     if (IS_TEST_LOGGING_ENABLED)
                       console.log("Real power data received:", power);
 
-                    // Update live data
-                    setLiveData((prev) => ({ ...prev, power }));
+                    // Update live data (respect pause)
+                    if (!pausedRef.current) {
+                      setLiveData((prev) => ({ ...prev, power }));
+                      if (power > 0) {
+                        metricsAggRef.current.powerSum += power;
+                        metricsAggRef.current.powerCount += 1;
+                      }
+                    }
                   }
                 });
               }
@@ -501,21 +715,18 @@ const Livetracking = () => {
     }
   };
 
-  // Parse speed and cadence data from Bluetooth characteristic
-  const parseSpeedCadenceData = (
-    data: any
-  ): { speed: number; cadence: number } => {
+  // Parse speed data from speed sensor
+  const parseSpeedData = (data: any): number => {
     try {
-      if (!data) return { speed: 0, cadence: 0 };
+      if (!data) return 0;
       const bytes = Buffer.from(data, "base64");
       if (IS_TEST_LOGGING_ENABLED)
-        console.log("Speed/cadence raw bytes:", Array.from(bytes));
+        console.log("Speed sensor raw bytes:", Array.from(bytes));
 
-      if (bytes.length < 1) return { speed: 0, cadence: 0 };
+      if (bytes.length < 1) return 0;
       const flags = bytes[0];
 
       let speed = 0;
-      let cadence = 0;
 
       // Check if wheel data is present (bit 0)
       if (flags & 0x01 && bytes.length >= 7) {
@@ -532,6 +743,47 @@ const Livetracking = () => {
         }
       }
 
+      // Alternative speed parsing for speed-only sensors
+      if (speed === 0 && bytes.length >= 2) {
+        const possibleSpeed1 = bytes[1] | (bytes[2] << 8);
+        const possibleSpeed2 = bytes[1];
+        
+        if (IS_TEST_LOGGING_ENABLED)
+          console.log("Trying alternative speed parsing:", {
+            bytes: Array.from(bytes),
+            method1: possibleSpeed1,
+            method2: possibleSpeed2,
+          });
+
+        if (possibleSpeed1 > 0 && possibleSpeed1 < 200) {
+          speed = possibleSpeed1;
+        } else if (possibleSpeed2 > 0 && possibleSpeed2 < 200) {
+          speed = possibleSpeed2;
+        }
+      }
+
+      if (IS_TEST_LOGGING_ENABLED)
+        console.log("Parsed speed:", speed);
+      return speed > 0 && speed < 200 ? speed : 0;
+    } catch (error) {
+      console.error("Speed parsing error:", error);
+      return 0;
+    }
+  };
+
+  // Parse cadence data from cadence sensor
+  const parseCadenceData = (data: any): number => {
+    try {
+      if (!data) return 0;
+      const bytes = Buffer.from(data, "base64");
+      if (IS_TEST_LOGGING_ENABLED)
+        console.log("Cadence sensor raw bytes:", Array.from(bytes));
+
+      if (bytes.length < 1) return 0;
+      const flags = bytes[0];
+
+      let cadence = 0;
+
       // Check if crank data is present (bit 1)
       if (flags & 0x02 && bytes.length >= 11) {
         const crankRevolutions = bytes[7] | (bytes[8] << 8);
@@ -545,9 +797,8 @@ const Livetracking = () => {
         }
       }
 
-      // For cadence-only sensors, try alternative parsing
+      // Alternative cadence parsing for cadence-only sensors
       if (cadence === 0 && bytes.length >= 3) {
-        // Try different parsing methods for cadence
         const possibleCadence1 = bytes[1] | (bytes[2] << 8);
         const possibleCadence2 = bytes[2];
         const possibleCadence3 = bytes[1];
@@ -567,22 +818,14 @@ const Livetracking = () => {
         } else if (possibleCadence3 > 0 && possibleCadence3 < 300) {
           cadence = possibleCadence3;
         }
-
-        if (cadence > 0) {
-          if (IS_TEST_LOGGING_ENABLED)
-            console.log("Alternative cadence parsing successful:", cadence);
-        }
       }
 
       if (IS_TEST_LOGGING_ENABLED)
-        console.log("Parsed speed/cadence:", { speed, cadence });
-      return {
-        speed: speed > 0 && speed < 200 ? speed : 0,
-        cadence: cadence > 0 && cadence < 300 ? cadence : 0,
-      };
+        console.log("Parsed cadence:", cadence);
+      return cadence > 0 && cadence < 300 ? cadence : 0;
     } catch (error) {
-      console.error("Speed/cadence parsing error:", error);
-      return { speed: 0, cadence: 0 };
+      console.error("Cadence parsing error:", error);
+      return 0;
     }
   };
 
@@ -637,27 +880,140 @@ const Livetracking = () => {
     }
   };
 
+  // Controls
+  const onTogglePause = () => {
+    setPaused((p) => !p);
+  };
+
+  const onRefresh = () => {
+    if (isScanning) {
+      stopScan();
+      setTimeout(() => scanForDevices(), 100);
+    } else {
+      scanForDevices();
+    }
+  };
+
+  const endTrackingAndSave = async () => {
+    try {
+      if (!athleteId) {
+        Alert.alert("Select Athlete", "Please select an athlete before saving.");
+        return;
+      }
+      const endedAt = new Date();
+      const durationSeconds = sessionStartTime
+        ? Math.max(0, Math.floor((Date.now() - sessionStartTime) / 1000))
+        : liveData.timeDuration || 0;
+
+      // Validate we have updated data from at least one sensor or time
+      const hasAnyMetric =
+        metricsAggRef.current.hrCount > 0 ||
+        metricsAggRef.current.cadenceCount > 0 ||
+        metricsAggRef.current.powerCount > 0 ||
+        metricsAggRef.current.speedCount > 0 ||
+        durationSeconds > 0;
+      if (!hasAnyMetric) {
+        Alert.alert(
+          "No Data",
+          "No live data was recorded yet. Please connect a sensor and try again."
+        );
+        return;
+      }
+
+      const hrAvg = metricsAggRef.current.hrCount > 0
+        ? Math.round(metricsAggRef.current.hrSum / metricsAggRef.current.hrCount)
+        : 0;
+      const cadenceAvg = metricsAggRef.current.cadenceCount > 0
+        ? Math.round(metricsAggRef.current.cadenceSum / metricsAggRef.current.cadenceCount)
+        : 0;
+      const powerAvg = metricsAggRef.current.powerCount > 0
+        ? Math.round(metricsAggRef.current.powerSum / metricsAggRef.current.powerCount)
+        : 0;
+      const speedAvg = metricsAggRef.current.speedCount > 0
+        ? parseFloat((metricsAggRef.current.speedSum / metricsAggRef.current.speedCount).toFixed(1))
+        : 0;
+
+      // Compute distance in kilometers from average speed (km/h) and duration (s)
+      const distance = parseFloat(((speedAvg * (durationSeconds / 3600))).toFixed(2));
+
+      const payload = {
+        sessionId: Array.isArray(sessionId) ? sessionId[0] : sessionId || null,
+        eventId: Array.isArray(eventId) ? eventId[0] : eventId || null,
+        sessionTitle:
+          (Array.isArray(sessionTitle) ? sessionTitle[0] : sessionTitle) ||
+          "Live Tracking",
+        athleteId: athleteId,
+        metrics: {
+          heartRate: hrAvg,
+          cadence: cadenceAvg,
+          power: powerAvg,
+          speed: speedAvg,
+          durationSeconds,
+        },
+        deviceCount: connectedDevices.length,
+        startedAt: sessionStartTime ? new Date(sessionStartTime) : null,
+        endedAt,
+        createdAt: new Date(),
+      } as any;
+
+      // Save under the chosen athlete document
+      const summariesRef = collection(
+        DB,
+        `authUsers/${athleteId}/liveSessionSummaries`
+      );
+      await addDoc(summariesRef, payload);
+
+      // Save averaged metrics to livedata/{athleteId}
+      await setDocument(
+        {
+          id: athleteId,
+          heartRate: hrAvg,
+          cadence: cadenceAvg,
+          power: powerAvg,
+          speed: speedAvg,
+          distance,
+        },
+        "livedata"
+      );
+
+      Alert.alert("Summary Saved", "Live tracking summary has been saved.");
+
+      // Cleanup
+      await disconnectAllDevices();
+      setPaused(false);
+    } catch (e) {
+      console.error("Failed to save summary:", e);
+      Alert.alert(
+        "Save Failed",
+        "Could not save the summary. Please try again.",
+        [{ text: "OK" }]
+      );
+    }
+  };
+
   return (
     <View style={liveTrackingStyles.container}>
       {/* Header */}
       <LiveSessionHeader
-        sessionTitle="Hill Climb Interval" // to be fetched from firestore later (session info)
-        trackingStatus="connected"
+        sessionTitle={Array.isArray(sessionTitle) ? sessionTitle[0] : sessionTitle || "Live Tracking"}
+        trackingStatus={trackingStatus}
       />
 
       {/* Dropdown */}
       <View style={{ marginTop: 6, marginBottom: 16 }}>
         <AthleteSelect
-          athletes={MOCK_ATHLETE_LIVE_TRACKING}
+          athletes={athletes}
           value={athleteId}
           onChange={setAthleteId}
           open={athleteOpen}
           setOpen={setAthleteOpen}
-          placeholder="Select athlete"
+          placeholder={loadingAthletes ? "Loading athletes..." : "Select athlete"}
         />
       </View>
 
-      <Text style={liveTrackingStyles.title}>Live Tracking</Text>
+      <Text style={liveTrackingStyles.title}>
+        {Array.isArray(sessionTitle) ? sessionTitle[0] : sessionTitle || "Live Tracking"}
+      </Text>
 
       {connectedDevices.length > 0 ? (
         <View style={liveTrackingStyles.connectedContainer}>
@@ -702,50 +1058,6 @@ const Livetracking = () => {
             ))}
           </View>
 
-          <View style={liveTrackingStyles.dataGrid}>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.heartRate} bpm
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.speed.toFixed(1)} km/h
-                </Text>
-              </View>
-            </View>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Power</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.power} W
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {liveData.cadence} rpm
-                </Text>
-              </View>
-            </View>
-            <View style={liveTrackingStyles.dataRow}>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Time</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {formatTimeDuration(liveData.timeDuration)}
-                </Text>
-              </View>
-              <View style={liveTrackingStyles.dataItem}>
-                <Text style={liveTrackingStyles.dataLabel}>Devices</Text>
-                <Text style={liveTrackingStyles.dataValue}>
-                  {connectedDevices.length}
-                </Text>
-              </View>
-            </View>
-          </View>
         </View>
       ) : (
         <View style={liveTrackingStyles.buttonContainer}>
@@ -768,6 +1080,108 @@ const Livetracking = () => {
           </Text>
         </View>
       )}
+
+      {/* Always-visible data grid */}
+      <View style={liveTrackingStyles.dataGrid}>
+        <View style={liveTrackingStyles.dataRow}>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0 ? `${liveData.heartRate} bpm` : "--"}
+            </Text>
+          </View>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0
+                ? `${liveData.speed.toFixed(1)} km/h`
+                : "--"}
+            </Text>
+          </View>
+        </View>
+        <View style={liveTrackingStyles.dataRow}>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Power</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0 ? `${liveData.power} W` : "--"}
+            </Text>
+          </View>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0 ? `${liveData.cadence} rpm` : "--"}
+            </Text>
+          </View>
+        </View>
+        <View style={liveTrackingStyles.dataRow}>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Time</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length > 0
+                ? formatTimeDuration(liveData.timeDuration)
+                : "--"}
+            </Text>
+          </View>
+          <View style={liveTrackingStyles.dataItem}>
+            <Text style={liveTrackingStyles.dataLabel}>Devices</Text>
+            <Text style={liveTrackingStyles.dataValue}>
+              {connectedDevices.length}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Footer: Pause/Refresh above Save Summary */}
+      <View style={liveTrackingStyles.footerContainer}>
+        <View style={[liveTrackingStyles.headerButtons, { marginTop: 0 }]}>
+          <TouchableOpacity
+            style={[
+              liveTrackingStyles.addButton,
+              { flex: 1, marginRight: 8, marginBottom: 8, backgroundColor: "#FFF9D0" },
+            ]}
+            onPress={onTogglePause}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+              <Text
+                style={[liveTrackingStyles.addButtonText, { color: "#468189" }]}
+              >
+                {paused ? "Resume" : "Pause"}
+              </Text>
+              <Icon as={paused ? Play : Pause} size={18} color="#468189" />
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              liveTrackingStyles.addButton,
+              { flex: 1, marginRight: 8, marginBottom: 8, backgroundColor: "#FFF9D0" },
+            ]}
+            onPress={onRefresh}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+              <Text
+                style={[liveTrackingStyles.addButtonText, { color: "#468189" }]}
+              >
+                Refresh
+              </Text>
+              <Icon as={RefreshCw} size={18} color="#468189" />
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Save Summary Button */}
+        <TouchableOpacity
+          style={[
+            liveTrackingStyles.disconnectButton,
+            { width: "100%", opacity: athleteId ? 1 : 0.6 },
+          ]}
+          disabled={!athleteId}
+          onPress={endTrackingAndSave}
+        >
+          <Text style={liveTrackingStyles.disconnectButtonText}>
+            End Tracking & Save Summary
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Device Selection Modal */}
       <Modal
