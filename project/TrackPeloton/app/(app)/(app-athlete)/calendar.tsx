@@ -1,6 +1,4 @@
-/* eslint-disable import/no-duplicates */
-import {
-  endOfDayYmd,
+ import {
   firstDayOfMonth,
   lastDayOfMonth,
   parseYmd,
@@ -41,7 +39,7 @@ export async function buildMonthDots(
   const end = lastDayOfMonth(yyyyMmDd);
 
   const teamIds = teams.map((t) => t.id);
-  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || "#468189"]));
+  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || "#468189"])); // Array -> Object
 
   // fetch all team session docs for these teams within the month range
   const rows = await getTeamSessionsForTeamsInMonth(teamIds, start, end);
@@ -58,7 +56,7 @@ export async function buildMonthDots(
     // if the date key doesn't exist, initialize with empty array
     // then append the current session's color to that date's color list
     if (!perDayColors.has(ymd)) perDayColors.set(ymd, []);
-    perDayColors.get(ymd)!.push(color);
+    perDayColors.get(ymd)!.push(color); // key is guaranteed to exist. Initialized above.
   });
 
   const out: MonthDotMap = {};
@@ -184,6 +182,7 @@ export default function AthleteCalendarScreen() {
       cancelled = true;
     };
     // dependencies: sessionUserBase changes (login/logout or role change)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionUserBase?.id, sessionUserBase?.role]);
 
   // update month dots when teams or visible month changes
