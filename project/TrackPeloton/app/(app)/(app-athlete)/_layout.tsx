@@ -145,6 +145,12 @@ function AtheleteTabLayout() {
           href: firebaseUser.role === "coach" ? null : undefined, // Prevent navigation if coach
         }}
       />
+      <Tabs.Screen
+        name="connectDevice"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }

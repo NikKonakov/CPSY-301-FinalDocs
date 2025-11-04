@@ -255,18 +255,6 @@ export default function HomeScreen() {
         <View style={styles.topContainer}>
           {/* Personalized greeting */}
           <GreetingRow name={userData.user.name} greeting={greeting} />
-
-          {/* BLE Device Connection - Navigate to pairing screen */}
-          <TouchableOpacity
-            onPress={() => router.push("/(app)/(app-athlete)/connect-device")}
-            className="bg-blue-500 p-4 rounded-lg mb-4 flex-row items-center justify-center gap-2"
-          >
-            <FontAwesome6 name="bluetooth" size={18} color="white" />
-            <Text className="text-white font-semibold text-base">
-              Connect Your Device
-            </Text>
-          </TouchableOpacity>
-
           {/* Collapsible Sessions Section */}
           <Accordion type="multiple">
             <AccordionItem value="sessionsFilters">
@@ -312,6 +300,24 @@ export default function HomeScreen() {
                     </View>
                   )}
                 </View>
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="bluetoothButton">
+              <AccordionTrigger>
+                <Text className="text-lg font-medium">Bluetooth Data</Text>
+              </AccordionTrigger>
+              <AccordionContent>
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push("/(app)/(app-athlete)/connectDevice")
+                  }
+                  className="bg-blue-500 p-4 rounded-lg mb-4 flex-row items-center justify-center gap-2"
+                >
+                  <FontAwesome6 name="bluetooth" size={18} color="white" />
+                  <Text className="text-white font-semibold text-base">
+                    Connect Your Device
+                  </Text>
+                </TouchableOpacity>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
