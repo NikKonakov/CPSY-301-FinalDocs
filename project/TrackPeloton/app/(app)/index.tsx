@@ -149,9 +149,13 @@ export default function HomeScreen() {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return;
     const eventId = card?.meta?.eventId;
+    const sessionTitle = card?.cardTitle;
     router.push({
       pathname: "/live-tracking",
-      params: eventId ? { eventId } : {},
+      params: { 
+        ...(eventId ? { eventId } : {}),
+        ...(sessionTitle ? { sessionTitle } : {})
+      },
     });
   };
 

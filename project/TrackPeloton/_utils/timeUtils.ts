@@ -82,7 +82,7 @@ const stringTimeBuilder = (
        * 3) Does the same as case 1, but for end time hours.
        * 4) Does the same as case 2, but for end time minutes.
        */
-      `${getCurrentTimeOfDayAMString(time.startTime) === "AM" ? startHours : startHours === 12 ? startHours : startHours - 12}:${startMinutes < 10 ? "0" + startMinutes : startMinutes} ${getCurrentTimeOfDayAMString(time.startTime)} - ${getCurrentTimeOfDayAMString(time.endTime) === "AM" ? endHours : endHours === 12 ? endHours : endHours - 12}:${endMinutes < 10 ? "0" + endMinutes : endMinutes} ${getCurrentTimeOfDayAMString(time.startTime)} (${timeDifferenceInMinutes(time.startTime, time.endTime)} mins)`
+      `${getCurrentTimeOfDayAMString(time.startTime) === "AM" ? startHours : startHours === 12 ? startHours : startHours - 12}:${startMinutes < 10 ? "0" + startMinutes : startMinutes} ${getCurrentTimeOfDayAMString(time.startTime)} - ${getCurrentTimeOfDayAMString(time.endTime) === "AM" ? endHours : endHours === 12 ? endHours : endHours - 12}:${endMinutes < 10 ? "0" + endMinutes : endMinutes} ${getCurrentTimeOfDayAMString(time.startTime)} (${Math.round(timeDifferenceInMinutes(time.startTime, time.endTime))} mins)`
     );
   } else {
     return (
@@ -93,7 +93,7 @@ const stringTimeBuilder = (
        * 3) It just displays ending hour.
        * 4) Does the same as case 2, but for end time minutes.
        */
-      `${startHours}:${startMinutes < 10 ? "0" + startMinutes : startMinutes} - ${endHours}:${endMinutes < 10 ? "0" + endMinutes : endHours} (${timeDifferenceInMinutes(time.startTime, time.endTime)} mins)`
+      `${startHours}:${startMinutes < 10 ? "0" + startMinutes : startMinutes} - ${endHours}:${endMinutes < 10 ? "0" + endMinutes : endHours} (${Math.round(timeDifferenceInMinutes(time.startTime, time.endTime))} mins)`
     );
   }
 }; // end time of day (23:59:59.999) for a given YYYY-MM-DD date string
