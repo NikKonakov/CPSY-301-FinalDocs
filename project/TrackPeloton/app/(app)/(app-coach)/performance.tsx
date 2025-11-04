@@ -1,16 +1,86 @@
-import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
-import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import {
-  Dimensions,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
   View,
+  Text,
+  ScrollView,
+  Image,
+  TextInput,
+  Dimensions,
 } from "react-native";
+import { Picker } from "@react-native-picker/picker";
+import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
+import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
+
+// Mock athlete list
+const mockAthletes = [
+  { id: "john", name: "John P" },
+  { id: "harry", name: "Harry C" },
+  { id: "michael", name: "Michael" },
+];
+
+// Mock per-athlete data
+const athleteStats: Record<string, any> = {
+  john: {
+    history: [
+      { date: "Nov 3", power: "198 W", hr: "150", speed: "26.5" },
+      { date: "Nov 4", power: "207 W", hr: "158", speed: "27.1" },
+    ],
+    summary: {
+      power: "189 W",
+      time: "1h 24m",
+      pause: "10m",
+      start: "08:05 AM",
+      end: "09:19 AM",
+      heartRate: "138 bpm",
+      cadence: "85 rpm",
+      speed: "14 km/h",
+      feedback: "Strong ride today! Keep cadence steady on climbs.",
+    },
+  },
+  harry: {
+    history: [
+      { date: "Nov 3", power: "210 W", hr: "145", speed: "28.2" },
+      { date: "Nov 4", power: "205 W", hr: "147", speed: "27.8" },
+    ],
+    summary: {
+      power: "202 W",
+      time: "1h 15m",
+      pause: "5m",
+      start: "07:30 AM",
+      end: "08:45 AM",
+      heartRate: "140 bpm",
+      cadence: "82 rpm",
+      speed: "15.2 km/h",
+      feedback: "Excellent pacing. Keep your heart rate consistent.",
+    },
+  },
+  michael: {
+    history: [
+      { date: "Nov 3", power: "195 W", hr: "152", speed: "25.9" },
+      { date: "Nov 4", power: "200 W", hr: "156", speed: "26.4" },
+    ],
+    summary: {
+      power: "197 W",
+      time: "1h 32m",
+      pause: "12m",
+      start: "09:10 AM",
+      end: "10:42 AM",
+      heartRate: "145 bpm",
+      cadence: "87 rpm",
+      speed: "13.9 km/h",
+      feedback: "Solid effort! Improve cadence on final intervals.",
+    },
+  },
+};
 
 export default function Performance() {
+  const [selectedAthlete, setSelectedAthlete] = useState<string | null>(null);
+  const [coachNotes, setCoachNotes] = useState<Record<string, string>>({
+    john: athleteStats.john.summary.feedback,
+    harry: athleteStats.harry.summary.feedback,
+    michael: athleteStats.michael.summary.feedback,
+  });
+
   const currentDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -22,154 +92,146 @@ export default function Performance() {
   const midPoint = NOSE_CREEK_LOOP[midIndex];
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ flexGrow: 1 }}
-    >
-      <Text style={styles.title}>My Performance</Text>
-      <Text style={styles.date}>{currentDate}</Text>
+    <ScrollView className="flex-1 bg-white px-4 pt-10">
+      <Text className="text-xl font-bold mb-1">Performance</Text>
+      <Text className="text-sm text-gray-500 mb-4">{currentDate}</Text>
 
-      {/* mock maps picture*/}
-      <View style={styles.imageBox}>
-        <Image
-          source={require("@/assets/fakemap/map.png")} // map mock image
-          style={styles.image}
-          resizeMode="cover"
-        />
+      {/* Dropdown */}
+      <View className="mb-4">
+        <Text className="font-semibold mb-2">Select Athlete</Text>
+        <View className="border border-gray-300 rounded-md overflow-hidden">
+          <Picker
+            selectedValue={selectedAthlete}
+            onValueChange={(itemValue) => setSelectedAthlete(itemValue)}
+            dropdownIconColor="#000"
+          >
+            <Picker.Item label="Choose an athlete..." value={null} />
+            {mockAthletes.map((a) => (
+              <Picker.Item key={a.id} label={a.name} value={a.id} />
+            ))}
+          </Picker>
+        </View>
       </View>
 
-      <View style={styles.statsGrid}>
-        <View style={styles.statItemTall}>
-          <View style={styles.row}>
-            <Icon
-              name="lightning-bolt"
-              size={22}
-              color="#ff9800"
-              style={styles.icon}
-            />
-            <View>
-              <Text style={styles.statLabel}>Avg Power</Text>
-              <Text style={styles.statValue}>189 w</Text>
-            </View>
+      {/* Previous Performance Table */}
+      {selectedAthlete && (
+        <View className="mb-6">
+          <Text className="text-base font-semibold mb-2">
+            {
+              mockAthletes.find((a) => a.id === selectedAthlete)
+                ?.name
+            }'s Previous Performances
+          </Text>
+
+          <View className="flex-row justify-between border-b border-gray-300 pb-2 px-2">
+            <Text className="font-semibold flex-1">Date</Text>
+            <Text className="font-semibold flex-1">Power</Text>
+            <Text className="font-semibold flex-1">HR</Text>
+            <Text className="font-semibold flex-1">Speed</Text>
           </View>
-          <View style={[styles.row, { marginTop: 10 }]}>
-            <Icon
-              name="map-marker-distance"
-              size={22}
-              color="#2196f3"
-              style={styles.icon}
-            />
-            <View>
-              <Text style={styles.statLabel}>Distance</Text>
-              <Text style={styles.statValue}>6 km</Text>
+
+          {athleteStats[selectedAthlete].history.map((row: any, index: number) => (
+            <View key={index} className="flex-row justify-between py-2 px-2">
+              <Text className="flex-1">{row.date}</Text>
+              <Text className="flex-1">{row.power}</Text>
+              <Text className="flex-1">{row.hr}</Text>
+              <Text className="flex-1">{row.speed}</Text>
             </View>
+          ))}
+        </View>
+      )}
+
+      {/* Mock Map */}
+     {selectedAthlete && (
+      <View
+        style={{
+          width: Dimensions.get("window").width - 32,
+          height: Dimensions.get("window").height * 0.35,
+        }}
+        className="mb-6 rounded-xl overflow-hidden self-center bg-gray-200 justify-center items-center">
+      <Image
+        source={require("@/assets/fakemap/map.png")}
+        className="w-full h-full"
+       resizeMode="cover"
+      />
+      </View>
+    )}
+
+
+      {/* Stats Grid */}
+      {selectedAthlete && (
+        <View className="flex-row flex-wrap justify-between mb-4">
+          <View className="w-[48%] bg-gray-100 p-3 rounded-md mb-3">
+            <Icon name="lightning-bolt" size={20} color="#ff9800" />
+            <Text className="text-sm text-gray-600 mt-1">Avg Power</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.power}
+            </Text>
+          </View>
+
+          <View className="w-[48%] bg-gray-100 p-3 rounded-md mb-3">
+            <Text className="text-sm text-gray-600">Elapsed Time</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.time}
+            </Text>
+            <Text className="text-sm text-gray-600 mt-2">Paused Time</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.pause}
+            </Text>
+          </View>
+
+          <View className="w-[48%] bg-gray-100 p-3 rounded-md mb-3">
+            <Text className="text-sm text-gray-600">Starting Time</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.start}
+            </Text>
+            <Text className="text-sm text-gray-600 mt-2">Ending Time</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.end}
+            </Text>
+          </View>
+
+          <View className="w-[48%] bg-gray-100 p-3 rounded-md mb-3">
+            <Icon name="heart-pulse" size={20} color="#e53935" />
+            <Text className="text-sm text-gray-600 mt-1">Avg Heart Rate</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.heartRate}
+            </Text>
+          </View>
+
+          <View className="w-[48%] bg-gray-100 p-3 rounded-md mb-3">
+            <Icon name="repeat" size={20} color="#9c27b0" />
+            <Text className="text-sm text-gray-600 mt-1">Avg Cadence</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.cadence}
+            </Text>
+          </View>
+
+          <View className="w-[48%] bg-gray-100 p-3 rounded-md mb-3">
+            <Icon name="speedometer" size={20} color="#4caf50" />
+            <Text className="text-sm text-gray-600 mt-1">Avg Speed</Text>
+            <Text className="font-bold text-base">
+              {athleteStats[selectedAthlete]?.summary.speed}
+            </Text>
           </View>
         </View>
+      )}
 
-        <View style={styles.statItemTall}>
-          <Text style={styles.statLabel}>Elapsed Time</Text>
-          <Text style={styles.statValue}>1h 24m</Text>
-          <Text style={[styles.statLabel, { marginTop: 6 }]}>Paused Time</Text>
-          <Text style={styles.statValue}>10m</Text>
-        </View>
-
-        <View style={styles.statItemTall}>
-          <Text style={styles.statLabel}>Starting Time</Text>
-          <Text style={styles.statValue}>08:05 AM</Text>
-          <Text style={[styles.statLabel, { marginTop: 6 }]}>Ending Time</Text>
-          <Text style={styles.statValue}>09:19 AM</Text>
-        </View>
-
-        <View style={styles.statItem}>
-          <Icon
-            name="heart-pulse"
-            size={22}
-            color="#e53935"
-            style={styles.icon}
+      {/* Editable Coach Feedback */}
+      {selectedAthlete && (
+        <View className="bg-red-50 border-l-4 border-red-400 p-3 rounded-md mb-8">
+          <Text className="font-semibold mb-2">📝 Coach’s feedback</Text>
+          <TextInput
+            multiline
+            placeholder="Write feedback..."
+            className="text-gray-700"
+            value={coachNotes[selectedAthlete]}
+            onChangeText={(text) =>
+              setCoachNotes((prev) => ({ ...prev, [selectedAthlete]: text }))
+            }
           />
-          <Text style={styles.statLabel}>Avg Heart Rate</Text>
-          <Text style={styles.statValue}>138 bpm</Text>
         </View>
-
-        <View style={styles.statItem}>
-          <Icon
-            name="speedometer"
-            size={22}
-            color="#4caf50"
-            style={styles.icon}
-          />
-          <Text style={styles.statLabel}>Avg Speed</Text>
-          <Text style={styles.statValue}>14 km/h</Text>
-        </View>
-
-        <View style={styles.statItem}>
-          <Icon name="repeat" size={22} color="#9c27b0" style={styles.icon} />
-          <Text style={styles.statLabel}>Avg Cadence</Text>
-          <Text style={styles.statValue}>85 rpm</Text>
-        </View>
-      </View>
-
-      <View style={styles.feedbackBox}>
-        <Text style={styles.feedbackTitle}>📝 Coach’s feedback</Text>
-        <Text style={styles.feedbackText}>
-          Strong ride today! Keep cadence steady on climbs.
-        </Text>
-      </View>
+      )}
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff", padding: 16, marginTop: 40 },
-  title: { fontSize: 22, fontWeight: "bold", marginBottom: 4 },
-  date: { fontSize: 14, color: "#777", marginBottom: 16 },
-  imageBox: {
-    width: Dimensions.get("window").width - 32,
-    height: Dimensions.get("window").height * 0.35,
-    marginBottom: 16,
-    borderRadius: 12,
-    overflow: "hidden",
-    alignSelf: "center",
-    backgroundColor: "#f0f0f0", // placeholder background
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  image: { width: "100%", height: "100%" },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  statItem: {
-    width: "48%",
-    backgroundColor: "#f8f8f8",
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-    alignItems: "flex-start",
-  },
-  statItemTall: {
-    width: "48%",
-    backgroundColor: "#f8f8f8",
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-    minHeight: 100,
-    justifyContent: "center",
-  },
-  statLabel: { fontSize: 13, color: "#555" },
-  statValue: { fontSize: 16, fontWeight: "bold", marginTop: 4 },
-  feedbackBox: {
-    backgroundColor: "#fff4f4",
-    borderLeftWidth: 4,
-    borderLeftColor: "#d9534f",
-    padding: 12,
-    borderRadius: 6,
-    marginBottom: 32,
-  },
-  feedbackTitle: { fontWeight: "bold", marginBottom: 4 },
-  feedbackText: { color: "#333" },
-  row: { flexDirection: "row", alignItems: "center" },
-  icon: { marginRight: 8 },
-});
