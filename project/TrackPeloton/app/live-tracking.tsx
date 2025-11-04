@@ -30,7 +30,11 @@ const IS_TEST_LOGGING_ENABLED = false;
 
 const Livetracking = () => {
   // Get session parameters from navigation
-  const { sessionId, eventId, sessionTitle } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  // Normalize params - useLocalSearchParams can return arrays or strings
+  const sessionId = Array.isArray(params.sessionId) ? params.sessionId[0] : params.sessionId;
+  const eventId = Array.isArray(params.eventId) ? params.eventId[0] : params.eventId;
+  const sessionTitle = Array.isArray(params.sessionTitle) ? params.sessionTitle[0] : params.sessionTitle;
   
   // useRef hook: Creates a persistent refrence to BLE Manager
   const bleManagerRef = useRef(new BleManager());
@@ -173,67 +177,80 @@ const Livetracking = () => {
     console.log("Navigation params - sessionId:", sessionId, "eventId:", eventId, "sessionTitle:", sessionTitle);
   }, [sessionId, eventId, sessionTitle]);
 
-  // Fetch team members using teamName
+  // Fetch team members using teamId from session
   const fetchAthletes = async () => {
     try {
       setLoadingAthletes(true);
 
-      // Try to get session using sessionId or eventId
-      let session = null;
-      
-      if (sessionId) {
-        console.log("Fetching session with sessionId:", sessionId);
-        session = await getDocument<any>("teamSessions", sessionId as string);
-      } else if (eventId) {
-        console.log("Fetching session with eventId:", eventId);
-        // Fetch all sessions and find the one with matching eventId
-        const sessions = await getDocuments<any>("teamSessions");
-        session = sessions.find(s => s.eventId === eventId);
-      }
-      
-      if (session && session.teamName) {
-        console.log("Session found:", session);
-        console.log("TeamName from session:", session.teamName);
-        
-        // Fetch all teams and find the one with matching name
-        const teams = await getDocuments<Team>("teams");
-        const team = teams.find(t => t.name === session.teamName);
-        
-        if (team) {
-          console.log("Team found by name:", team);
-          console.log("Team memberIds:", team.memberIds);
-          
-          if (team.memberIds && team.memberIds.length > 0) {
-            // Fetch all team members
-            const teamMembers = await getDocuments<FirebaseAthleteUser>(
-              "authUsers",
-              query(
-                collection(DB, "authUsers"), 
-                where("id", "in", team.memberIds)
-              )
-            );
-            
-            console.log("Team members:", teamMembers);
-            
-            // Convert to Athlete format
-            const memberList: Athlete[] = teamMembers.map(user => ({
-              id: user.id,
-              name: user.name || "Unknown Member"
-            }));
-            
-            setAthletes(memberList);
-          } else {
-            console.log("No memberIds found in team");
-            setAthletes([]);
-          }
-        } else {
-          console.log("Team not found with name:", session.teamName);
-          setAthletes([]);
-        }
-      } else {
-        console.log("Session not found or no teamName");
+      // eventId is actually the sessionId (document ID) - use whichever is provided
+      const actualSessionId = sessionId ? String(sessionId) : (eventId ? String(eventId) : null);
+
+      if (!actualSessionId) {
+        console.log("No sessionId or eventId provided, skipping fetch");
         setAthletes([]);
+        setLoadingAthletes(false);
+        return;
       }
+
+      // Fetch session by sessionId (eventId is treated as sessionId)
+      console.log("Fetching session with sessionId:", actualSessionId);
+      const session = await getDocument<any>(actualSessionId, "teamSessions");
+      
+      if (!session) {
+        console.log("Session not found with id:", actualSessionId);
+        setAthletes([]);
+        return;
+      }
+
+      console.log("Session found:", session);
+      console.log("Session data:", JSON.stringify(session, null, 2));
+      const teamId = session.teamId;
+      
+      if (!teamId) {
+        console.log("No teamId found in session");
+        console.log("Available session keys:", Object.keys(session));
+        setAthletes([]);
+        return;
+      }
+
+      console.log("TeamId from session:", teamId);
+      
+      // Fetch team by teamId
+      const team = await getDocument<Team>(teamId, "teams");
+      
+      if (!team) {
+        console.log("Team not found with teamId:", teamId);
+        setAthletes([]);
+        return;
+      }
+
+      console.log("Team found:", team);
+      console.log("Team memberIds:", team.memberIds);
+      
+      if (!team.memberIds || team.memberIds.length === 0) {
+        console.log("No memberIds found in team");
+        setAthletes([]);
+        return;
+      }
+
+      // Fetch all team members
+      const teamMembers = await getDocuments<FirebaseAthleteUser>(
+        "authUsers",
+        query(
+          collection(DB, "authUsers"), 
+          where("id", "in", team.memberIds)
+        )
+      );
+      
+      console.log("Team members:", teamMembers);
+      
+      // Convert to Athlete format
+      const memberList: Athlete[] = teamMembers.map(user => ({
+        id: user.id,
+        name: user.name || "Unknown Member"
+      }));
+      
+      setAthletes(memberList);
     } catch (error) {
       console.error("Failed to fetch team members:", error);
       Alert.alert("Error", "Failed to load team members. Please try again.");
