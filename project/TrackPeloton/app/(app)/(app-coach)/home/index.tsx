@@ -78,6 +78,13 @@ export default function HomeScreen() {
     GoogleSignin.getCurrentUser() as User
   );
 
+  const { userData } = useSession() as {
+    userData: FirebaseAuthUser[] | FirebaseAuthUser | undefined;
+  };
+  const sessionUser = Array.isArray(userData) ? userData?.[0] : userData;
+  const firebaseUid =
+    (sessionUser as any)?.id ?? (sessionUser as any)?.user?.id ?? null;
+
   const [greeting] = useState<string>(getRandomGreeting("coach"));
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[COACH HOME] Greeting:", greeting);
@@ -111,15 +118,14 @@ export default function HomeScreen() {
   };
 
   useEffect(() => {
-    const uid = googleUserData?.user?.id;
-    if (!uid) return;
+    if (!firebaseUid) return;
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
     const q = fsQuery(
       collection(DB, "teamSessions"),
-      where("createdBy", "==", uid)
+      where("createdBy", "==", firebaseUid)
     );
 
     const unsub = listenToCollection(
@@ -144,7 +150,7 @@ export default function HomeScreen() {
     );
 
     return () => unsub();
-  }, [googleUserData?.user?.id]);
+  }, [firebaseUid]);
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
@@ -175,11 +181,11 @@ export default function HomeScreen() {
   };
 
   const openInCalendar = (card: any) => {
-    const eventId = card?.meta?.eventId;
+    const eventId = card?.id ?? card?.meta?.eventId;
     if (!eventId) return;
     router.push({
       pathname: "/calendar",
-      params: { focusEventId: eventId },
+      params: { focusEventId: String(eventId) },
     });
   };
 
