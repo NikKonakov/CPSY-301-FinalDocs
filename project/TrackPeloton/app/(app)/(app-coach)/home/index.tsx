@@ -99,6 +99,7 @@ export default function HomeScreen() {
 
   // Firebase auth user for Firestore queries
   const sessionUser = useSession().userData as FirebaseAuthUser;
+  const firebaseUid = sessionUser?.id;
 
   // Debug logging
   if (IS_TEST_LOGGING_ENABLED) {
@@ -134,8 +135,7 @@ export default function HomeScreen() {
    * Filters sessions created by current coach and sorts by start time
    */
   useEffect(() => {
-    const uid = googleUserData?.user?.id;
-    if (!uid) return;
+    if (!firebaseUid) return;
 
     // Get start of today for filtering past sessions
     const startOfToday = new Date();
@@ -144,7 +144,7 @@ export default function HomeScreen() {
     // Query sessions created by this coach
     const q = fsQuery(
       collection(DB, "teamSessions"),
-      where("createdBy", "==", uid)
+      where("createdBy", "==", firebaseUid)
     );
 
     // Set up Firestore listener
@@ -171,7 +171,7 @@ export default function HomeScreen() {
     );
 
     return () => unsubscribe();
-  }, [googleUserData?.user?.id]);
+  }, [firebaseUid]);
 
   /**
    * Filter sessions based on selected time range (Today or This Week)
@@ -217,12 +217,12 @@ export default function HomeScreen() {
    * @param {any} card - Session card data with eventId
    */
   const openInCalendar = (card: any) => {
-    const eventId = card?.meta?.eventId;
+    const eventId = card?.id ?? card?.meta?.eventId;
     if (!eventId) return;
 
     router.push({
       pathname: "/calendar",
-      params: { focusEventId: eventId },
+      params: { focusEventId: String(eventId) },
     });
   };
 

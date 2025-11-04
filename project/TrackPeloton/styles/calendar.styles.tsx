@@ -116,6 +116,19 @@ const styles = StyleSheet.create({
 
   textPadRight40: { paddingRight: 10 },
 
+  teamBadgeContainer: {
+     paddingHorizontal: 8,
+     paddingVertical: 2,
+     borderRadius: 10,
+     flexDirection: "row",
+     alignItems: "center",
+  },
+  teamBadgeText: {
+    fontWeight: "600",
+    color: "#ffffff",
+    paddingVertical: 4,
+  },
+
 });
 
 export default styles

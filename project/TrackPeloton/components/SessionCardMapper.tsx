@@ -42,6 +42,7 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
             teamColor={card.teamColor}
             onStartTracking={props.onStartTracking}
             onOpenCalendar={props.onOpenCalendar}
+            showActions={card.showActions}
           />
         ))}
       </ScrollView>

@@ -38,10 +38,12 @@ import {
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
-import { listenToCollection } from "@/firebase/firestoreFunctions";
+import { getTeamsForMember } from "@/firebase/firestoreFunctions";
+import { useUpcomingSessionsForTeams } from "@/firebase/hooks/useTeamSessions";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
-import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { User } from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -64,7 +66,7 @@ import {
  * @param doc - Firestore document snapshot from teamSessions collection
  * @returns Session card props with metadata
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
@@ -80,11 +82,12 @@ function mapFS(
       : { locationName: "", latitude: 0, longitude: 0 },
     coachNote: d?.coachNote ?? "",
     timeFormat: 24,
-    permissionLevel: 3,
-    isTracking: false, // Set dynamically later based on time window
+    permissionLevel: 1,
+    isTracking: false,
     teamName: d?.teamName,
     teamColor: d?.teamColor ?? d?.color,
-    meta: { eventId: d?.eventId }, // Device calendar event ID
+    meta: { eventId: d?.id },
+    showActions: false,
   };
 }
 
@@ -106,14 +109,33 @@ export default function HomeScreen() {
   /** Current user profile from Google Sign-In */
   const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
 
+  const uid = userData?.id;
+  const displayName = userData?.name ?? "";
+
+  const [teamIds, setTeamIds] = useState<string[]>([]);
+  useEffect(() => {
+    (async () => {
+      if (!uid) {
+        console.warn("No user ID found for current user");
+        return;
+      }
+      const teams = await getTeamsForMember(uid as string);
+      setTeamIds(teams.map((t) => t.id));
+    })();
+  }, [uid]);
+
+  const { sessions } = useUpcomingSessionsForTeams({ teamIds });
+
+  const cards = useMemo<SessionCardProps[]>(
+    () => (sessions || []).map(mapFS),
+    [sessions]
+  );
+
   /** Randomized greeting message (changes per session) */
   const [greeting] = useState<string>(getRandomGreeting("athlete"));
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[ATHLETE HOME] Greeting:", greeting);
   }
-
-  /** All upcoming sessions from Firestore (real-time) */
-  const [cards, setCards] = useState<SessionCardProps[]>([]);
 
   /** UI filter: TODAY (today only) or WEEK (next 7 days) */
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
@@ -140,29 +162,7 @@ export default function HomeScreen() {
     return diffMin <= 30;
   };
 
-  /**
-   * Effect: Subscribe to real-time session updates from Firestore
-   *
-   * Listens to teamSessions collection for all sessions
-   * TODO: Filter by athlete's team memberships for better performance
-   * TODO: Add query constraints (startAt >= today, limit results)
-   */
-  useEffect(() => {
-    const uid = userData?.user?.id;
-    if (!uid) return;
-
-    // TODO: Add Firestore query to filter by athlete's teams
-    const unSub = listenToCollection(setCards, "teamSessions");
-    return () => unSub();
-  }, [userData]);
-
-  /**
-   * filteredCards - Filters sessions by selected time range (Today/Week)
-   *
-   * Uses shared dateHelpers for consistent date comparison
-   * TODAY: Sessions starting today only
-   * WEEK: Sessions starting in next 7 days
-   */
+  // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
     if (!cards?.length) return [];
     if (filter === "TODAY") {
@@ -276,30 +276,33 @@ export default function HomeScreen() {
                 </Text>
               </AccordionTrigger>
               <AccordionContent>
-                <View className="mb-4 mt-2 bg-yellow-50 rounded-lg p-4">
-                  {cardsForUI.length ? (
-                    <>
-                      {/* Filter Buttons: TODAY / WEEK */}
-                      <SessionFilters
-                        value={filter}
-                        onChange={setFilter}
-                        count={filteredCards.length}
-                      />
-                      {/* Session Cards Grouped by Date */}
-                      <SessionCardMapperByDate
-                        childrenProps={{
-                          title: "Upcoming Sessions",
-                          sessionCards: cardsForUI,
-                          onStartTracking: startTracking, // Navigate to performance
-                          onOpenCalendar: openInCalendar, // Navigate to calendar
-                        }}
-                      />
-                    </>
+                <View>
+                  <SessionFilters
+                    value={filter}
+                    onChange={setFilter}
+                    count={filteredCards.length}
+                    showTitle={false}
+                  />
+                  <View style={{ height: 10 }} />
+                  {cardsForUI.length > 0 ? (
+                    <SessionCardMapperByDate
+                      childrenProps={{
+                        title: "Upcoming Sessions",
+                        sessionCards: cardsForUI.map((c) => ({
+                          ...c,
+                          showActions: false,
+                        })),
+                        onStartTracking: startTracking,
+                        onOpenCalendar: openInCalendar,
+                      }}
+                    />
                   ) : (
                     /* Empty State - No sessions found */
                     <View className="flex flex-row items-center justify-center gap-2">
                       <Text className="text-md text-slate-900 text-center">
-                        Oops, no sessions found
+                        {filter === "TODAY"
+                          ? "No sessions for Today"
+                          : "No sessions in the next 7 days"}
                       </Text>
                       <FontAwesome6
                         name="beer-mug-empty"

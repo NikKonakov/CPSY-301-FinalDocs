@@ -1,3 +1,5 @@
+import { DeleteTeamOptions } from "@/firebase/firestoreTypes";
+import { AthleteListItem } from "@/types/athleteTypes";
 import { Team, TeamSession } from "@/types/teamsTypes";
 import firestore, {
   addDoc,
@@ -9,6 +11,7 @@ import firestore, {
   getDocs,
   getFirestore,
   onSnapshot,
+  orderBy,
   query,
   QueryConstraint,
   setDoc,
@@ -18,15 +21,12 @@ import firestore, {
   where,
   writeBatch,
 } from "@react-native-firebase/firestore";
-
-import { DeleteTeamOptions } from "@/firebase/firestoreTypes";
-
-import type { AthleteListItem } from "@/types/athleteTypes";
 import * as Sentry from "@sentry/react-native";
 import {
   FirebaseBaseDocument,
   FirebaseDocumentSnapshot,
   FirebaseReturnedDocument,
+  FirebaseTeamSessionDoc,
   IConvertDataToDBFormat,
 } from "../types/dbTypes";
 
@@ -582,6 +582,7 @@ function normalizeLocationArg(loc: any): [string, string, string] {
  * @param {string} [coachNote] - Optional note or comment provided by the coach.
  * @returns {object} A normalized object ready for Firestore storage.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const convertToDBFormat: IConvertDataToDBFormat = (
   title,
   location,
@@ -598,6 +599,162 @@ const convertToDBFormat: IConvertDataToDBFormat = (
     time: [startDate, endDate],
   };
 };
+
+/**
+ * Builds an inclusive Firestore timestamp range.
+ *
+ * @param start - Start date (inclusive).
+ * @param endInclusive - End date (inclusive).
+ * @returns An object with `{ s, e }` where both are Firestore Timestamps.
+ *
+ * @example
+ * const { s, e } = tsRangeInclusive(firstDay, lastDay);
+ * where("startAt", ">=", s), where("startAt", "<=", e)
+ */
+function tsRangeInclusive(start: Date, endInclusive: Date) {
+  return { s: Timestamp.fromDate(start), e: Timestamp.fromDate(endInclusive) };
+}
+
+/**
+ * Retrieves all team session documents for the given teams within a month range (inclusive).
+ *
+ * @template T - The Team Session document shape extended with `id` from Firestore.
+ * @param teamIds - Team document ids to query for.
+ * @param monthStart - Month start (inclusive).
+ * @param monthEndInclusive - Month end (inclusive).
+ * @returns A promise resolving to all matching session documents across the provided teams.
+ *
+ * @remarks
+ * - Uses `where("teamId","in", teamIdsChunk)` with chunk size ≤ 10, combined with a date range on `startAt`
+ *   and `orderBy("startAt","asc")`.
+ * - **Requires a composite index** on `teamSessions(teamId asc, startAt asc)`.
+ * - If you later change the sort direction, you will need a matching composite index for that direction.
+ */
+export async function getTeamSessionsForTeamsInMonth(
+  teamIds: string[],
+  monthStart: Date,
+  monthEndInclusive: Date
+): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
+  if (!teamIds.length) return [];
+  const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
+  const { s, e } = tsRangeInclusive(monthStart, monthEndInclusive);
+
+  for (const ids of chunk(teamIds, 10)) {
+    const qx = query(
+      DB_COLLECTION_TEAMSESSIONS,
+      where("teamId", "in", ids),
+      where("startAt", ">=", s),
+      where("startAt", "<=", e),
+      orderBy("startAt", "asc")
+    ) as FirebaseFirestoreTypes.Query<
+      FirebaseTeamSessionDoc & FirebaseReturnedDocument
+    >;
+
+    const part = await getDocuments<
+      FirebaseTeamSessionDoc & FirebaseReturnedDocument
+    >("teamSessions", qx);
+    out.push(...part);
+  }
+  return out;
+}
+
+/**
+ * Fetches all teams that contain the given user id in their `memberIds` array.
+ *
+ * @template T - The Team document shape extended with `id` from Firestore.
+ * @param uid - The athlete's user id (must match the `authUsers` document id you store in `memberIds`).
+ * @returns A promise that resolves to the list of teams the user belongs to.
+ *
+ * @remarks
+ * Uses an `array-contains` query on `teams.memberIds`. No composite index is required for this query.
+ */
+export async function getTeamsForMember(
+  uid: string
+): Promise<(Team & FirebaseReturnedDocument)[]> {
+  const q = query(
+    DB_COLLECTION_TEAMS,
+    where("memberIds", "array-contains", uid)
+  ) as FirebaseFirestoreTypes.Query<Team & FirebaseReturnedDocument>;
+  return getDocuments<Team & FirebaseReturnedDocument>("teams", q);
+}
+
+/**
+ * Retrieves all team session documents for the given teams within a single day range
+ * (inclusive start, exclusive end).
+ *
+ * @template T - The Team Session document shape extended with `id` from Firestore.
+ * @param teamIds - Team document ids to query for.
+ * @param dayStart - Day start (inclusive).
+ * @param dayEndExclusive - Day end (exclusive; usually next day's 00:00).
+ * @returns A promise resolving to all matching session documents across the provided teams for the day.
+ *
+ * @remarks
+ * - Uses `where("teamId","in", teamIdsChunk)` with chunk size ≤ 10, combined with a date range on `startAt`
+ *   and `orderBy("startAt","asc")`.
+ * - **Requires a composite index** on `teamSessions(teamId asc, startAt asc)`.
+ * - For performance, ensure `startAt` is a Firestore `Timestamp` and not a string.
+ */
+
+/**
+ * Builds a Firestore timestamp range for a single day (inclusive start, exclusive end).
+ *
+ * @param start - Day start (inclusive, usually 00:00).
+ * @param endExclusive - Day end (exclusive, usually next day's 00:00).
+ * @returns An object with `{ s, e }` where both are Firestore Timestamps.
+ *
+ * @example
+ * const { s, e } = tsRangeDay(dayStart, nextDayStart);
+ * where("startAt", ">=", s), where("startAt", "<", e)
+ */
+
+/**
+ * Splits an array into chunks of a given size.
+ *
+ * @template T - The element type of the input array.
+ * @param arr - The array to split.
+ * @param size - Maximum chunk size (defaults to 10).
+ * @returns An array of sub-arrays, each with at most `size` elements.
+ *
+ * @remarks
+ * Firestore `in` queries accept up to 10 values. This helper is used to stay within that limit.
+ */
+function chunk<T>(arr: T[], size = 10): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+function tsRangeDay(start: Date, endExclusive: Date) {
+  return { s: Timestamp.fromDate(start), e: Timestamp.fromDate(endExclusive) };
+}
+
+export async function getTeamSessionsForTeamsOnDay(
+  teamIds: string[],
+  dayStart: Date,
+  dayEndExclusive: Date
+): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
+  if (!teamIds.length) return [];
+  const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
+  const { s, e } = tsRangeDay(dayStart, dayEndExclusive);
+
+  for (const ids of chunk(teamIds, 10)) {
+    const qx = query(
+      DB_COLLECTION_TEAMSESSIONS,
+      where("teamId", "in", ids),
+      where("startAt", ">=", s),
+      where("startAt", "<", e),
+      orderBy("startAt", "asc")
+    ) as FirebaseFirestoreTypes.Query<
+      FirebaseTeamSessionDoc & FirebaseReturnedDocument
+    >;
+
+    const part = await getDocuments<
+      FirebaseTeamSessionDoc & FirebaseReturnedDocument
+    >("teamSessions", qx);
+    out.push(...part);
+  }
+  return out;
+}
 
 /**
  * Creates a new team session document in Firestore.
@@ -945,4 +1102,157 @@ export async function removeMemberFromTeam(
   };
 
   await setDoc(ref, payload, { merge: true });
+}
+
+/**
+ * Creates and writes a new document in the `teamSessions` Firestore collection.
+ *
+ * Automatically generates a unique document ID, assigns it to the `id` field,
+ * and converts date fields (`startAt`, `endAt`) to Firestore `Timestamp`s.
+ * Also initializes `createdAt` and `updatedAt` with the current server time.
+ *
+ * This function returns the newly created document ID once the write is complete.
+ *
+ * @param {Object} input - The session data to be stored.
+ * @param {string} input.teamId - The ID of the associated team.
+ * @param {string} input.teamName - The name of the team.
+ * @param {string} [input.teamColor] - Optional team color code (e.g. `#9467bd`).
+ * @param {string} input.title - The title or main label for the session.
+ * @param {string} [input.cardTitle] - Optional display title; defaults to `input.title`.
+ * @param {Date} input.startAt - JavaScript `Date` representing the session start time.
+ * @param {Date} input.endAt - JavaScript `Date` representing the session end time.
+ * @param {string} [input.location] - Optional location name or address.
+ * @param {string} [input.coachNote] - Optional note or message from the coach.
+ * @param {string} input.createdBy - The user ID of the creator (coach or admin).
+ *
+ * @returns {Promise<string>} A Promise that resolves with the Firestore document ID.
+ *
+ * @example
+ * // Example: create a 1-hour training session
+ * const sessionId = await createTeamSessionDoc({
+ *   teamId: "team_123",
+ *   teamName: "Team Omega",
+ *   teamColor: "#9467bd",
+ *   title: "Morning Training",
+ *   startAt: new Date(),
+ *   endAt: new Date(Date.now() + 60 * 60 * 1000),
+ *   location: "Downtown Gym",
+ *   coachNote: "Focus on endurance today",
+ *   createdBy: "coach_456",
+ * });
+ *
+ * console.log("Created session ID:", sessionId);
+ */
+export async function createTeamSessionDoc(input: {
+  teamId: string;
+  teamName: string;
+  teamColor?: string;
+  title: string;
+  cardTitle?: string;
+  startAt: Date;
+  endAt: Date;
+  location?: string;
+  coachNote?: string;
+  createdBy: string;
+}): Promise<string> {
+  const colRef = firestore().collection("teamSessions");
+  const docRef = colRef.doc();
+  const id = docRef.id;
+  const payload: FirebaseTeamSessionDoc = {
+    id,
+    teamId: input.teamId,
+    teamName: input.teamName,
+    teamColor: input.teamColor,
+    title: input.title,
+    cardTitle: input.cardTitle ?? input.title,
+    startAt: Timestamp.fromDate(input.startAt),
+    endAt: Timestamp.fromDate(input.endAt),
+    location: (input.location ?? "").trim(),
+    coachNote: (input.coachNote ?? "").trim(),
+    createdBy: input.createdBy,
+    createdAt: Timestamp.now(),
+    updatedAt: Timestamp.now(),
+  };
+  await docRef.set(payload);
+  return id;
+}
+
+/**
+ * Updates an existing team session document in Firestore.
+ *
+ * Accepts a partial patch object containing only the fields that need to be updated.
+ * Automatically updates the `updatedAt` field to the current server time.
+ *
+ * Converts any provided `Date` values (`startAt`, `endAt`) to Firestore `Timestamp`s.
+ *
+ * @param {string} id - The ID of the session document to update.
+ * @param {Partial<Object>} patch - The fields to update.
+ * @param {string} [patch.teamId] - Optional team ID.
+ * @param {string} [patch.teamName] - Optional team name.
+ * @param {string} [patch.teamColor] - Optional team color.
+ * @param {string} [patch.title] - Optional session title.
+ * @param {string} [patch.cardTitle] - Optional display title.
+ * @param {Date} [patch.startAt] - Optional new start date/time.
+ * @param {Date} [patch.endAt] - Optional new end date/time.
+ * @param {string} [patch.location] - Optional new location.
+ * @param {string} [patch.coachNote] - Optional updated coach note.
+ * @param {string} [patch.createdBy] - Optional creator ID (usually unchanged).
+ * @returns {Promise<void>} A promise that resolves once the update is complete.
+ *
+ * @example
+ * await updateTeamSessionDoc("session_123", {
+ *   title: "Evening Practice",
+ *   endAt: new Date(Date.now() + 7200000)
+ * });
+ */
+export async function updateTeamSessionDoc(
+  id: string,
+  patch: Partial<{
+    teamId: string;
+    teamName: string;
+    teamColor?: string;
+    title: string;
+    cardTitle?: string;
+    startAt: Date;
+    endAt: Date;
+    location?: string;
+    coachNote?: string;
+    createdBy: string;
+  }>
+) {
+  const toSave: Partial<FirebaseTeamSessionDoc> & {
+    id: string;
+    updatedAt: Timestamp;
+  } = { id, updatedAt: Timestamp.now() };
+  if (patch.teamId !== undefined) toSave.teamId = patch.teamId;
+  if (patch.teamName !== undefined) toSave.teamName = patch.teamName;
+  if (patch.teamColor !== undefined) toSave.teamColor = patch.teamColor;
+  if (patch.title !== undefined) toSave.title = patch.title;
+  if (patch.cardTitle !== undefined) toSave.cardTitle = patch.cardTitle;
+  if (patch.startAt !== undefined)
+    toSave.startAt = Timestamp.fromDate(patch.startAt);
+  if (patch.endAt !== undefined) toSave.endAt = Timestamp.fromDate(patch.endAt);
+  if (patch.location !== undefined)
+    toSave.location = (patch.location ?? "").trim();
+  if (patch.coachNote !== undefined)
+    toSave.coachNote = (patch.coachNote ?? "").trim();
+  if (patch.createdBy !== undefined) toSave.createdBy = patch.createdBy;
+
+  return updateDocument<FirebaseTeamSessionDoc>(toSave, "teamSessions");
+}
+
+/**
+ * Deletes a team session document from Firestore.
+ *
+ * Permanently removes the specified document from the `teamSessions` collection.
+ * Typically used when a session is cancelled or created in error.
+ *
+ * @param {string} id - The ID of the team session document to delete.
+ * @returns {Promise<void>} A promise that resolves once the document has been deleted.
+ *
+ * @example
+ * await deleteTeamSessionDoc("session_123");
+ */
+export async function deleteTeamSessionDoc(id: string) {
+  return deleteDocument({ id }, "teamSessions");
 }
