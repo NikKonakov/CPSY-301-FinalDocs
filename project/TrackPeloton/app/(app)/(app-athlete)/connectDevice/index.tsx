@@ -56,12 +56,8 @@ export default function ConnectDevice() {
   } = useBluetooth();
 
   // Device monitoring and data collection
-  const {
-    liveData,
-    startDeviceMonitoring,
-    resetLiveData,
-    updateTimeDuration,
-  } = useDeviceMonitoring();
+  const { liveData, startDeviceMonitoring, resetLiveData, updateTimeDuration } =
+    useDeviceMonitoring();
 
   // Session timing
   const { elapsedTime, startSession, stopSession, isSessionActive } =
@@ -466,7 +462,11 @@ export default function ConnectDevice() {
     <SafeAreaView className="flex-1 bg-gray-50">
       <ScrollView
         className="flex-1 bg-gray-50"
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 20,
+          paddingBottom: 40,
+        }}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={{ opacity: fadeAnim }}>
@@ -549,7 +549,9 @@ export default function ConnectDevice() {
                       Heart Rate
                     </Text>
                     <Text className="text-xl font-bold text-gray-900">
-                      {liveData.heartRate > 0 ? `${liveData.heartRate} bpm` : "--"}
+                      {liveData.heartRate > 0
+                        ? `${liveData.heartRate} bpm`
+                        : "--"}
                     </Text>
                   </View>
                   <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
@@ -608,11 +610,7 @@ export default function ConnectDevice() {
                   onPress={onTogglePause}
                   activeOpacity={0.8}
                 >
-                  <Icon
-                    as={paused ? Play : Pause}
-                    size={20}
-                    color="#f59e0b"
-                  />
+                  <Icon as={paused ? Play : Pause} size={20} color="#f59e0b" />
                   <Text className="text-base font-semibold ml-2 text-amber-600">
                     {paused ? "Resume" : "Pause"}
                   </Text>
