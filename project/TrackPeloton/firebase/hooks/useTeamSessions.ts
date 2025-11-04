@@ -1,8 +1,21 @@
-import { FirebaseFirestoreTypes, orderBy, query, Timestamp, where } from "@react-native-firebase/firestore";
-import React from "react";
-import { DB_COLLECTION_TEAMSESSIONS, getDocument, listenToCollection } from "../firestoreFunctions";
+import {
+  FirebaseReturnedDocument,
+  FirebaseTeamSessionDoc,
+} from "@/types/dbTypes";
 import { TeamSession } from "@/types/sessionTypes";
-import { FirebaseReturnedDocument, FirebaseTeamSessionDoc } from "@/types/dbTypes";
+import {
+  FirebaseFirestoreTypes,
+  orderBy,
+  query,
+  Timestamp,
+  where,
+} from "@react-native-firebase/firestore";
+import React from "react";
+import {
+  DB_COLLECTION_TEAMSESSIONS,
+  getDocument,
+  listenToCollection,
+} from "../firestoreFunctions";
 
 /**
  * Subscribes in real time to the `teamSessions` collection
@@ -39,7 +52,9 @@ type UseFeedParams = {
 
 export function useTeamSessionsFeed(params: UseFeedParams) {
   const { teamId, createdBy, dateFrom, dateTo } = params;
-  const [sessions, setSessions] = React.useState<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]>([]);
+  const [sessions, setSessions] = React.useState<
+    (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]
+  >([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<unknown>(null);
 
@@ -47,12 +62,16 @@ export function useTeamSessionsFeed(params: UseFeedParams) {
     setLoading(true);
     setError(null);
 
-    let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(DB_COLLECTION_TEAMSESSIONS);
+    let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(
+      DB_COLLECTION_TEAMSESSIONS
+    );
 
     if (teamId) qx = query(qx, where("teamId", "==", teamId));
     if (createdBy) qx = query(qx, where("createdBy", "==", createdBy));
-    if (dateFrom) qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
-    if (dateTo) qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
+    if (dateFrom)
+      qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
+    if (dateTo)
+      qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
 
     qx = query(qx, orderBy("startAt", "asc"));
 
@@ -66,7 +85,7 @@ export function useTeamSessionsFeed(params: UseFeedParams) {
     );
 
     return () => unsub?.();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamId, createdBy, dateFrom?.getTime(), dateTo?.getTime()]);
 
   return { sessions, loading, error };
@@ -103,8 +122,11 @@ export function useFocusDateBySessionId(
     (async () => {
       const doc = await getDocument<any>(String(focusEventId), "teamSessions");
       const ts = doc?.startAt;
-      const startAt: Date | null =
-        ts?.toDate ? ts.toDate() : (ts instanceof Date ? ts : null);
+      const startAt: Date | null = ts?.toDate
+        ? ts.toDate()
+        : ts instanceof Date
+          ? ts
+          : null;
       if (!startAt) return;
 
       const y = startAt.getFullYear();
@@ -135,7 +157,7 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
   React.useEffect(() => {
     console.log("🔄 [useUpcomingSessionsForTeams] Effect triggered");
     console.log("🔄 [useUpcomingSessionsForTeams] Team IDs:", teamIds);
-    
+
     // eslint-disable-next-line @typescript-eslint/array-type
     let unsubs: Array<() => void> = [];
     const all = new Map<string, any>();
@@ -144,9 +166,15 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
       arr.sort((a, b) => {
         const as = a?.startAt?.toDate?.() ?? a?.startAt;
         const bs = b?.startAt?.toDate?.() ?? b?.startAt;
-        return (as?.getTime?.() ?? new Date(as).getTime()) - (bs?.getTime?.() ?? new Date(bs).getTime());
+        return (
+          (as?.getTime?.() ?? new Date(as).getTime()) -
+          (bs?.getTime?.() ?? new Date(bs).getTime())
+        );
       });
-      console.log("📦 [useUpcomingSessionsForTeams] Wiring sessions, total count:", arr.length);
+      console.log(
+        "📦 [useUpcomingSessionsForTeams] Wiring sessions, total count:",
+        arr.length
+      );
       setSessions(arr);
     };
 
@@ -155,7 +183,9 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
         setLoading(true);
         setError(null);
         if (!teamIds?.length) {
-          console.log("⚠️ [useUpcomingSessionsForTeams] No team IDs provided, returning empty array");
+          console.log(
+            "⚠️ [useUpcomingSessionsForTeams] No team IDs provided, returning empty array"
+          );
           setSessions([]);
           setLoading(false);
           return;
@@ -164,28 +194,51 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
         const startOfToday = new Date();
         startOfToday.setHours(0, 0, 0, 0);
         const dateFrom = pFrom ?? startOfToday;
-        
-        console.log("📅 [useUpcomingSessionsForTeams] Date filter - From:", dateFrom.toISOString(), "To:", dateTo?.toISOString() || "none");
+
+        console.log(
+          "📅 [useUpcomingSessionsForTeams] Date filter - From:",
+          dateFrom.toISOString(),
+          "To:",
+          dateTo?.toISOString() || "none"
+        );
 
         const chunks: string[][] = [];
-        for (let i = 0; i < teamIds.length; i += 10) chunks.push(teamIds.slice(i, i + 10));
-        
-        console.log("🔢 [useUpcomingSessionsForTeams] Created", chunks.length, "chunks for Firestore 'in' query");
+        for (let i = 0; i < teamIds.length; i += 10)
+          chunks.push(teamIds.slice(i, i + 10));
+
+        console.log(
+          "🔢 [useUpcomingSessionsForTeams] Created",
+          chunks.length,
+          "chunks for Firestore 'in' query"
+        );
 
         for (const ids of chunks) {
           console.log("🔍 [useUpcomingSessionsForTeams] Querying chunk:", ids);
-          
-          let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(DB_COLLECTION_TEAMSESSIONS);
+
+          let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(
+            DB_COLLECTION_TEAMSESSIONS
+          );
           qx = query(qx, where("teamId", "in", ids));
           qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
-          if (dateTo) qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
+          if (dateTo)
+            qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
           qx = query(qx, orderBy("startAt", "asc"));
 
           const u = listenToCollection(
             (docs: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]) => {
-              console.log("📨 [useUpcomingSessionsForTeams] Listener callback - Received", docs.length, "docs for chunk:", ids);
+              console.log(
+                "📨 [useUpcomingSessionsForTeams] Listener callback - Received",
+                docs.length,
+                "docs for chunk:",
+                ids
+              );
               docs.forEach((d) => {
-                console.log("➕ [useUpcomingSessionsForTeams] Adding session:", d.id, "-", d.title);
+                console.log(
+                  "➕ [useUpcomingSessionsForTeams] Adding session:",
+                  d.id,
+                  "-",
+                  d.title
+                );
                 all.set(d.id, d);
               });
               wire();
@@ -196,7 +249,11 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
           );
           unsubs.push(u);
         }
-        console.log("✅ [useUpcomingSessionsForTeams] Set up", unsubs.length, "listeners");
+        console.log(
+          "✅ [useUpcomingSessionsForTeams] Set up",
+          unsubs.length,
+          "listeners"
+        );
       } catch (e) {
         console.error("❌ [useUpcomingSessionsForTeams] Error:", e);
         setError(e);
