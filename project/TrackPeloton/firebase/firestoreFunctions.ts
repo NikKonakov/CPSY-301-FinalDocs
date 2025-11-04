@@ -1039,3 +1039,18 @@ export async function saveFeedback(
     return await addDocument(newFeedback, "feedback");
   }
 }
+
+/**
+ * Deletes feedback for a session.
+ * 
+ * @param feedbackId - The ID of the feedback to delete
+ * @returns Promise that resolves when deletion is complete
+ */
+export async function deleteFeedback(feedbackId: string): Promise<void> {
+  try {
+    await deleteDocument({ id: feedbackId } as any, "feedback");
+  } catch (error) {
+    console.error("Error deleting feedback:", error);
+    throw error;
+  }
+}
