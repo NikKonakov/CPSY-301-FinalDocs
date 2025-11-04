@@ -201,7 +201,9 @@ export default function Messenger() {
     useChatContext();
 
   /** Current authenticated user */
-  const sessionUser = useSession().userData as FirebaseAuthUser;
+  const [sessionUser] = useState<FirebaseAuthUser>(
+    useSession().userData as FirebaseAuthUser
+  );
 
   // Helper function to get conversations as sorted array
   const getConversationsArray = (): ChatX[] => {
@@ -445,7 +447,7 @@ export default function Messenger() {
       query(
         collection(DB, "conversations"),
         where("isDeleted", "==", false),
-        where("memberIds", "array-contains", sessionUser.id),
+        where("memberIds", "array-contains", sessionUser?.id),
         orderBy("updatedAt", "desc")
       ),
       (snapshot) => {

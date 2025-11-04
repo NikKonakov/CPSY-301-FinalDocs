@@ -214,6 +214,12 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
 
         for (const ids of chunks) {
           console.log("🔍 [useUpcomingSessionsForTeams] Querying chunk:", ids);
+          console.log("📋 [useUpcomingSessionsForTeams] Query details:", {
+            collection: "teamSessions",
+            teamIds: ids,
+            dateFrom: dateFrom.toISOString(),
+            dateTo: dateTo?.toISOString() || "none",
+          });
 
           let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(
             DB_COLLECTION_TEAMSESSIONS
@@ -232,12 +238,21 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
                 "docs for chunk:",
                 ids
               );
+              if (docs.length === 0) {
+                console.warn(
+                  "⚠️ [useUpcomingSessionsForTeams] No documents matched the query for this chunk"
+                );
+              }
               docs.forEach((d) => {
                 console.log(
                   "➕ [useUpcomingSessionsForTeams] Adding session:",
                   d.id,
                   "-",
-                  d.title
+                  d.title,
+                  "| teamId:",
+                  d.teamId,
+                  "| startAt:",
+                  d.startAt?.toDate?.()?.toISOString() || "N/A"
                 );
                 all.set(d.id, d);
               });

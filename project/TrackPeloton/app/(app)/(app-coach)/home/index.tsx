@@ -21,7 +21,6 @@
 
 import styles from "@/_utils/css";
 import { isNext7Days, isToday } from "@/_utils/dateHelpers";
-import { fsQuery, mapDataToSessionCard } from "@/_utils/firestoreHelpers";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
@@ -29,15 +28,15 @@ import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
-
 import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/authTypes";
 import {
   collection,
   FirebaseFirestoreTypes,
-  where,
+  query,
 } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
+import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
@@ -99,8 +98,6 @@ export default function HomeScreen() {
 
   // Firebase auth user for Firestore queries
   const sessionUser = useSession().userData as FirebaseAuthUser;
-  const firebaseUid = sessionUser?.id;
-
   // Debug logging
   if (IS_TEST_LOGGING_ENABLED) {
     try {
@@ -135,43 +132,24 @@ export default function HomeScreen() {
    * Filters sessions created by current coach and sorts by start time
    */
   useEffect(() => {
-    if (!firebaseUid) return;
+    if (!sessionUser.id) {
+      console.error("[COACH HOME] No session user ID found.");
+      Sentry.captureMessage("Coach Home: Missing session user ID");
+      return;
+    }
 
     // Get start of today for filtering past sessions
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
     // Query sessions created by this coach
-    const q = fsQuery(
-      collection(DB, "teamSessions"),
-      where("createdBy", "==", firebaseUid)
-    );
+    const q = query(collection(DB, "teamSessions"));
 
     // Set up Firestore listener
-    const unsubscribe = listenToCollection(
-      (docs: any[]) => {
-        const all = docs.map(mapDataToSessionCard);
-
-        // Filter to only future/today sessions and sort by start time
-        const filtered = all
-          .filter((c) => {
-            const start = c?.time?.startTime && new Date(c.time.startTime);
-            return start && start >= startOfToday;
-          })
-          .sort(
-            (a, b) =>
-              new Date(a.time.startTime).getTime() -
-              new Date(b.time.startTime).getTime()
-          );
-
-        setCards(filtered);
-      },
-      "teamSessions",
-      q
-    );
-
+    const unsubscribe = listenToCollection(setCards, "", q);
+    console.log("[COACH HOME] Subscribed to sessions:", cards);
     return () => unsubscribe();
-  }, [firebaseUid]);
+  }, []);
 
   /**
    * Filter sessions based on selected time range (Today or This Week)

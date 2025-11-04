@@ -125,6 +125,42 @@ export default function HomeScreen() {
       const ids = teams.map((t) => t.id);
       console.log("🆔 [ATHLETE HOME] Team IDs to query:", ids);
       setTeamIds(ids);
+
+      // Diagnostic check: Query teamSessions collection directly
+      console.log(
+        "🔍 [ATHLETE HOME] === DIAGNOSTIC: Checking teamSessions collection ==="
+      );
+      try {
+        const firestore = await import("@react-native-firebase/firestore").then(
+          (m) => m.default
+        );
+        const snapshot = await firestore()
+          .collection("teamSessions")
+          .limit(5)
+          .get();
+        console.log(
+          "📊 [ATHLETE HOME] teamSessions collection total docs (limited to 5):",
+          snapshot.size
+        );
+
+        if (snapshot.size > 0) {
+          snapshot.forEach((doc) => {
+            const data = doc.data();
+            console.log("📄 [ATHLETE HOME] Sample teamSession doc:", {
+              id: doc.id,
+              teamId: data.teamId,
+              title: data.title,
+              startAt: data.startAt?.toDate?.()?.toISOString() || "N/A",
+              teamName: data.teamName,
+            });
+          });
+        } else {
+          console.warn("⚠️ [ATHLETE HOME] teamSessions collection is EMPTY!");
+        }
+      } catch (diagError) {
+        console.error("❌ [ATHLETE HOME] Diagnostic error:", diagError);
+      }
+      console.log("🔍 [ATHLETE HOME] === END DIAGNOSTIC ===");
     })();
   }, [uid]);
 
