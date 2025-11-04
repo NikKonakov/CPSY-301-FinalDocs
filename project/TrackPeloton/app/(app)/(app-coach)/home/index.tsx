@@ -39,12 +39,12 @@ const isToday = (d: Date) => {
 };
 
 const isNext7Days = (d: Date) => {
-  const start = startOfDay(new Date());
-  const end = new Date(start);
-  end.setDate(end.getDate() + 7);
-  end.setMilliseconds(end.getMilliseconds() - 1);
-  return d >= start && d <= end;
+  const today = startOfDay(new Date());
+  const future = new Date(today);
+  future.setDate(today.getDate() + 7);
+  return d >= today && d < future;
 };
+
 
 export function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
@@ -154,17 +154,19 @@ export default function HomeScreen() {
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
-    if (!cards?.length) return [];
-    if (filter === "TODAY") {
-      return cards.filter(
-        (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
-      );
-    }
-    // "WEEK"
-    return cards.filter(
-      (c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))
-    );
-  }, [cards, filter]);
+  if (!cards?.length) return [];
+
+  return cards.filter((c) => {
+    const start = c?.time?.startTime;
+    if (!start) return false;
+
+    const startDate = start instanceof Date ? start : new Date(start);
+    if (filter === "TODAY") return isToday(startDate);
+    if (filter === "WEEK") return isNext7Days(startDate);
+    return false;
+  });
+}, [cards, filter]);
+
 
   const startTracking = (card: any) => {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
