@@ -3,6 +3,9 @@ import { FirebaseAuthUser } from "@/types/authTypes";
 import { Athlete } from "@/types/liveTrackingTypes";
 import { Timestamp } from "@react-native-firebase/firestore";
 
+// Re-export performance data
+export * from "./performanceData";
+
 // Generated mock data by AI.
 // Chat-GPT 4.1
 export const sessionCards: SessionCardProps[] = [

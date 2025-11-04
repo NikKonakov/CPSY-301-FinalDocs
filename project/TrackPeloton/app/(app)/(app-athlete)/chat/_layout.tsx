@@ -1,3 +1,24 @@
+/**
+ * @fileoverview Athlete Chat Layout - Navigation wrapper for chat screens
+ *
+ * Features:
+ * - Stack navigation for chat list and individual chats
+ * - Custom header with avatar and info button
+ * - Chat deletion functionality
+ * - ChatContext provider for real-time messaging
+ *
+ * Similar to coach chat layout but for athlete users
+ * Shared functionality:
+ * - Same header component structure
+ * - Same info popup with actions
+ * - Same chat deletion flow
+ *
+ * TODO: Implement info popup actions (group chat, media, search)
+ * TODO: Add confirmation dialog before deleting chat
+ *
+ * Navigation: Accessed from athlete chat tab
+ */
+
 import { getAvatarColor } from "@/app/(app)/(app-coach)/chat/index";
 import { ChatProvider, useChatContext } from "@/context/chatContext";
 import { FontAwesome } from "@expo/vector-icons";
@@ -6,14 +27,36 @@ import { Stack } from "expo-router";
 import React, { useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 
-// Chat header component with info button
+/**
+ * ChatHeader - Custom header component for individual chat screens
+ *
+ * Displays:
+ * - Avatar with color based on chat name
+ * - Chat name
+ * - Member count
+ * - Info button with popup menu
+ *
+ * @param chatId - Current chat ID
+ * @param name - Chat display name
+ */
 function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
   const { getConversation, deleteChat } = useChatContext();
+
+  /** Controls visibility of info popup menu */
   const [infoVisible, setInfoVisible] = useState(false);
 
+  /** Current chat data from context */
   const currentChat = chatId ? getConversation(chatId) : null;
+
+  /** Member count for display */
   const members = currentChat?.memberIds.length || 2;
 
+  /**
+   * handleDeleteChat - Deletes the current chat
+   *
+   * TODO: Add confirmation dialog
+   * TODO: Show toast on success/error
+   */
   const handleDeleteChat = async () => {
     if (chatId) {
       try {
@@ -27,14 +70,17 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
 
   return (
     <View className="flex-1 flex-row items-center justify-between max-w-full">
-      {/* Avatar and Info */}
+      {/* Avatar and Chat Info */}
       <View className="flex-row items-center flex-1 min-w-0">
+        {/* Avatar with color based on name hash */}
         <View
           className="w-9 h-9 rounded-full items-center justify-center mr-2.5"
           style={{ backgroundColor: getAvatarColor(name as string) }}
         >
           <FontAwesome name="user" size={20} color="#fff" />
         </View>
+
+        {/* Chat Name and Member Count */}
         <View className="flex-1 min-w-0">
           <Text
             className="text-base font-semibold text-gray-900"
@@ -49,10 +95,7 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
         </View>
       </View>
 
-      {
-        //TODO: Fix button
-      }
-      {/* Info Button */}
+      {/* Info Button - Toggles popup menu */}
       <TouchableOpacity
         onPress={() => setInfoVisible(!infoVisible)}
         className="ml-2"
@@ -62,13 +105,14 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
         </View>
       </TouchableOpacity>
 
-      {/* Info Popup */}
+      {/* Info Popup Menu */}
       {infoVisible && (
         <View
           className="absolute top-12 right-4 z-50"
           style={{ elevation: 10 }}
         >
           <View className="bg-white rounded-xl p-4 min-w-[260px] shadow-lg border border-gray-200">
+            {/* TODO: Implement group chat creation */}
             <TouchableOpacity
               className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
               onPress={() => setInfoVisible(false)}
@@ -77,12 +121,16 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
                 Create group chat with {name}
               </Text>
             </TouchableOpacity>
+
+            {/* TODO: Implement media viewer */}
             <TouchableOpacity
               className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
               onPress={() => setInfoVisible(false)}
             >
               <Text className="text-base text-gray-900">View shared media</Text>
             </TouchableOpacity>
+
+            {/* TODO: Implement message search */}
             <TouchableOpacity
               className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
               onPress={() => setInfoVisible(false)}
@@ -91,6 +139,8 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
                 Search in conversation
               </Text>
             </TouchableOpacity>
+
+            {/* Delete Chat Action */}
             <TouchableOpacity
               className="w-full py-2 px-3 rounded-lg bg-red-100 items-center"
               onPress={handleDeleteChat}
@@ -106,11 +156,25 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
   );
 }
 
+/**
+ * ChatLayout - Stack navigation wrapper for chat screens
+ *
+ * Screens:
+ * - index: Chat list with all conversations
+ * - [chatId]: Individual chat screen
+ *
+ * Wraps all screens with ChatProvider for real-time messaging
+ *
+ * @returns {JSX.Element} Stack navigator with ChatProvider
+ */
 export default function ChatLayout() {
   return (
     <ChatProvider>
       <Stack>
+        {/* Chat List Screen */}
         <Stack.Screen name="index" options={{ headerShown: false }} />
+
+        {/* Individual Chat Screen with Custom Header */}
         <Stack.Screen
           name="[chatId]"
           options={({ route }: any) => {
@@ -129,7 +193,7 @@ export default function ChatLayout() {
           }}
         />
       </Stack>
-      <PortalHost />
+      <PortalHost /> {/* Enables modals/overlays */}
     </ChatProvider>
   );
 }

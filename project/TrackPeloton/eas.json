@@ -1,0 +1,74 @@
+{
+  "cli": {
+    "version": ">= 16.24.1",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "GOOGLE_SERVICES_JSON": "@GOOGLE_SERVICES_JSON",
+        "GOOGLE_SERVICE_INFO_PLIST": "@GOOGLE_SERVICE_INFO_PLIST",
+        "EXPO_PUBLIC_BASE_URL": "@EXPO_PUBLIC_BASE_URL",
+        "EXPO_PUBLIC_SCHEME": "@EXPO_PUBLIC_SCHEME",
+        "EXPO_PUBLIC_TEST_LOGS": "@EXPO_PUBLIC_TEST_LOGS",
+        "GOOGLE_AUTH_CLIENT_ID": "@GOOGLE_AUTH_CLIENT_ID",
+        "GOOGLE_AUTH_CLIENT_SECRET": "@GOOGLE_AUTH_CLIENT_SECRET",
+        "GOOGLE_AUTH_ANDROID_CLIENT_ID": "@GOOGLE_AUTH_ANDROID_CLIENT_ID",
+        "GOOGLE_AUTH_IOS_CLIENT_ID": "@GOOGLE_AUTH_IOS_CLIENT_ID",
+        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "@EXPO_PUBLIC_GOOGLE_MAPS_API_KEY",
+        "SENTRY_AUTH_TOKEN": "@SENTRY_AUTH_TOKEN"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "GOOGLE_SERVICES_JSON": "@GOOGLE_SERVICES_JSON",
+        "GOOGLE_SERVICE_INFO_PLIST": "@GOOGLE_SERVICE_INFO_PLIST",
+        "EXPO_PUBLIC_BASE_URL": "@EXPO_PUBLIC_BASE_URL",
+        "EXPO_PUBLIC_SCHEME": "@EXPO_PUBLIC_SCHEME",
+        "EXPO_PUBLIC_TEST_LOGS": "@EXPO_PUBLIC_TEST_LOGS",
+        "GOOGLE_AUTH_CLIENT_ID": "@GOOGLE_AUTH_CLIENT_ID",
+        "GOOGLE_AUTH_CLIENT_SECRET": "@GOOGLE_AUTH_CLIENT_SECRET",
+        "GOOGLE_AUTH_ANDROID_CLIENT_ID": "@GOOGLE_AUTH_ANDROID_CLIENT_ID",
+        "GOOGLE_AUTH_IOS_CLIENT_ID": "@GOOGLE_AUTH_IOS_CLIENT_ID",
+        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "@EXPO_PUBLIC_GOOGLE_MAPS_API_KEY",
+        "SENTRY_AUTH_TOKEN": "@SENTRY_AUTH_TOKEN"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "GOOGLE_SERVICES_JSON": "@GOOGLE_SERVICES_JSON",
+        "GOOGLE_SERVICE_INFO_PLIST": "@GOOGLE_SERVICE_INFO_PLIST",
+        "EXPO_PUBLIC_BASE_URL": "@EXPO_PUBLIC_BASE_URL",
+        "EXPO_PUBLIC_SCHEME": "@EXPO_PUBLIC_SCHEME",
+        "EXPO_PUBLIC_TEST_LOGS": "@EXPO_PUBLIC_TEST_LOGS",
+        "GOOGLE_AUTH_CLIENT_ID": "@GOOGLE_AUTH_CLIENT_ID",
+        "GOOGLE_AUTH_CLIENT_SECRET": "@GOOGLE_AUTH_CLIENT_SECRET",
+        "GOOGLE_AUTH_ANDROID_CLIENT_ID": "@GOOGLE_AUTH_ANDROID_CLIENT_ID",
+        "GOOGLE_AUTH_IOS_CLIENT_ID": "@GOOGLE_AUTH_IOS_CLIENT_ID",
+        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "@EXPO_PUBLIC_GOOGLE_MAPS_API_KEY",
+        "SENTRY_AUTH_TOKEN": "@SENTRY_AUTH_TOKEN"
+      }
+    },
+    "development-simulator": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "environment": "development"
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

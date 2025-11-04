@@ -7,6 +7,11 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Deploy to EAS",
+      "type": "shell",
+      "command": "eas build --platform android --profile development"
+    },
+    {
       "label": "Install Dependencies",
       "type": "shell",
       "command": "npm install",
@@ -15,14 +20,14 @@
     {
       "label": "Expo Prebuild",
       "type": "shell",
-      "command": "npx expo prebuild",
+      "command": "npx expo prebuild --clean",
       "group": "build",
       "dependsOn": "Install Dependencies"
     },
     {
       "label": "Run Android",
       "type": "shell",
-      "command": "npx expo run:android",
+      "command": "npx expo start",
       "group": "build",
       "dependsOn": "Expo Prebuild"
     },
@@ -39,13 +44,6 @@
         "kind": "build",
         "isDefault": true
       }
-    },
-    {
-      "label": "Expo Prebuild Clean",
-      "type": "shell",
-      "command": "npx expo prebuild --clean",
-      "group": "build",
-      "dependsOn": "Install Dependencies"
     }
   ]
 }
