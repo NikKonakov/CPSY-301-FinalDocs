@@ -1,3 +1,28 @@
+/**
+ * @fileoverview Sign Up as Coach - Athlete-to-coach registration screen
+ *
+ * Features:
+ * - Coach application form submission
+ * - Contact information collection
+ * - Bio and experience input
+ * - Professional UI with whistle icon
+ *
+ * Form Fields:
+ * - Full Name
+ * - Email address
+ * - Phone Number (stored as "experience" - needs refactoring)
+ * - Short Bio (multiline text)
+ *
+ * TODO: Integrate with Firestore to save coach applications
+ * TODO: Add form validation (required fields, email format, phone format)
+ * TODO: Rename "experience" field to "phoneNumber" for clarity
+ * TODO: Add success/error toast notifications
+ * TODO: Navigate to coach dashboard on approval
+ * TODO: Add photo upload for coach profile
+ *
+ * Navigation: Accessed from athlete tab bar (conditional display)
+ */
+
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
@@ -9,32 +34,69 @@ import {
   View,
 } from "react-native";
 
+/**
+ * SignUpAsCoach - Coach registration form component
+ *
+ * Allows athletes to apply to become coaches
+ * Currently displays an alert on submission (placeholder)
+ *
+ * @returns {JSX.Element} Coach registration form
+ */
 export default function SignUpAsCoach() {
+  /** Form state for coach application */
   const [form, setForm] = useState({
     name: "",
     email: "",
-    experience: "",
+    experience: "", // TODO: Rename to phoneNumber
     bio: "",
   });
 
+  /**
+   * handleChange - Updates form field value
+   *
+   * @param key - Form field key
+   * @param value - New field value
+   */
   const handleChange = (key: string, value: string) =>
     setForm({ ...form, [key]: value });
 
+  /**
+   * handleSubmit - Submits coach application
+   *
+   * TODO: Replace alert with Firestore submission
+   * TODO: Add validation before submission
+   * TODO: Show loading state during submission
+   * TODO: Navigate to confirmation screen on success
+   */
   const handleSubmit = () => {
+    // TODO: Validate form data
+    // TODO: Save to Firestore coaches collection
     alert("Coach sign-up submitted!");
     console.log(form);
   };
 
+  /**
+   * Render: Coach registration form
+   *
+   * Layout:
+   * - Whistle icon (brand identity for coaches)
+   * - Title and subtitle
+   * - Form inputs: name, email, phone, bio
+   * - Submit button
+   */
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
+        {/* Whistle Icon - Coach branding */}
         <Icon name="whistle" size={64} color="#468189" style={styles.icon} />
+
         <Text style={styles.title}>Sign Up as a Coach</Text>
         <Text style={styles.subtitle}>
           Help athletes reach their goals by joining TrackPeloton as a certified
           coach.
         </Text>
 
+        {/* Full Name Input */}
         <TextInput
           style={styles.input}
           placeholder="Full Name"
@@ -42,6 +104,8 @@ export default function SignUpAsCoach() {
           onChangeText={(v) => handleChange("name", v)}
           placeholderTextColor="#888"
         />
+
+        {/* Email Input */}
         <TextInput
           style={styles.input}
           placeholder="Email"
@@ -50,6 +114,8 @@ export default function SignUpAsCoach() {
           keyboardType="email-address"
           placeholderTextColor="#888"
         />
+
+        {/* Phone Number Input - TODO: Rename state key to phoneNumber */}
         <TextInput
           style={styles.input}
           placeholder="Phone Number"
@@ -58,6 +124,8 @@ export default function SignUpAsCoach() {
           keyboardType="numeric"
           placeholderTextColor="#888"
         />
+
+        {/* Bio Input - Multiline */}
         <TextInput
           style={[styles.input, styles.textArea]}
           placeholder="Short Bio"
@@ -68,6 +136,7 @@ export default function SignUpAsCoach() {
           placeholderTextColor="#888"
         />
 
+        {/* Submit Button */}
         <TouchableOpacity style={styles.button} onPress={handleSubmit}>
           <Text style={styles.buttonText}>Submit Application</Text>
         </TouchableOpacity>

@@ -1,3 +1,31 @@
+/**
+ * @fileoverview Athlete Calendar - View scheduled training sessions
+ *
+ * Features:
+ * - Monthly calendar view with session indicators
+ * - View session details (read-only for athletes)
+ * - Device calendar integration (view events)
+ * - Team filter chips
+ * - Session time and location display
+ *
+ * Similar to Coach Calendar but READ-ONLY:
+ * - Cannot create new sessions
+ * - Cannot edit existing sessions
+ * - Can view all sessions from assigned teams
+ * - Can sync to device calendar
+ *
+ * Data Sources:
+ * - Firestore: teamSessions collection
+ * - Device Calendar: Synced events
+ *
+ * TODO: Add session attendance confirmation
+ * TODO: Filter by athlete's team memberships only
+ * TODO: Add "Mark as Attended" feature
+ * TODO: Show coach notes for upcoming sessions
+ *
+ * Navigation: Accessed from athlete calendar tab
+ */
+
 import {
   endOfDayYmd,
   firstDayOfMonth,

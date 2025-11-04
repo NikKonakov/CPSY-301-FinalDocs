@@ -1,4 +1,30 @@
+/**
+ * @fileoverview Athlete Home Dashboard - Main screen for athletes
+ *
+ * Features:
+ * - Personalized greeting with user name
+ * - Upcoming training sessions (today/this week filter)
+ * - BLE device connection button
+ * - Session tracking activation (within 30-minute window)
+ * - Calendar integration for session viewing
+ * - Real-time updates via Firestore listeners
+ *
+ * Data Sources:
+ * - Firestore: teamSessions collection (real-time)
+ * - Google Sign-In: User profile data
+ *
+ * Navigation:
+ * - Connect Device → BLE pairing screen
+ * - Start Tracking → Performance screen with session ID
+ * - View in Calendar → Calendar screen with focused event
+ *
+ * TODO: Filter sessions by athlete's team membership
+ * TODO: Add empty state with coach invitation
+ * TODO: Implement session attendance confirmation
+ */
+
 import styles from "@/_utils/css";
+import { isNext7Days, isToday } from "@/_utils/dateHelpers";
 import { getRandomGreeting } from "@/_utils/randomGreeting";
 import GreetingRow from "@/components/GreetingRow";
 import { SessionCardProps } from "@/components/SessionCard";
@@ -26,24 +52,19 @@ import {
   View,
 } from "react-native";
 
-// --- Date filter helpers ---
-const isToday = (d: Date) => {
-  const now = new Date();
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  );
-};
-const isNext7Days = (d: Date) => {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(start.getDate() + 7);
-  end.setMilliseconds(end.getMilliseconds() - 1);
-  return d >= start && d <= end;
-};
-
+/**
+ * mapFS - Transforms Firestore document to SessionCardProps
+ *
+ * Maps raw Firestore data to the UI component prop structure
+ * Handles missing fields with safe defaults
+ *
+ * TODO: Use this function when listenToCollection returns raw docs instead of pre-mapped data
+ * Currently unused because listenToCollection handles mapping internally
+ *
+ * @param doc - Firestore document snapshot from teamSessions collection
+ * @returns Session card props with metadata
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
@@ -60,51 +81,88 @@ function mapFS(
     coachNote: d?.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 3,
-    isTracking: false,
+    isTracking: false, // Set dynamically later based on time window
     teamName: d?.teamName,
     teamColor: d?.teamColor ?? d?.color,
-    meta: { eventId: d?.eventId },
+    meta: { eventId: d?.eventId }, // Device calendar event ID
   };
 }
 
+/**
+ * HomeScreen - Athlete dashboard component
+ *
+ * State:
+ * - userData: Current user profile from Google Sign-In
+ * - greeting: Randomized welcome message
+ * - cards: All upcoming sessions from Firestore
+ * - filter: UI filter (TODAY or WEEK)
+ * - now: Current time for tracking window calculation
+ */
 export default function HomeScreen() {
+  // TODO: Implement sign-out functionality in UI
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { signOut: signOutFunc } = useSession();
 
-  // Safe mock for initial render
+  /** Current user profile from Google Sign-In */
   const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
 
+  /** Randomized greeting message (changes per session) */
   const [greeting] = useState<string>(getRandomGreeting("athlete"));
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[ATHLETE HOME] Greeting:", greeting);
   }
-  // Firestore-driven cards
+
+  /** All upcoming sessions from Firestore (real-time) */
   const [cards, setCards] = useState<SessionCardProps[]>([]);
+
+  /** UI filter: TODAY (today only) or WEEK (next 7 days) */
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
 
+  /** Current time for tracking window calculation (updates every minute) */
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60 * 1000);
     return () => clearInterval(t);
   }, []);
 
-  // Check if session is within 30 min of current time
+  /**
+   * isInTrackingWindow - Checks if session is within 30-minute activation window
+   *
+   * Sessions can only be tracked if they start within 30 minutes of current time
+   * This prevents premature or late tracking starts
+   *
+   * @param start - Session start time
+   * @param ref - Reference time (usually now)
+   * @returns True if within 30-minute window
+   */
   const isInTrackingWindow = (start: Date, ref: Date) => {
     const diffMin = Math.abs(start.getTime() - ref.getTime()) / (60 * 1000);
     return diffMin <= 30;
   };
 
-  // Subscribe to upcoming sessions created by me (RN Firebase)
+  /**
+   * Effect: Subscribe to real-time session updates from Firestore
+   *
+   * Listens to teamSessions collection for all sessions
+   * TODO: Filter by athlete's team memberships for better performance
+   * TODO: Add query constraints (startAt >= today, limit results)
+   */
   useEffect(() => {
     const uid = userData?.user?.id;
     if (!uid) return;
 
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    // TODO: Add Firestore query to filter by athlete's teams
     const unSub = listenToCollection(setCards, "teamSessions");
     return () => unSub();
   }, [userData]);
 
-  // UI filter (Today / This Week)
+  /**
+   * filteredCards - Filters sessions by selected time range (Today/Week)
+   *
+   * Uses shared dateHelpers for consistent date comparison
+   * TODAY: Sessions starting today only
+   * WEEK: Sessions starting in next 7 days
+   */
   const filteredCards = useMemo(() => {
     if (!cards?.length) return [];
     if (filter === "TODAY") {
@@ -118,16 +176,32 @@ export default function HomeScreen() {
     );
   }, [cards, filter]);
 
+  /**
+   * startTracking - Navigates to performance screen for live tracking
+   *
+   * Called when athlete presses "Start Tracking" on a session card
+   * Only enabled if session is within 30-minute window
+   *
+   * @param card - Session card with metadata
+   */
   const startTracking = (card: any) => {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return;
     const eventId = card?.meta?.eventId;
+    // TODO: Route to athlete performance screen instead of coach
     router.push({
       pathname: "/(app)/(app-coach)/performance",
       params: eventId ? { sessionId: eventId } : {},
     });
   };
 
+  /**
+   * openInCalendar - Opens calendar screen focused on specific session
+   *
+   * Navigates to calendar tab with event pre-selected
+   *
+   * @param card - Session card with event ID
+   */
   const openInCalendar = (card: any) => {
     const eventId = card?.meta?.eventId;
     if (!eventId) return;
@@ -137,6 +211,16 @@ export default function HomeScreen() {
     });
   };
 
+  /**
+   * cardsForUI - Enhances filtered cards with display formatting
+   *
+   * Adds:
+   * - Date suffix to title (e.g., "Morning Ride • Jan 15")
+   * - isTracking flag based on time window
+   * - Metadata for navigation
+   *
+   * Recalculates every minute as `now` updates
+   */
   const cardsForUI = useMemo(() => {
     return filteredCards.map((c) => {
       const start = c?.time?.startTime ? new Date(c.time.startTime) : null;
@@ -149,18 +233,30 @@ export default function HomeScreen() {
         teamName: (c as any).teamName,
         teamColor: (c as any).teamColor,
         cardTitle: `${c.cardTitle}${suffix}`,
-        isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
+        isTracking: start ? isInTrackingWindow(start, now) : false, // Enable tracking within 30 min
       };
     });
   }, [filteredCards, now]);
 
+  /**
+   * Render: Athlete home dashboard
+   *
+   * Layout:
+   * 1. Greeting with user name
+   * 2. BLE device connection button (navigate to pairing)
+   * 3. Collapsible session list with filters
+   *    - TODAY/WEEK toggle
+   *    - Session cards grouped by date
+   *    - Empty state if no sessions
+   */
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
+          {/* Personalized greeting */}
           <GreetingRow name={userData.user.name} greeting={greeting} />
 
-          {/* Connect Device Button */}
+          {/* BLE Device Connection - Navigate to pairing screen */}
           <TouchableOpacity
             onPress={() => router.push("/(app)/(app-athlete)/connect-device")}
             className="bg-blue-500 p-4 rounded-lg mb-4 flex-row items-center justify-center gap-2"
@@ -171,6 +267,7 @@ export default function HomeScreen() {
             </Text>
           </TouchableOpacity>
 
+          {/* Collapsible Sessions Section */}
           <Accordion type="multiple">
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>
@@ -182,21 +279,24 @@ export default function HomeScreen() {
                 <View className="mb-4 mt-2 bg-yellow-50 rounded-lg p-4">
                   {cardsForUI.length ? (
                     <>
+                      {/* Filter Buttons: TODAY / WEEK */}
                       <SessionFilters
                         value={filter}
                         onChange={setFilter}
                         count={filteredCards.length}
                       />
+                      {/* Session Cards Grouped by Date */}
                       <SessionCardMapperByDate
                         childrenProps={{
                           title: "Upcoming Sessions",
                           sessionCards: cardsForUI,
-                          onStartTracking: startTracking,
-                          onOpenCalendar: openInCalendar,
+                          onStartTracking: startTracking, // Navigate to performance
+                          onOpenCalendar: openInCalendar, // Navigate to calendar
                         }}
                       />
                     </>
                   ) : (
+                    /* Empty State - No sessions found */
                     <View className="flex flex-row items-center justify-center gap-2">
                       <Text className="text-md text-slate-900 text-center">
                         Oops, no sessions found
