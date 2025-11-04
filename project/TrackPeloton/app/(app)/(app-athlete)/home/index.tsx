@@ -112,15 +112,32 @@ export default function HomeScreen() {
   useEffect(() => {
     (async () => {
       if (!uid) {
-        console.warn("No user ID found for current user");
+        console.warn("❌ [ATHLETE HOME] No user ID found for current user");
         return;
       }
+      console.log("🔍 [ATHLETE HOME] Fetching teams for user:", uid);
       const teams = await getTeamsForMember(uid as string);
-      setTeamIds(teams.map((t) => t.id));
+      console.log("✅ [ATHLETE HOME] Teams found:", teams.length);
+      console.log("📋 [ATHLETE HOME] Team details:", JSON.stringify(teams, null, 2));
+      const ids = teams.map((t) => t.id);
+      console.log("🆔 [ATHLETE HOME] Team IDs to query:", ids);
+      setTeamIds(ids);
     })();
   }, [uid]);
 
-  const { sessions } = useUpcomingSessionsForTeams({ teamIds });
+  const { sessions, loading, error } = useUpcomingSessionsForTeams({ teamIds });
+
+  // Debug logging for sessions
+  useEffect(() => {
+    console.log("📊 [ATHLETE HOME] Hook state - Loading:", loading, "Error:", error);
+    console.log("📊 [ATHLETE HOME] Team IDs being used:", teamIds);
+    console.log("📊 [ATHLETE HOME] Sessions received:", sessions?.length || 0);
+    if (sessions?.length) {
+      console.log("📋 [ATHLETE HOME] Session details:", JSON.stringify(sessions, null, 2));
+    } else {
+      console.log("⚠️ [ATHLETE HOME] No sessions returned from hook");
+    }
+  }, [teamIds, sessions, loading, error]);
 
   const cards = useMemo<SessionCardProps[]>(
     () => (sessions || []).map(mapFS),
