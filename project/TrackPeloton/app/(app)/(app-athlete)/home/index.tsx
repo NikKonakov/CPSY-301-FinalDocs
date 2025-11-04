@@ -173,6 +173,25 @@ export default function HomeScreen() {
   }, [cards, filter]);
 
   /**
+   * startTracking - Navigates to performance screen for live tracking
+   *
+   * Called when athlete presses "Start Tracking" on a session card
+   * Only enabled if session is within 30-minute window
+   *
+   * @param card - Session card with metadata
+   */
+  const startTracking = (card: any) => {
+    const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
+    if (!start) return;
+    const eventId = card?.meta?.eventId;
+    // TODO: Route to athlete performance screen instead of coach
+    router.push({
+      pathname: "/(app)/(app-coach)/performance",
+      params: eventId ? { sessionId: eventId } : {},
+    });
+  };
+
+  /**
    * openInCalendar - Opens calendar screen focused on specific session
    *
    * Navigates to calendar tab with event pre-selected
