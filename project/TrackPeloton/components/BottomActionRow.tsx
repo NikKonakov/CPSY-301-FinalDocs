@@ -8,11 +8,12 @@ type Props = {
   selectedSessionDate: string | null;
   coachId?: string;
   performanceData?: any;
+  athleteName?: string; // Add athlete display name
+  sessionName?: string; // Add session display name
 };
 
-export default function BottomActionRow({ selectedAthlete, selectedSessionDate, coachId, performanceData }: Props) {
+export default function BottomActionRow({ selectedAthlete, selectedSessionDate, coachId, performanceData, athleteName, sessionName }: Props) {
   const [feedbackText, setFeedbackText] = useState("");
-  const [rating, setRating] = useState(5);
   const [loading, setLoading] = useState(false);
   const [existingFeedback, setExistingFeedback] = useState<CoachFeedback | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -24,7 +25,6 @@ export default function BottomActionRow({ selectedAthlete, selectedSessionDate, 
     } else {
       setExistingFeedback(null);
       setFeedbackText("");
-      setRating(5);
     }
   }, [selectedAthlete, selectedSessionDate]);
 
@@ -36,11 +36,9 @@ export default function BottomActionRow({ selectedAthlete, selectedSessionDate, 
       if (feedback) {
         setExistingFeedback(feedback);
         setFeedbackText(feedback.feedbackText);
-        setRating(feedback.rating || 5);
       } else {
         setExistingFeedback(null);
         setFeedbackText("");
-        setRating(5);
       }
     } catch (error) {
       console.error("Error loading existing feedback:", error);
@@ -67,7 +65,6 @@ export default function BottomActionRow({ selectedAthlete, selectedSessionDate, 
         teamId: "",
         coachId: coachId || "coach123",
         feedbackText: feedbackText,
-        rating: rating,
       });
       
       Alert.alert("Success", existingFeedback ? "Feedback updated successfully" : "Feedback saved to Firestore");
@@ -102,7 +99,6 @@ export default function BottomActionRow({ selectedAthlete, selectedSessionDate, 
               Alert.alert("Success", "Feedback deleted successfully");
               setExistingFeedback(null);
               setFeedbackText("");
-              setRating(5);
             } catch (error) {
               console.error("Error deleting feedback:", error);
               Alert.alert("Error", "Failed to delete feedback");
@@ -122,16 +118,16 @@ export default function BottomActionRow({ selectedAthlete, selectedSessionDate, 
       return;
     }
 
-    const csvData = `Metric,Value,Unit
-Distance,42.1,km
-Moving Time,1h 31m,time
-Avg Power,198,watts
-Avg Heart Rate,138,bpm
-Avg Speed,27.6,km/h`;
+    const csvData = `Metric, Value, Unit
+Distance, 42.1, km
+Moving Time, 1h 31m, time
+Avg Power, 198, watts
+Avg Heart Rate, 138, bpm
+Avg Speed, 27.6, km/h`;
 
     await Share.share({
       message: csvData,
-      title: `Performance Data - ${selectedAthlete}`,
+      title: `Performance Data - ${athleteName || selectedAthlete || "Unknown Athlete"}`,
     });
   };
 
@@ -143,8 +139,8 @@ Avg Speed,27.6,km/h`;
   // Share Summary: feedback will appear in athletes performance overview
   const handleShareSummary = async () => {
     const summary = `Performance Summary
-Athlete: ${selectedAthlete}
-Session: ${selectedSessionDate}
+Athlete: ${athleteName || selectedAthlete || "Unknown Athlete"}
+Session: ${sessionName || selectedSessionDate || "Unknown Session"}
 Key Metrics: Distance 42.1km, Power 198w
 Feedback: ${feedbackText || "No feedback provided"}`;
 
@@ -159,9 +155,6 @@ Feedback: ${feedbackText || "No feedback provided"}`;
           <View className="flex-row items-center mb-2">
             <Text className="text-green-600 mr-2">✅</Text>
             <Text className="text-green-700 font-semibold">Feedback Saved</Text>
-            <Text className="text-green-600 ml-auto text-sm">
-              {existingFeedback.rating}/5 ⭐
-            </Text>
           </View>
           <Text className="text-green-800 mb-2">"{existingFeedback.feedbackText}"</Text>
           <View className="flex-row items-center justify-between">
@@ -204,9 +197,6 @@ Feedback: ${feedbackText || "No feedback provided"}`;
           </View>
           {feedbackText.length > 0 && (
             <>
-              <Text className="text-xs text-gray-500 mt-2">
-                This feedback will appear in the athletes performance overview page
-              </Text>
               <View className="flex-row gap-2 mt-3">
                 <TouchableOpacity 
                   className="bg-blue-500 py-3 rounded-lg flex-1"
@@ -224,7 +214,6 @@ Feedback: ${feedbackText || "No feedback provided"}`;
                       setIsEditing(false);
                       if (existingFeedback) {
                         setFeedbackText(existingFeedback.feedbackText);
-                        setRating(existingFeedback.rating || 5);
                       }
                     }}
                   >
@@ -238,14 +227,14 @@ Feedback: ${feedbackText || "No feedback provided"}`;
       )}
 
       <View className="flex-row justify-between gap-3">
-        <TouchableOpacity className="bg-yellow-100 px-4 py-3 rounded-lg flex-1" onPress={handleExportCSV}>
-          <Text className="text-yellow-800 font-medium text-center">Export CSV</Text>
+        <TouchableOpacity className="bg-yellow-100 px-4 py-3 rounded-lg flex-1 items-center justify-center" onPress={handleExportCSV}>
+          <Text className="text-yellow-800 font-medium text-center text-sm">Export CSV</Text>
         </TouchableOpacity>
-        <TouchableOpacity className="bg-yellow-100 px-4 py-3 rounded-lg flex-1" onPress={handleExportGraphPNG}>
-          <Text className="text-yellow-800 font-medium text-center">Export Graph PNG</Text>
+        <TouchableOpacity className="bg-yellow-100 px-4 py-3 rounded-lg flex-1 items-center justify-center" onPress={handleExportGraphPNG}>
+          <Text className="text-yellow-800 font-medium text-center text-sm">Export Graph PNG</Text>
         </TouchableOpacity>
-        <TouchableOpacity className="bg-blue-500 px-4 py-3 rounded-lg flex-1" onPress={handleShareSummary}>
-          <Text className="text-white font-medium text-center">Share Summary</Text>
+        <TouchableOpacity className="bg-blue-500 px-4 py-3 rounded-lg flex-1 items-center justify-center" onPress={handleShareSummary}>
+          <Text className="text-white font-medium text-center text-sm">Share Summary</Text>
         </TouchableOpacity>
       </View>
     </View>

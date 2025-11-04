@@ -4,19 +4,23 @@ import MapPanel from "@/components/MapPanel";
 import PerformanceGraph from "@/components/PerformanceGraph";
 import PerformanceMetrics from "@/components/PerformanceMetrics";
 import SessionDateDropdown from "@/components/SessionDateDropdown";
-import { getAthletesLite } from "@/firebase/firestoreFunctions";
+import { DB_COLLECTION_TEAMSESSIONS, getAthletesLite, getDocuments } from "@/firebase/firestoreFunctions";
 import { AthleteListItem } from "@/types/athleteTypes";
+import { FirebaseReturnedDocument, FirebaseTeamSessionDoc } from "@/types/dbTypes";
+import { limit, orderBy, query } from "@react-native-firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 export default function Performance() {
   const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
+  const [sessions, setSessions] = useState<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]>([]);
   const [selectedAthlete, setSelectedAthlete] = useState<string | null>(null);
   const [selectedSessionDate, setSelectedSessionDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadAthletes();
+    loadSessions();
   }, []);
 
   const loadAthletes = async () => {
@@ -30,9 +34,34 @@ export default function Performance() {
     }
   };
 
+  const loadSessions = async () => {
+    try {
+      const sessionsQuery = query(
+        DB_COLLECTION_TEAMSESSIONS,
+        orderBy("startAt", "desc"),
+        limit(100)
+      );
+      
+      const allSessions = await getDocuments<FirebaseTeamSessionDoc & FirebaseReturnedDocument>(
+        "teamSessions",
+        sessionsQuery as any
+      );
+      
+      setSessions(allSessions);
+    } catch (error) {
+      console.error("Error loading sessions:", error);
+    }
+  };
+
   // Get selected athlete name for display
   const selectedAthleteData = athletes.find(a => a.id === selectedAthlete);
   const athleteName = selectedAthleteData?.name || selectedAthleteData?.displayName || "Select Athlete";
+
+  // Get selected session name for display
+  const selectedSessionData = sessions.find(s => s.id === selectedSessionDate);
+  const sessionName = selectedSessionData ? 
+    `${selectedSessionData.title} - ${selectedSessionData.startAt?.toDate?.()?.toLocaleDateString() || "Date Unknown"}` : 
+    "Select Session";
 
   // Mock map data - replace with actual data from selected session
   const mapRegion = {
@@ -95,6 +124,8 @@ export default function Performance() {
           selectedSessionDate={selectedSessionDate}
           coachId="coach123" // You would get this from your auth context
           performanceData={{}} // Pass actual performance data here
+          athleteName={selectedAthlete ? athleteName : undefined}
+          sessionName={selectedSessionDate ? sessionName : undefined}
         />
       </View>
     </ScrollView>

@@ -1021,12 +1021,18 @@ export async function saveFeedback(
   
   if (feedback.id) {
     // Update existing feedback
-    await updateDocument({
+    const updateData: any = {
       id: feedback.id,
       feedbackText: feedback.feedbackText,
-      rating: feedback.rating,
       updatedAt: now,
-    }, "feedback");
+    };
+    
+    // Only include rating if it's defined
+    if (feedback.rating !== undefined) {
+      updateData.rating = feedback.rating;
+    }
+    
+    await updateDocument(updateData, "feedback");
     return feedback.id;
   } else {
     // Create new feedback
