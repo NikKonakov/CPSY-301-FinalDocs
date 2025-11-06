@@ -5,7 +5,6 @@ node_modules/
 
 #Dev
 response.json
-_examples
 
 #Builds
 /android
@@ -19,6 +18,7 @@ expo-env.d.ts
 .env
 google-services.json
 GoogleService-Info.plist
+.sentryclirc
 
 # Native
 .kotlin/
@@ -48,3 +48,5 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+
+.env.local

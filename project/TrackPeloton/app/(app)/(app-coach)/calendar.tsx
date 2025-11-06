@@ -1,14 +1,36 @@
-/* eslint-disable import/no-duplicates */
-import {
-  parseYmd,
-  toLocalYmd,
-  weekdayName,
-} from "@/_utils/timeUtils";
+/**
+ * @fileoverview Coach Calendar Screen - Session scheduling and device calendar integration
+ *
+ * Features:
+ * - Visual monthly calendar with session indicators
+ * - Create/edit/delete training sessions for teams
+ * - Two-way sync with device calendar (expo-calendar)
+ * - Real-time Firestore integration for team sessions
+ * - Team selection via chip-based UI
+ * - Date/time pickers for session scheduling
+ * - Duration and route selection
+ *
+ * Firestore Collections:
+ * - `teamSessions`: Stores all training session documents
+ * - `teams`: Team information for session assignment
+ *
+ * Device Calendar Integration:
+ * - Creates events in device calendar with coaching metadata
+ * - Stores eventId for bidirectional sync
+ * - Updates/deletes device events when sessions change
+ *
+ * TODO: Extract TeamChips component to separate file for reusability
+ * TODO: Move helper functions (diffMinutes, ymdFromDate) to utilities
+ */
 
+import { parseYmd, toLocalYmd, weekdayName } from "@/_utils/timeUtils";
+
+import { useSession } from "@/context/authContext";
 import styles from "@/styles/calendar.styles";
+import type { FirebaseAuthUser } from "@/types/authTypes";
 import { CalendarDate, DaySession, MonthDotMap } from "@/types/calendarTypes";
-import type { Team } from "@/types/teamsTypes";
 import type { FirebaseReturnedDocument } from "@/types/dbTypes";
+import type { Team } from "@/types/teamsTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import React, { useEffect, useState } from "react";
@@ -22,14 +44,13 @@ import {
   View,
 } from "react-native";
 import { Calendar as MyCalendar } from "react-native-calendars";
-import { useSession } from "@/context/authContext";
-import type { FirebaseAuthUser } from "@/types/authTypes";
 
-import { getDocument, getDocuments } from "@/firebase/firestoreFunctions";
 import {
   createTeamSessionDoc,
-  updateTeamSessionDoc,
   deleteTeamSessionDoc,
+  getDocument,
+  getDocuments,
+  updateTeamSessionDoc,
 } from "@/firebase/firestoreFunctions";
 
 import {
@@ -38,18 +59,52 @@ import {
 } from "@/_utils/calendar.shared";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
-// time constants in milliseconds
+// === CONSTANTS ===
+
+/** Time constants in milliseconds */
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
 
-/** Calculate minute difference between two Date objects */
+// === HELPER FUNCTIONS ===
+// TODO: Move to @/_utils/timeUtils for reusability
+
+/**
+ * Convert Date object to YYYY-MM-DD string in local timezone
+ * @param {Date} d - Date to convert
+ * @returns {string} Date string in YYYY-MM-DD format
+ */
+const ymdFromDate = (d: Date) => toLocalYmd(d);
+
+/**
+ * Calculate the difference in minutes between two Date objects
+ * @param {Date} a - Start date
+ * @param {Date} b - End date
+ * @returns {number} Number of minutes between a and b (0 if b <= a)
+ */
 function diffMinutes(a: Date, b: Date): number {
   const diffMs = b.getTime() - a.getTime();
   if (diffMs <= 0) return 0;
   return Math.round(diffMs / ONE_MINUTE);
 }
 
-/** Chip-based team selector component */
+// === COMPONENTS ===
+
+/**
+ * TeamChips - Chip-based team selector component
+ *
+ * Renders a horizontal row of selectable team chips with visual feedback.
+ * Displays loading state and error messages.
+ *
+ * TODO: Extract to separate component file for reusability across coach screens
+ *
+ * @param {Object} props
+ * @param {Array} props.teams - Array of team objects with id, name, and optional color
+ * @param {string|null} props.value - Currently selected team id
+ * @param {(next: string) => void} props.onChange - Callback when selection changes
+ * @param {boolean} [props.loading] - Loading state indicator
+ * @param {string|null} [props.error] - Error message to display
+ * @returns {JSX.Element} Team selection chip row
+ */
 function TeamChips({
   teams,
   value,
@@ -65,8 +120,12 @@ function TeamChips({
 }) {
   return (
     <View style={{ marginTop: 10 }}>
-      <View style={[styles.inputRow, { alignItems: "center", marginBottom: 6 }]}>
-        <View style={{ width: 110, flexDirection: "row", alignItems: "center" }}>
+      <View
+        style={[styles.inputRow, { alignItems: "center", marginBottom: 6 }]}
+      >
+        <View
+          style={{ width: 110, flexDirection: "row", alignItems: "center" }}
+        >
           <MaterialCommunityIcons
             name="account-group"
             size={18}
@@ -133,51 +192,105 @@ function TeamChips({
   );
 }
 
+/**
+ * CalendarScreen - Main calendar component for session scheduling
+ *
+ * Manages:
+ * - Monthly calendar view with session indicators
+ * - Session creation/editing modal
+ * - Device calendar synchronization
+ * - Real-time Firestore updates
+ * - Team selection and session filtering
+ *
+ * Features:
+ * - Two-way sync between device calendar and Firestore
+ * - Visual indicators (dots) for sessions on calendar
+ * - Date/time pickers for session scheduling
+ * - Team-based session management
+ * - Support for URL parameters (focusEventId, focusDate)
+ *
+ * @returns {JSX.Element} Calendar screen with session management
+ */
 export default function CalendarScreen() {
   const { focusEventId } = useLocalSearchParams<{ focusEventId?: string }>();
   const TODAY = toLocalYmd(new Date());
   const [focusHandled, setFocusHandled] = useState(false);
   // Extracts 'YYYY-MM' from a 'YYYY-MM-DD' string.
-  const monthKey = (ymd: string) => ymd.slice(0, 7); 
+  const monthKey = (ymd: string) => ymd.slice(0, 7);
   const appliedFocusIdRef = React.useRef<string | null>(null);
 
   // Current session user
-  const { userData } = useSession() as {
-    userData: FirebaseAuthUser[] | FirebaseAuthUser | undefined;
-  };
-  const sessionUser = Array.isArray(userData) ? userData[0] : userData;
-  const createdBy = sessionUser?.id ?? (sessionUser as any)?.user?.id ?? null;
+  const sessionUser = useSession().userData as FirebaseAuthUser;
+  const createdBy = sessionUser?.id;
 
-  // Team state
+  // === TEAM STATE ===
+  /** List of teams this coach manages */
   const [coachTeams, setCoachTeams] = useState<
     (Team & FirebaseReturnedDocument)[]
   >([]);
+  /** Currently selected team for new sessions */
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  /** Loading state for team data fetch */
   const [loadingTeams, setLoadingTeams] = useState(false);
+  /** Error message from team loading */
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
+  /** Lookup map of team metadata for sessions */
+  const [sessionTeams, setSessionTeams] = useState<
+    Record<string, { name: string; color?: string }>
+  >({});
 
-  // Calendar state
+  /** Memoized team name lookup by ID */
+  const nameById = React.useMemo(
+    () => Object.fromEntries(coachTeams.map((t) => [t.id, t.name])),
+    [coachTeams]
+  );
+
+  /** Memoized team color lookup by ID (with default fallback) */
+  const teamColorById = React.useMemo(
+    () =>
+      Object.fromEntries(coachTeams.map((t) => [t.id, t.color ?? "#468189"])),
+    [coachTeams]
+  );
+
+  /** Memoized color lookup (without fallback) */
+  const colorById = React.useMemo(
+    () => Object.fromEntries(coachTeams.map((t) => [t.id, t.color])),
+    [coachTeams]
+  );
+
+  // === CALENDAR STATE ===
+  /** Device calendar ID for syncing events */
+  const [calendarId, setCalendarId] = useState<string | null>(null);
+  /** Currently selected date in YYYY-MM-DD format */
   const [selectedDate, setSelectedDate] = useState<string>(TODAY);
+  /** Whether a date is actively selected */
   const [hasSelection, setHasSelection] = useState(false);
+  /** Currently visible month in YYYY-MM-DD format */
   const [visibleMonth, setVisibleMonth] = useState<string>(TODAY);
+  /** Marked dates object for calendar indicators/dots */
   const [marked, setMarked] = useState<Record<string, any>>({});
   const [sessions, setSessions] = useState<DaySession[]>([]);
   const [savedBanner, setSavedBanner] = useState(false);
 
-  // Modal/edit state
+  // === MODAL/EDIT STATE ===
+  /** Whether the session modal is open */
   const [open, setOpen] = useState(false);
+  /** Whether editing existing session (vs creating new) */
   const [isEditing, setIsEditing] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
 
   const [draftDate, setDraftDate] = useState<string>(TODAY);
+  // === SESSION FORM STATE ===
+  /** Session title/name */
   const [title, setTitle] = useState("");
+  /** Session start date and time */
   const [startTime, setStartTime] = useState<Date>(new Date());
-  const [endTime, setEndTime] = useState<Date>(
-    new Date(Date.now() + ONE_HOUR)
-  );
+  /** Session end date and time (default: 1 hour after start) */
+  const [endTime, setEndTime] = useState<Date>(new Date(Date.now() + ONE_HOUR));
+  /** Session location/route name */
   const [location, setLocation] = useState("");
+  /** Additional session notes */
   const [notes, setNotes] = useState("");
-
 
   /** Load all teams (shared model) */
   async function loadAllTeams() {
@@ -188,39 +301,52 @@ export default function CalendarScreen() {
         "teams"
       );
       setCoachTeams(teams);
+      // Auto-select first team if none selected
       setSelectedTeamId((prev) => prev ?? teams[0]?.id ?? null);
     } catch (e) {
-        console.warn("[teams] load error", e);
-        setCoachTeams([]);
-        setTeamLoadError(e instanceof Error ? e.message : String(e));
-      } finally {
+      console.warn("[teams] load error", e);
+      setCoachTeams([]);
+      setTeamLoadError(e instanceof Error ? e.message : String(e));
+    } finally {
       setLoadingTeams(false);
     }
   }
 
   /** Refresh sessions for the selected day */
-  const refreshDayList = React.useCallback(async (yyyyMmDd: string) => {
-    if (!coachTeams.length) {
-      setSessions([]);
-      return;
-    }
-    const list = await loadDaySessionsShared(coachTeams, yyyyMmDd);
-    setSessions(list);
-  }, [coachTeams]);
+  const refreshDayList = React.useCallback(
+    async (yyyyMmDd: string) => {
+      if (!coachTeams.length) {
+        setSessions([]);
+        return;
+      }
+      const list = await loadDaySessionsShared(coachTeams, yyyyMmDd);
+      setSessions(list);
+    },
+    [coachTeams]
+  );
 
   const refreshMonthDots = React.useCallback(
-    async (yyyyMmDd: string, highlightedDate?: string, selectedOn?: boolean) => {
+    async (
+      yyyyMmDd: string,
+      highlightedDate?: string,
+      selectedOn?: boolean
+    ) => {
       if (!coachTeams.length) {
         setMarked({});
         return;
       }
-      const dots: MonthDotMap = await buildMonthDotsShared(coachTeams, yyyyMmDd);
+      const dots: MonthDotMap = await buildMonthDotsShared(
+        coachTeams,
+        yyyyMmDd
+      );
       const newMarked: Record<string, any> = {};
       for (const [day, v] of Object.entries(dots)) {
         newMarked[day] = { marked: true, dots: v.dots };
       }
       const on = selectedOn ?? hasSelection;
-      const sel = on ? highlightedDate ?? selectedDate : toLocalYmd(new Date());
+      const sel = on
+        ? (highlightedDate ?? selectedDate)
+        : toLocalYmd(new Date());
       if (sel) {
         newMarked[sel] = {
           ...(newMarked[sel] || {}),
@@ -229,6 +355,7 @@ export default function CalendarScreen() {
           selectedTextColor: "#ffffff",
         };
       }
+
       setMarked(newMarked);
     },
     [coachTeams, hasSelection, selectedDate]
@@ -259,14 +386,17 @@ export default function CalendarScreen() {
     [focusHandled, refreshDayList, refreshMonthDots]
   );
 
-    const focusByEventId = React.useCallback(async () => {
+  const focusByEventId = React.useCallback(async () => {
     if (!focusEventId) return;
     if (appliedFocusIdRef.current === String(focusEventId)) return;
 
     const doc = await getDocument<any>(String(focusEventId), "teamSessions");
     const ts = doc?.startAt;
-    const startAt: Date | null =
-      ts?.toDate ? ts.toDate() : (ts instanceof Date ? ts : null);
+    const startAt: Date | null = ts?.toDate
+      ? ts.toDate()
+      : ts instanceof Date
+        ? ts
+        : null;
     if (!startAt) return;
 
     const y = startAt.getFullYear();
@@ -283,7 +413,7 @@ export default function CalendarScreen() {
       setFocusHandled(() => false);
       focusByEventId();
       return () => {};
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focusEventId, focusByEventId])
   );
 
@@ -382,8 +512,7 @@ export default function CalendarScreen() {
     start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
     const end = parseYmd(draftDate);
     end.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
-    if (end <= start)
-      return Alert.alert("End time must be after start time.");
+    if (end <= start) return Alert.alert("End time must be after start time.");
 
     const teamNameSafe =
       coachTeams.find((t) => t.id === selectedTeamId)?.name ??
@@ -434,22 +563,26 @@ export default function CalendarScreen() {
 
   /** Delete a session */
   async function askDelete(s: DaySession) {
-    Alert.alert("Delete this session?", "This will remove it for all coaches.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        onPress: async () => {
-          try {
-            await deleteTeamSessionDoc(s.id);
-            await refreshDayList(selectedDate);
-            await refreshMonthDots(visibleMonth, selectedDate, true);
-          } catch (e: any) {
-            console.error(e);
-            Alert.alert("Delete failed", e?.message ?? String(e));
-          }
+    Alert.alert(
+      "Delete this session?",
+      "This will remove it for all coaches.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          onPress: async () => {
+            try {
+              await deleteTeamSessionDoc(s.id);
+              await refreshDayList(selectedDate);
+              await refreshMonthDots(visibleMonth, selectedDate, true);
+            } catch (e: any) {
+              console.error(e);
+              Alert.alert("Delete failed", e?.message ?? String(e));
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   }
 
   return (
@@ -582,11 +715,21 @@ export default function CalendarScreen() {
                 )}
 
                 <View style={styles.actionRow}>
-                  <TouchableOpacity onPress={() => askDelete(s)} style={[styles.actionBtn, styles.deleteBtn]}>
-                    <Text style={[styles.actionText, { color: "#ffffff" }]}>Delete Session</Text>
+                  <TouchableOpacity
+                    onPress={() => askDelete(s)}
+                    style={[styles.actionBtn, styles.deleteBtn]}
+                  >
+                    <Text style={[styles.actionText, { color: "#ffffff" }]}>
+                      Delete Session
+                    </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => openEdit(s)} style={[styles.actionBtn, styles.editBtn]}>
-                    <Text style={[styles.actionText, { color: "#468189" }]}>Edit Session</Text>
+                  <TouchableOpacity
+                    onPress={() => openEdit(s)}
+                    style={[styles.actionBtn, styles.editBtn]}
+                  >
+                    <Text style={[styles.actionText, { color: "#468189" }]}>
+                      Edit Session
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -656,28 +799,62 @@ export default function CalendarScreen() {
 
           {/* details */}
           <View style={styles.fieldBlock}>
-            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
-              <MaterialCommunityIcons name="calendar-month-outline" size={20} color="#031926" style={{ marginRight: 6 }} />
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                marginBottom: 6,
+              }}
+            >
+              <MaterialCommunityIcons
+                name="calendar-month-outline"
+                size={20}
+                color="#031926"
+                style={{ marginRight: 6 }}
+              />
               <Text style={styles.lineLeft}>
                 {weekdayName(parseYmd(draftDate))},{" "}
-                {parseYmd(draftDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                {parseYmd(draftDate).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })}
               </Text>
             </View>
 
             <View style={{ flexDirection: "row", marginBottom: 4 }}>
-              <Text style={[styles.timeHalf, { marginLeft: 4 }]}>Start Time</Text>
+              <Text style={[styles.timeHalf, { marginLeft: 4 }]}>
+                Start Time
+              </Text>
               <View style={{ width: 12 }} />
-              <Text style={[styles.timeHalf, { marginLeft: 30 }]}>End Time</Text>
+              <Text style={[styles.timeHalf, { marginLeft: 30 }]}>
+                End Time
+              </Text>
             </View>
 
             {/* time pickers */}
             <View style={styles.inputRow}>
-              <TouchableOpacity onPress={() => openTimePicker("start")} style={[styles.input]}>
-                <Text>{startTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text>
+              <TouchableOpacity
+                onPress={() => openTimePicker("start")}
+                style={[styles.input]}
+              >
+                <Text>
+                  {startTime.toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </Text>
               </TouchableOpacity>
               <Text style={styles.timeDash}> — </Text>
-              <TouchableOpacity onPress={() => openTimePicker("end")} style={[styles.input]}>
-                <Text>{endTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text>
+              <TouchableOpacity
+                onPress={() => openTimePicker("end")}
+                style={[styles.input]}
+              >
+                <Text>
+                  {endTime.toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </Text>
               </TouchableOpacity>
             </View>
             <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4 }}>
@@ -685,26 +862,65 @@ export default function CalendarScreen() {
             </Text>
 
             {/* teams */}
-            {loadingTeams && <Text style={{ color: "#888", marginTop: 6, marginLeft: 12 }}>Loading teams…</Text>}
-            {teamLoadError && <Text style={{ color: "#c00", marginTop: 6, marginLeft: 12 }}>Failed to load teams: {teamLoadError}</Text>}
+            {loadingTeams && (
+              <Text style={{ color: "#888", marginTop: 6, marginLeft: 12 }}>
+                Loading teams…
+              </Text>
+            )}
+            {teamLoadError && (
+              <Text style={{ color: "#c00", marginTop: 6, marginLeft: 12 }}>
+                Failed to load teams: {teamLoadError}
+              </Text>
+            )}
 
-            <TeamChips teams={coachTeams} value={selectedTeamId} onChange={(id) => setSelectedTeamId(id)} />
+            <TeamChips
+              teams={coachTeams}
+              value={selectedTeamId}
+              onChange={(id) => setSelectedTeamId(id)}
+            />
 
             <View style={[styles.sectionDivider, { marginTop: 14 }]} />
 
             {/* location */}
             <View style={[styles.inputRow, { marginTop: 15 }]}>
-              <View style={{ width: 110, flexDirection: "row", alignItems: "center" }}>
-                <MaterialCommunityIcons name="map-marker" size={18} color="#031926" style={{ marginRight: 3 }} />
+              <View
+                style={{
+                  width: 110,
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="map-marker"
+                  size={18}
+                  color="#031926"
+                  style={{ marginRight: 3 }}
+                />
                 <Text style={{ color: "#031926" }}>Add location</Text>
               </View>
-              <TextInput placeholder="Add a location" value={location} onChangeText={setLocation} style={styles.input} />
+              <TextInput
+                placeholder="Add a location"
+                value={location}
+                onChangeText={setLocation}
+                style={styles.input}
+              />
             </View>
 
             {/* notes */}
             <View style={styles.inputRow}>
-              <View style={{ width: 110, flexDirection: "row", alignItems: "center" }}>
-                <MaterialCommunityIcons name="note-text-outline" size={18} color="#031926" style={{ marginRight: 4 }} />
+              <View
+                style={{
+                  width: 110,
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="note-text-outline"
+                  size={18}
+                  color="#031926"
+                  style={{ marginRight: 4 }}
+                />
                 <Text style={{ color: "#031926" }}>Add note</Text>
               </View>
 
@@ -722,7 +938,9 @@ export default function CalendarScreen() {
 
       {savedBanner && (
         <View style={styles.savedAlert}>
-          <Text style={{ color: "#ffffff", fontWeight: "600" }}>The session has been saved</Text>
+          <Text style={{ color: "#ffffff", fontWeight: "600" }}>
+            The session has been saved
+          </Text>
         </View>
       )}
     </View>

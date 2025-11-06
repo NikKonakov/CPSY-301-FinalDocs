@@ -1,3 +1,31 @@
+/**
+ * @fileoverview Athlete Messenger - Chat list and creation screen
+ *
+ * Features:
+ * - Real-time chat list with latest messages
+ * - Create new chats with coaches or teammates
+ * - Avatar colors based on name hash
+ * - Unread message indicators (TODO)
+ * - Search/filter chats (TODO)
+ *
+ * Similar to coach messenger but athlete-focused:
+ * - Chat with assigned coaches
+ * - Chat with teammates
+ * - Team-based conversations
+ *
+ * Data Sources:
+ * - Firestore: chats collection (real-time listeners)
+ * - Firestore: users collection (for chat creation)
+ *
+ * TODO: Add unread message counts
+ * TODO: Implement chat search
+ * TODO: Add chat archiving
+ * TODO: Show online status indicators
+ * TODO: Extract utility functions to shared file
+ *
+ * Navigation: Accessed from athlete chat tab
+ */
+
 import {
   Select,
   SelectContent,
@@ -24,6 +52,7 @@ import {
   Timestamp,
   where,
 } from "@react-native-firebase/firestore";
+import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -36,7 +65,17 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// Returns a pastel color based on the hash of the name.
+/**
+ * getAvatarColor - Generates consistent pastel color from name hash
+ *
+ * Creates deterministic color for each unique name
+ * Same name always produces same color
+ *
+ * TODO: Move to shared utilities file
+ *
+ * @param name - User or team name
+ * @returns HSL color string (pastel)
+ */
 export function getAvatarColor(name: string): string {
   const normalized = (typeof name === "string" ? name : "")
     .trim()
@@ -51,13 +90,27 @@ export function getAvatarColor(name: string): string {
   return `hsl(${hue}, 70%, 85%)`;
 }
 
-// Generates a random pastel color.
+/**
+ * getRandomPastelColor - Generates random pastel color
+ *
+ * Used for fallback when name is unavailable
+ *
+ * TODO: Move to shared utilities file
+ *
+ * @returns HSL color string (pastel)
+ */
 export function getRandomPastelColor(): string {
   const hue = Math.floor(Math.random() * 360);
   return `hsl(${hue}, 70%, 85%)`;
 }
 
-// Avatar component for displaying user icon with a colored background.
+/**
+ * Avatar - User/team avatar with colored background
+ *
+ * Displays user icon with consistent color based on name
+ *
+ * @param name - User or team name for color generation
+ */
 function Avatar({ name }: { name: string }) {
   const color = getAvatarColor(name);
   console.log(`[Avatar] Rendering avatar for "${name}" with color "${color}"`);
@@ -71,7 +124,16 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
-// Redirects to the chat screen with the given chatId and optional chatName.
+/**
+ * redirectToChat - Navigates to individual chat screen
+ *
+ * Opens chat conversation with specified ID
+ * Passes chat name as parameter for header display
+ *
+ * @param chatId - Firestore chat document ID
+ * @param chatName - Display name for chat header
+ * @param isTest - Test mode flag (prevents actual navigation)
+ */
 export function redirectToChat(
   chatId: string,
   chatName: string = "",
@@ -84,7 +146,7 @@ export function redirectToChat(
     return;
   }
   router.push({
-    pathname: `./chat/${chatId}`, // navigate to the dynamic [chatId] route in the same folder
+    pathname: `./chat/${chatId}`,
     params: { name: chatName },
   });
   if (isTest) {
@@ -94,9 +156,16 @@ export function redirectToChat(
   }
 }
 
-// Messenger main component for chat list and chat creation.
+/**
+ * Messenger - Main chat list component
+ *
+ * State:
+ * - showInput: Controls visibility of chat creation modal
+ * - users: Available users for chat creation
+ * - chats: All chat conversations (real-time from Firestore)
+ */
 export default function Messenger() {
-  // Popup state and input
+  /** Controls chat creation modal visibility */
   const [showInput, setShowInput] = useState(false);
   const [isLoading, setLoading] = useState(true);
   const [selectedTeamOrUser, setSelectedTeamOrUser] = useState<
@@ -108,8 +177,7 @@ export default function Messenger() {
     useChatContext();
 
   // Firestore user management
-  const userArray = useSession().userData as FirebaseAuthUser[];
-  const sessionUser = userArray[0] as FirebaseAuthUser;
+  const sessionUser = useSession().userData as FirebaseAuthUser;
 
   // Helper function to get conversations as sorted array
   const getConversationsArray = (): ChatX[] => {
@@ -166,13 +234,19 @@ export default function Messenger() {
     targetUserIds: string[],
     isGroupChat: boolean
   ): Promise<Chat | null> => {
+    // Guard check for sessionUser
+    if (!sessionUser?.id) {
+      console.error("[handleExistingChat] sessionUser is not available");
+      return null;
+    }
+
     // Get all conversations where the current user is a member
     const returnedConversations = await getDocuments<Chat>(
       "",
       query(
         collection(DB, "conversations"),
         where("isGroupChat", "==", isGroupChat),
-        where("memberIds", "array-contains", sessionUser?.id)
+        where("memberIds", "array-contains", sessionUser.id)
       ),
       IS_TEST_LOGGING_ENABLED
     );
@@ -272,6 +346,17 @@ export default function Messenger() {
       handleLocalReroute(chatId, trimmedName);
     } catch (error) {
       console.error("[handleAddChat] Error adding chat:", error);
+      Sentry.captureException(error, {
+        tags: {
+          feature: "messenger",
+          action: "add-chat",
+          role: "athlete",
+        },
+        extra: {
+          targetUserCount: inputObject?.length || 0,
+        },
+      });
+      Alert.alert("Error", "Failed to create chat. Please try again.");
     }
   };
 
@@ -290,6 +375,17 @@ export default function Messenger() {
 
   // Listen for Firestore updates
   useEffect(() => {
+    // Guard: Don't set up listeners if sessionUser is not available
+    if (!sessionUser?.id) {
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log(
+          "[Messenger] useEffect: Skipping - sessionUser not available yet"
+        );
+      }
+      setLoading(false);
+      return;
+    }
+
     if (IS_TEST_LOGGING_ENABLED) {
       console.log("[Messenger] useEffect: Setting up Firestore listeners.");
     }
@@ -300,7 +396,7 @@ export default function Messenger() {
       query(
         collection(DB, "conversations"),
         where("isDeleted", "==", false),
-        where("memberIds", "array-contains", sessionUser?.id as string),
+        where("memberIds", "array-contains", sessionUser.id),
         orderBy("updatedAt", "desc")
       ),
       (snapshot) => {
@@ -376,6 +472,17 @@ export default function Messenger() {
                   `[chatId: ${conv.id}] Error listening to messages:`,
                   error
                 );
+                Sentry.captureException(error, {
+                  tags: {
+                    feature: "messenger",
+                    action: "listen-messages",
+                    role: "athlete",
+                  },
+                  extra: {
+                    chatId: conv.id,
+                    chatName: conv.name,
+                  },
+                });
               }
             );
           });

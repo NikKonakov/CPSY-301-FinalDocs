@@ -26,6 +26,7 @@ import {
   statusCodes,
   User,
 } from "@react-native-google-signin/google-signin";
+import * as Sentry from "@sentry/react-native";
 import * as React from "react";
 import {
   createContext,
@@ -53,7 +54,7 @@ type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
   session: string | null;
-  userData: FirebaseAuthUser[] | null;
+  userData: FirebaseAuthUser | null;
   isLoading: boolean;
 };
 
@@ -129,6 +130,16 @@ async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
     }
   } catch (e) {
     console.error(`CTX:=> Error has occured: ${e}`);
+    Sentry.captureException(e, {
+      tags: {
+        feature: "authentication",
+        action: "sign-in-persistence",
+      },
+      extra: {
+        email: email,
+        hasUser: authPayload.user !== null,
+      },
+    });
   }
 }
 
@@ -213,6 +224,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
           }
         } catch (error) {
           console.error("RN_LOGIN_ERROR", error);
+          Sentry.captureException(error, {
+            tags: {
+              feature: "authentication",
+              action: "google-sign-in",
+            },
+            extra: {
+              errorCode: isErrorWithCode(error) ? error.code : "unknown",
+            },
+          });
           if (isErrorWithCode(error)) {
             switch (error.code) {
               case statusCodes.IN_PROGRESS:
@@ -237,20 +257,37 @@ export function SessionProvider({ children }: PropsWithChildren) {
         // Get the current signed-in user from Google Sign-In
         const currentUser = GoogleSignin.getCurrentUser() as User;
         const handleExistingGoogleSession = async (currentUser: User) => {
-          // Persist user in Firestore and get their Firestore ID
-          const userId = await manageFirestoreSignInPersistence(
-            parseUserToPayload(currentUser)
-          );
-          // Fetch the user data from Firestore and save it in context
-          setUserData(
-            await getDocument<FirebaseAuthUser>(userId as string, "authUsers")
-          );
-          // Optionally, update session as well
-          await setSession(
-            JSON.stringify(
+          try {
+            // Persist user in Firestore and get their Firestore ID
+            const userId = await manageFirestoreSignInPersistence(
+              parseUserToPayload(currentUser)
+            );
+            // Fetch the user data from Firestore and save it in context
+            setUserData(
               await getDocument<FirebaseAuthUser>(userId as string, "authUsers")
-            )
-          );
+            );
+            // Optionally, update session as well
+            await setSession(
+              JSON.stringify(
+                await getDocument<FirebaseAuthUser>(
+                  userId as string,
+                  "authUsers"
+                )
+              )
+            );
+          } catch (error) {
+            console.error("[handleExistingGoogleSession] Error:", error);
+            Sentry.captureException(error, {
+              tags: {
+                feature: "authentication",
+                action: "existing-session",
+              },
+              extra: {
+                userId: currentUser?.user?.id,
+                email: currentUser?.user?.email,
+              },
+            });
+          }
         };
 
         if (currentUser) {
@@ -292,6 +329,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
           return unsubscribe;
         } catch (e) {
           console.error(`[ctx.tsx:fetchAndSubscribe] Error occurred: ${e}`);
+          Sentry.captureException(e);
         }
       };
 

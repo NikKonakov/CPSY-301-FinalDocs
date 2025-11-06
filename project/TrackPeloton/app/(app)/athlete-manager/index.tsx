@@ -1,12 +1,12 @@
 import { useSession } from "@/context/authContext";
 import {
-  getTeamsByCoachOrMemberIds,
   addDocument,
-  updateDocument,
+  addMemberToTeam,
   deleteTeamAndUnassignMembers,
   getAthletesLite,
-  addMemberToTeam,
+  getTeamsByCoachOrMemberIds,
   removeMemberFromTeam,
+  updateDocument,
 } from "@/firebase/firestoreFunctions";
 import styles from "@/styles/athlete-manager.style";
 import { AthleteListItem } from "@/types/athleteTypes";
@@ -88,7 +88,6 @@ export default function AthleteManagerScreen() {
     return allAthletes.filter((a) => !assignedIdSet.has(a.id));
   }, [allAthletes, assigned, selectedTeamId]);
 
-
   // UI
   const [loading, setLoading] = useState(true);
   const [loadingMembers, setLoadingMembers] = useState(false);
@@ -143,7 +142,7 @@ export default function AthleteManagerScreen() {
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
       },
-      "teams",
+      "teams"
     );
 
     setNewTeamName("");
@@ -172,7 +171,7 @@ export default function AthleteManagerScreen() {
         description: editingDesc || "",
         updatedAt: Timestamp.now(),
       },
-      "teams",
+      "teams"
     );
 
     cancelEdit();
@@ -195,12 +194,15 @@ export default function AthleteManagerScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              const { updatedCount } = await deleteTeamAndUnassignMembers(teamId, {
-                userCollectionName: "authUsers",
-                teamCollectionName: "teams",
-                userTeamIdField: "teamId",
-                autoTimestampUpdatedAt: true,
-              });
+              const { updatedCount } = await deleteTeamAndUnassignMembers(
+                teamId,
+                {
+                  userCollectionName: "authUsers",
+                  teamCollectionName: "teams",
+                  userTeamIdField: "teamId",
+                  autoTimestampUpdatedAt: true,
+                }
+              );
 
               if (selectedTeamId === teamId) {
                 setSelectedTeamId(null);
@@ -209,7 +211,6 @@ export default function AthleteManagerScreen() {
               }
 
               await Promise.all([reloadTeams(), reloadAllAthletes()]);
-
             } catch (e) {
               console.error("Failed to delete team & unassign members", e);
               Alert.alert(
@@ -223,15 +224,18 @@ export default function AthleteManagerScreen() {
     );
   }
 
-async function reloadAllAthletes() {
-  setLoadingMembers(true);
-  try {
-    const list = await getAthletesLite({ collectionName: "authUsers", roleField: "role" });
-    setAllAthletes(list);
-  } finally {
-    setLoadingMembers(false);
+  async function reloadAllAthletes() {
+    setLoadingMembers(true);
+    try {
+      const list = await getAthletesLite({
+        collectionName: "authUsers",
+        roleField: "role",
+      });
+      setAllAthletes(list);
+    } finally {
+      setLoadingMembers(false);
+    }
   }
-}
 
   function ColorPalette({
     value,
@@ -263,13 +267,13 @@ async function reloadAllAthletes() {
   async function assignAthlete(userId: string) {
     if (!selectedTeamId) return;
 
-      await Promise.all([
-        updateDocument(
-          { id: userId, teamId: selectedTeamId, updatedAt: Timestamp.now() },
-          "authUsers",
-        ),
-        addMemberToTeam(selectedTeamId, userId),
-      ]);
+    await Promise.all([
+      updateDocument(
+        { id: userId, teamId: selectedTeamId, updatedAt: Timestamp.now() },
+        "authUsers"
+      ),
+      addMemberToTeam(selectedTeamId, userId),
+    ]);
 
     await Promise.all([reloadAllAthletes(), reloadTeams()]);
   }
@@ -277,13 +281,13 @@ async function reloadAllAthletes() {
   async function unassignAthlete(userId: string) {
     if (!selectedTeamId) return;
 
-      await Promise.all([
-        updateDocument(
-          { id: userId, teamId: null, updatedAt: Timestamp.now() },
-          "authUsers",
-        ),
-        removeMemberFromTeam(selectedTeamId, userId),
-      ]);
+    await Promise.all([
+      updateDocument(
+        { id: userId, teamId: null, updatedAt: Timestamp.now() },
+        "authUsers"
+      ),
+      removeMemberFromTeam(selectedTeamId, userId),
+    ]);
     await Promise.all([reloadAllAthletes(), reloadTeams()]);
   }
 

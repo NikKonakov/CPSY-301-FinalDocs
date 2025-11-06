@@ -1,19 +1,31 @@
+import { DB } from "@/firebase/firestoreFunctions";
 import type { SessionItem } from "@/types/dbTypes";
 import {
   collection,
-  DocumentData,
   onSnapshot,
   orderBy,
   query,
-  Query,
   Timestamp,
   where,
-} from "firebase/firestore";
-import { useEffect, useMemo, useRef, useState } from "react";
+} from "@react-native-firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
 
-import { db } from "@/firebase/firebaseConfig";
-
-/** Firestore limits 10 in a single query -> split teamIds into chunks of 10 and merge results */
+/**
+ * Fetches and manages athlete training sessions from Firestore with real-time updates.
+ * Handles Firestore's 10-item "in" query limit by chunking team IDs.
+ *
+ * @param opts - Configuration with teamIds, from date, and to date
+ * @returns Array of sessions sorted by start date
+ *
+ * @example
+ * ```tsx
+ * const sessions = useAthleteCalendar({
+ *   teamIds: ['team1', 'team2'],
+ *   from: new Date('2025-10-01'),
+ *   to: new Date('2025-10-31')
+ * });
+ * ```
+ */
 export function useAthleteCalendar(opts: {
   teamIds: string[];
   from: Date;
@@ -21,77 +33,79 @@ export function useAthleteCalendar(opts: {
 }) {
   const { teamIds, from, to } = opts;
   const [sessions, setSessions] = useState<SessionItem[]>([]);
-  const unsubRef = useRef<(() => void)[]>([]);
 
+  // Create stable string representation for dependency tracking
+  const teamIdsKey = useMemo(() => teamIds.join(","), [teamIds]);
+  const fromKey = useMemo(() => from.getTime(), [from]);
+  const toKey = useMemo(() => to.getTime(), [to]);
+
+  // Chunk team IDs into groups of 10 for Firestore "in" query limit
   const chunks = useMemo(() => {
-    const arr: string[][] = [];
-    for (let i = 0; i < teamIds.length; i += 10)
-      arr.push(teamIds.slice(i, i + 10));
-    return arr.length ? arr : [[]];
-  }, [JSON.stringify(teamIds)]);
+    if (!teamIds.length) return [];
+    const result: string[][] = [];
+    for (let i = 0; i < teamIds.length; i += 10) {
+      result.push(teamIds.slice(i, i + 10));
+    }
+    return result;
+  }, [teamIdsKey]);
+
+  // Memoize timestamps to avoid recreation
+  const startTs = useMemo(() => Timestamp.fromDate(from), [fromKey]);
+  const endTs = useMemo(() => Timestamp.fromDate(to), [toKey]);
 
   useEffect(() => {
-    // ensure to clean up previous listeners
-    unsubRef.current.forEach((fn) => fn?.());
-    unsubRef.current = [];
-
-    if (!teamIds.length) {
+    if (!chunks.length) {
       setSessions([]);
       return;
     }
 
-    const allData = new Map<string, SessionItem>();
+    const sessionMap = new Map<string, SessionItem>();
+    const unsubscribers: (() => void)[] = [];
 
-    const startTs = Timestamp.fromDate(from);
-    const endTs = Timestamp.fromDate(to);
+    const updateSessions = () => {
+      setSessions(
+        Array.from(sessionMap.values()).sort(
+          (a, b) => a.startAt.getTime() - b.startAt.getTime()
+        )
+      );
+    };
 
-    chunks.forEach((ids) => {
-      if (!ids.length) return;
-
+    chunks.forEach((teamChunk) => {
       const q = query(
-        collection(db, "sessions"),
-        where("teamId", "in", ids),
+        collection(DB, "sessions"),
+        where("teamId", "in", teamChunk),
         where("startAt", "<", endTs),
         where("endAt", ">", startTs),
         orderBy("startAt", "asc")
-      ) as Query<DocumentData>;
+      );
 
-      const unsub = onSnapshot(q, (snap) => {
-        // only update changed / added documents
-        const seen = new Set<string>();
-        snap.forEach((doc) => {
-          seen.add(doc.id);
-          const d = doc.data() as any;
-          allData.set(doc.id, {
-            id: doc.id,
-            teamId: d.teamId,
-            title: d.title,
-            startAt: d.startAt.toDate(),
-            endAt: d.endAt.toDate(),
-            location: d.location ?? undefined,
-            coachNote: d.coachNote ?? undefined,
-          });
+      const unsub = onSnapshot(q, (snapshot) => {
+        snapshot.docChanges().forEach((change: any) => {
+          const { doc } = change;
+          const data = doc.data();
+
+          if (change.type === "removed") {
+            sessionMap.delete(doc.id);
+          } else {
+            sessionMap.set(doc.id, {
+              id: doc.id,
+              teamId: data.teamId,
+              title: data.title,
+              startAt: data.startAt.toDate(),
+              endAt: data.endAt.toDate(),
+              location: data.location,
+              coachNote: data.coachNote,
+            });
+          }
         });
-        // remove deleted documents
-        for (const [id, v] of Array.from(allData.entries())) {
-          if (ids.includes(v.teamId) && !seen.has(id)) allData.delete(id);
-        }
-        // apply sorting
-        setSessions(
-          Array.from(allData.values()).sort(
-            (a, b) => a.startAt.getTime() - b.startAt.getTime()
-          )
-        );
+        updateSessions();
       });
 
-      unsubRef.current.push(unsub);
+      unsubscribers.push(unsub);
     });
 
-    return () => {
-      unsubRef.current.forEach((fn) => fn?.());
-      unsubRef.current = [];
-    };
-  }, [JSON.stringify(chunks), from.getTime(), to.getTime()]);
+    return () => unsubscribers.forEach((unsub) => unsub());
+  }, [chunks, startTs, endTs]);
 
   return sessions;
 }

@@ -1,3 +1,38 @@
+/**
+ * @fileoverview Messenger Main Screen - Chat list and conversation creation
+ *
+ * Features:
+ * - Display list of conversations sorted by most recent activity
+ * - Create new chats with athletes or teams
+ * - Real-time Firestore listeners for conversations and messages
+ * - Avatar generation with consistent colors based on name hash
+ * - Chat deletion and management
+ * - Group chat support (team-based)
+ * - Message preview with unread counts
+ * - Sanitized chat names for display
+ *
+ * Complex Logic:
+ * - Real-time listeners for conversations collection
+ * - Real-time listeners for messages in each conversation
+ * - Chat name sanitization (removes coach name from display)
+ * - Avatar color generation from name hash
+ * - Conversation sorting by latest message time
+ *
+ * Context Integration:
+ * - Uses ChatContext for shared conversation state
+ * - AuthContext for current user information
+ *
+ * Firestore Structure:
+ * - conversations/{conversationId}
+ *   - name, memberIds, teamId, createdBy, updatedAt
+ *   - messages/{messageId} subcollection
+ *
+ * TODO: Consider extracting helper functions to utilities:
+ * - getAvatarColor, getRandomPastelColor
+ * - sanitizeChatName
+ * - redirectToChat
+ */
+
 import {
   Select,
   SelectContent,
@@ -25,6 +60,7 @@ import {
   Timestamp,
   where,
 } from "@react-native-firebase/firestore";
+import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -37,28 +73,50 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// Returns a pastel color based on the hash of the name.
+// === UTILITY FUNCTIONS ===
+// TODO: Move to @/_utils/chatHelpers for reusability
+
+/**
+ * Generate consistent pastel color from name hash
+ * Same name always produces same color for visual consistency
+ *
+ * @param {string} name - User or team name
+ * @returns {string} HSL color string in pastel range
+ */
 export function getAvatarColor(name: string): string {
   const normalized = (typeof name === "string" ? name : "")
     .trim()
     .toLowerCase();
 
+  // Generate hash from name characters
   let hash = 0;
   for (let i = 0; i < normalized.length; i++) {
     hash += normalized.charCodeAt(i);
   }
 
+  // Convert hash to hue (0-360), use pastel saturation/lightness
   const hue = hash % 360;
   return `hsl(${hue}, 70%, 85%)`;
 }
 
-// Generates a random pastel color.
+/**
+ * Generate random pastel color
+ * Used for fallback when name is unavailable
+ *
+ * @returns {string} Random HSL pastel color
+ */
 export function getRandomPastelColor(): string {
   const hue = Math.floor(Math.random() * 360);
   return `hsl(${hue}, 70%, 85%)`;
 }
 
-// Avatar component for displaying user icon with a colored background.
+/**
+ * Avatar component with consistent color coding
+ * Displays user icon on colored circular background
+ *
+ * @param {Object} props
+ * @param {string} props.name - User/team name for color generation
+ */
 function Avatar({ name }: { name: string }) {
   const color = getAvatarColor(name);
   console.log(`[Avatar] Rendering avatar for "${name}" with color "${color}"`);
@@ -72,7 +130,13 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
-// Redirects to the chat screen with the given chatId and optional chatName.
+/**
+ * Navigate to individual chat screen
+ *
+ * @param {string} chatId - Firestore conversation document ID
+ * @param {string} chatName - Display name for header
+ * @param {boolean} isTest - Test mode flag (prevents actual navigation)
+ */
 export function redirectToChat(
   chatId: string,
   chatName: string = "",
@@ -84,10 +148,13 @@ export function redirectToChat(
     );
     return;
   }
+
+  // Navigate to dynamic [chatId] route
   router.push({
-    pathname: `./chat/${chatId}`, // navigate to the dynamic [chatId] route in the same folder
+    pathname: `./chat/${chatId}`,
     params: { name: chatName },
   });
+
   if (isTest) {
     console.log(
       `[redirectToChat] Navigating to chat ${chatId} with name "${chatName}"`
@@ -95,24 +162,46 @@ export function redirectToChat(
   }
 }
 
-// Messenger main component for chat list and chat creation.
+// === MAIN COMPONENT ===
+
+/**
+ * Messenger - Chat list and conversation creation screen
+ *
+ * Main features:
+ * - Lists all conversations for the current coach
+ * - Create new chats with athletes or teams
+ * - Real-time updates via Firestore listeners
+ * - Message previews and timestamps
+ * - Chat sorting by most recent activity
+ *
+ * State Management:
+ * - Uses ChatContext for shared conversation state
+ * - Local state for UI (modal, loading, selections)
+ *
+ * @returns {JSX.Element} Messenger screen with chat list
+ */
 export default function Messenger() {
-  // Popup state and input
+  // === UI STATE ===
+  /** Show/hide new chat creation modal */
   const [showInput, setShowInput] = useState(false);
+  /** Loading state for initial data fetch */
   const [isLoading, setLoading] = useState(true);
+  /** Toggle between individual and group chat creation */
   const [selectIsGroupChat, setSelectIsGroupChat] = useState(false);
+  /** Available teams for group chat creation */
   const [existingTeams, setExistingTeams] = useState<Team[]>([]);
+  /** Selected user(s) or team for new chat */
   const [selectedTeamOrUser, setSelectedTeamOrUser] = useState<
     FirebaseAuthUser[] | Team[] | null
   >(null);
 
-  // Use context state instead of local state
+  // === CONTEXT STATE ===
+  /** Shared conversation state from ChatContext */
   const { selectedChat, setSelectedChat, conversations, setConversations } =
     useChatContext();
 
-  // Firestore user management
-  const userArray = useSession().userData as FirebaseAuthUser[];
-  const sessionUser = userArray[0] as FirebaseAuthUser;
+  /** Current authenticated user */
+  const sessionUser = useSession().userData as FirebaseAuthUser;
 
   // Helper function to get conversations as sorted array
   const getConversationsArray = (): ChatX[] => {
@@ -169,13 +258,19 @@ export default function Messenger() {
     targetUserIds: string[],
     isGroupChat: boolean
   ): Promise<Chat | null> => {
+    // Guard check for sessionUser
+    if (!sessionUser?.id) {
+      console.error("[handleExistingChat] sessionUser is not available");
+      return null;
+    }
+
     // Get all conversations where the current user is a member
     const returnedConversations = await getDocuments<Chat>(
       "",
       query(
         collection(DB, "conversations"),
         where("isGroupChat", "==", isGroupChat),
-        where("memberIds", "array-contains", sessionUser?.id)
+        where("memberIds", "array-contains", sessionUser.id)
       ),
       IS_TEST_LOGGING_ENABLED
     );
@@ -279,6 +374,17 @@ export default function Messenger() {
       handleLocalReroute(chatId, trimmedName);
     } catch (error) {
       console.error("[handleAddChat] Error adding chat:", error);
+      Sentry.captureException(error, {
+        tags: {
+          feature: "messenger",
+          action: "add-chat",
+        },
+        extra: {
+          isGroupChat: isGroupChat,
+          targetUserCount: inputObject?.length || 0,
+        },
+      });
+      Alert.alert("Error", "Failed to create chat. Please try again.");
     }
   };
 
@@ -318,6 +424,17 @@ export default function Messenger() {
 
   // Listen for Firestore updates
   useEffect(() => {
+    // Guard: Don't set up listeners if sessionUser is not available
+    if (!sessionUser?.id) {
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log(
+          "[Messenger] useEffect: Skipping - sessionUser not available yet"
+        );
+      }
+      setLoading(false);
+      return;
+    }
+
     if (IS_TEST_LOGGING_ENABLED) {
       console.log("[Messenger] useEffect: Setting up Firestore listeners.");
     }
@@ -328,7 +445,7 @@ export default function Messenger() {
       query(
         collection(DB, "conversations"),
         where("isDeleted", "==", false),
-        where("memberIds", "array-contains", sessionUser?.id as string),
+        where("memberIds", "array-contains", sessionUser.id),
         orderBy("updatedAt", "desc")
       ),
       (snapshot) => {
@@ -404,6 +521,16 @@ export default function Messenger() {
                   `[chatId: ${conv.id}] Error listening to messages:`,
                   error
                 );
+                Sentry.captureException(error, {
+                  tags: {
+                    feature: "messenger",
+                    action: "listen-messages",
+                  },
+                  extra: {
+                    chatId: conv.id,
+                    chatName: conv.name,
+                  },
+                });
               }
             );
           });
