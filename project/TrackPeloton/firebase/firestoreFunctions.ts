@@ -33,9 +33,35 @@ import {
 // ============================================================================
 // FIRESTORE FUNCTION CALL TRACKING
 // ============================================================================
+//
+// This tracking system automatically monitors all Firestore operations to help
+// identify performance issues, excessive database reads, and memory leaks.
+//
+// FEATURES:
+// - Automatic call tracking for all 24 Firestore functions
+// - Real-time console logging with cumulative counts
+// - Summary views and manual reset capabilities
+// - Multiple access methods (UI buttons, console commands, programmatic)
+//
+// USAGE:
+// 1. Automatic Logs: Check terminal/console for real-time operation logs
+// 2. UI Buttons (Coaches only): Tap avatar → 📊 DB Stats / 🔄 Reset
+// 3. Console Commands: global.firestoreStats.summary() / .reset() / .getCounts()
+// 4. Programmatic: Import logFirestoreCallSummary(), resetFirestoreCallCounts()
+//
+// DEBUGGING TIPS:
+// - Reset counters before testing: global.firestoreStats.reset()
+// - View summary after operations: global.firestoreStats.summary()
+// - High listenToCollection counts indicate memory leaks (missing cleanup)
+// - High getDocument counts suggest need for bulk queries or caching
+//
+// For complete documentation, see: firebase/FIRESTORE_LOGGING.md
+// ============================================================================
 
 /**
- * Counter object to track how many times each Firestore function is called
+ * Counter object to track how many times each Firestore function is called.
+ * All 24 Firestore functions are tracked with cumulative counts since app start
+ * or last manual reset.
  */
 const firestoreCallCounts: Record<string, number> = {
   getDocument: 0,
@@ -65,9 +91,23 @@ const firestoreCallCounts: Record<string, number> = {
 };
 
 /**
- * Tracks and logs function calls
- * @param functionName - Name of the function being called
- * @param details - Optional additional details to log
+ * Tracks and logs Firestore function calls with automatic counting.
+ *
+ * This function is called at the start of every Firestore operation to:
+ * - Increment the cumulative call counter for the function
+ * - Log the operation with call count and contextual details
+ *
+ * The logged information helps identify:
+ * - Performance bottlenecks (excessive calls)
+ * - Memory leaks (growing listener counts)
+ * - Optimization opportunities (consolidate queries)
+ *
+ * @param functionName - Name of the Firestore function being called
+ * @param details - Optional context (collection name, doc ID, query info, etc.)
+ *
+ * @example
+ * trackFunctionCall('getDocument', { collection: 'teams', docId: 'abc123' })
+ * // Output: [Firestore] getDocument called (1x) { collection: 'teams', docId: 'abc123' }
  */
 function trackFunctionCall(functionName: string, details?: any) {
   if (firestoreCallCounts[functionName] !== undefined) {
@@ -81,14 +121,43 @@ function trackFunctionCall(functionName: string, details?: any) {
 }
 
 /**
- * Returns the current call counts for all Firestore functions
+ * Returns the current call counts for all tracked Firestore functions.
+ *
+ * Use this to programmatically access tracking data for analysis,
+ * testing, or custom logging implementations.
+ *
+ * @returns Object containing function names as keys and call counts as values
+ *
+ * @example
+ * const counts = getFirestoreCallCounts();
+ * console.log(`Total getDocument calls: ${counts.getDocument}`);
+ * // Check if optimization worked
+ * if (counts.listenToCollection > 5) {
+ *   console.warn('Too many listener subscriptions!');
+ * }
  */
 export function getFirestoreCallCounts() {
   return { ...firestoreCallCounts };
 }
 
 /**
- * Resets all call counters to zero
+ * Resets all call counters to zero.
+ *
+ * Use this to get fresh measurements when:
+ * - Starting a new test session
+ * - Measuring specific user flows
+ * - Comparing before/after optimization performance
+ *
+ * Available via:
+ * - UI: Tap 🔄 Reset button in user menu (coaches only)
+ * - Console: global.firestoreStats.reset()
+ * - Code: resetFirestoreCallCounts()
+ *
+ * @example
+ * // Measure a specific feature
+ * resetFirestoreCallCounts();
+ * // User performs actions...
+ * logFirestoreCallSummary(); // See what was called
  */
 export function resetFirestoreCallCounts() {
   Object.keys(firestoreCallCounts).forEach((key) => {
@@ -98,7 +167,34 @@ export function resetFirestoreCallCounts() {
 }
 
 /**
- * Logs a summary of all function calls
+ * Logs a formatted summary of all Firestore function calls to the console.
+ *
+ * Displays functions sorted by call count (most called first), showing only
+ * functions that have been called at least once. Includes total call count.
+ *
+ * This is useful for:
+ * - End-of-session performance review
+ * - Identifying the most frequently called operations
+ * - Comparing database usage across different screens/features
+ *
+ * Available via:
+ * - UI: Tap 📊 DB Stats button in user menu (coaches only)
+ * - Console: global.firestoreStats.summary()
+ * - Code: logFirestoreCallSummary()
+ *
+ * @example
+ * // After using a feature
+ * logFirestoreCallSummary();
+ * // Output:
+ * // ========================================
+ * // FIRESTORE FUNCTION CALL SUMMARY
+ * // ========================================
+ * // listenToCollection                  : 3x
+ * // getDocuments                        : 5x
+ * // getDocument                         : 2x
+ * // ----------------------------------------
+ * // TOTAL CALLS: 10
+ * // ========================================
  */
 export function logFirestoreCallSummary() {
   console.log("========================================");
@@ -123,7 +219,20 @@ export function logFirestoreCallSummary() {
   console.log("========================================");
 }
 
-// Make these functions available globally for debugging in dev console
+// ============================================================================
+// GLOBAL DEBUGGING INTERFACE
+// ============================================================================
+// Make tracking functions available globally for easy access in dev console.
+// This enables developers to quickly inspect and debug Firestore operations
+// without modifying code or using UI buttons.
+//
+// Usage in browser DevTools or React Native debugger console:
+// - global.firestoreStats.summary()  → Show formatted summary
+// - global.firestoreStats.reset()    → Reset all counters
+// - global.firestoreStats.getCounts() → Get raw counts object
+//
+// See firebase/FIRESTORE_LOGGING.md for complete documentation.
+// ============================================================================
 if (typeof global !== "undefined") {
   (global as any).firestoreStats = {
     getCounts: getFirestoreCallCounts,
@@ -131,14 +240,18 @@ if (typeof global !== "undefined") {
     summary: logFirestoreCallSummary,
   };
 
-  // Log helpful message on startup
+  // Log helpful startup message to guide developers
   console.log("📊 Firestore call tracking enabled!");
   console.log("💡 Use global.firestoreStats.summary() to view stats");
   console.log("🔄 Use global.firestoreStats.reset() to reset counters");
+  console.log("📖 Full docs: firebase/FIRESTORE_LOGGING.md");
 }
 
 // ============================================================================
 // FIRESTORE DATABASE REFERENCES
+// ============================================================================
+// Centralized Firestore database instance and collection references.
+// Import these constants instead of creating new references to ensure consistency.
 // ============================================================================
 
 export const DB = getFirestore();
@@ -150,16 +263,36 @@ export const DB_COLLECTION_EVENTS = collection(DB, "events");
 export const DB_COLLECTION_COACHES = collection(DB, "coaches");
 export const DB_COLLECTION_USERS = collection(DB, "users");
 
+// ============================================================================
+// CORE FIRESTORE OPERATIONS
+// ============================================================================
+// All functions below include automatic call tracking. Each function logs:
+// - Function name and call count
+// - Collection/document details
+// - Query parameters (where applicable)
+//
+// See firebase/FIRESTORE_LOGGING.md for monitoring and optimization guidance.
+// ============================================================================
+
 /**
- * Retrieves a document from a specified Firestore collection by its ID.
+ * Retrieves a single document from a Firestore collection by its ID.
  *
- * @template T - The type of the document data.
- * @param docId - The ID of the document to fetch.
- * @param pCollection - The name of the Firestore collection.
- * @param isTest - Optional flag to enable logging for testing purposes. Defaults to `false`.
- * @returns A promise that resolves to the document data merged with its ID, or `null` if the document does not exist.
+ * Automatically tracked for performance monitoring. Use this for fetching
+ * individual documents. For multiple documents, prefer `getDocuments` with
+ * a query to reduce database reads.
  *
- * @generated This documentation was generated by an AI assistant
+ * @template T - The type of the document data
+ * @param docId - The ID of the document to fetch
+ * @param pCollection - The name of the Firestore collection
+ * @param isTest - Optional flag to enable verbose logging for testing (default: false)
+ * @returns Promise resolving to the document data with ID, or null if not found
+ *
+ * @example
+ * const user = await getDocument<FirebaseAuthUser>('user123', 'authUsers');
+ * if (user) {
+ *   console.log(user.email); // Document data
+ *   console.log(user.id);    // Document ID
+ * }
  */
 export const getDocument = async <T>(
   docId: string,
@@ -209,15 +342,28 @@ export const getDocument = async <T>(
 };
 
 /**
- * Retrieves documents from a specified Firestore collection using optional query constraints.
+ * Retrieves multiple documents from a Firestore collection using query constraints.
  *
- * @template T - The type of the document data returned.
- * @param pCollection - The name of the Firestore collection to query.
- * @param queryConstraints - Optional Firestore query constraints. Defaults to querying the entire collection.
- * @param isTest - If true, logs the snapshot and returned collection for debugging purposes.
- * @returns A promise that resolves to an array of documents, each containing the document data and its Firestore ID.
+ * Automatically tracked for performance monitoring. Prefer this over multiple
+ * `getDocument` calls when fetching related documents. Use query constraints
+ * to filter results and reduce unnecessary data transfer.
  *
- * @generated This documentation was generated by an AI assistant
+ * @template T - The type of the document data
+ * @param pCollection - The name of the Firestore collection to query
+ * @param queryConstraints - Firestore query (e.g., where, orderBy, limit). Defaults to entire collection
+ * @param isTest - If true, logs snapshot and results for debugging
+ * @returns Promise resolving to array of documents with IDs
+ *
+ * @example
+ * // Get all active teams for a user
+ * const teams = await getDocuments<Team>(
+ *   'teams',
+ *   query(
+ *     collection(DB, 'teams'),
+ *     where('memberIds', 'array-contains', userId),
+ *     where('isActive', '==', true)
+ *   )
+ * );
  */
 export const getDocuments = async <T extends FirebaseReturnedDocument>(
   pCollection: string,
@@ -263,20 +409,43 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
 };
 
 /**
- * Listens to real-time updates from a Firestore collection and updates state via a setter function.
+ * Sets up a real-time listener for a Firestore collection with automatic updates.
  *
- * @param setterFunction - The function to call with the updated collection data.
- * @param pCollection - The name of the Firestore collection to listen to.
- * @param queryConstraints - Optional Firestore query constraints to filter the collection. Defaults to querying the entire collection.
- * @param isTest - If true, enables verbose logging for debugging and testing purposes. Defaults to false.
- * @returns A function to unsubscribe from the Firestore listener.
+ * **IMPORTANT**: This function creates a persistent connection to Firestore.
+ * Always call the returned unsubscribe function in cleanup to prevent memory leaks.
+ * Multiple calls without cleanup will show up in tracking as increasing counts.
  *
- * @remarks
- * This function uses Firestore's `onSnapshot` to listen for changes in the specified collection.
- * The setter function will be called with an array of documents, each including its data and `id`.
- * Logging is enabled if `isTest` is set to true.
+ * Automatically tracked for performance monitoring. Growing call counts for this
+ * function indicate memory leaks from missing unsubscribe calls.
  *
- * @generated This documentation was generated by an AI assistant
+ * @template T - The type of the document data
+ * @param setterFunction - Callback invoked with array of documents on each update
+ * @param pCollection - The name of the Firestore collection to listen to
+ * @param queryConstraints - Firestore query to filter results (default: entire collection)
+ * @param isTest - If true, enables verbose logging for debugging
+ * @returns Unsubscribe function - MUST be called in cleanup (useEffect return)
+ *
+ * @example
+ * // ✅ CORRECT: Proper cleanup in useEffect
+ * useEffect(() => {
+ *   const unsubscribe = listenToCollection<Team>(
+ *     (teams) => setTeams(teams),
+ *     'teams',
+ *     query(collection(DB, 'teams'), where('coachId', '==', userId))
+ *   );
+ *
+ *   // Critical: Always return cleanup function
+ *   return () => {
+ *     if (unsubscribe) unsubscribe();
+ *   };
+ * }, [userId]);
+ *
+ * @example
+ * // ❌ WRONG: Missing cleanup causes memory leak
+ * useEffect(() => {
+ *   listenToCollection((teams) => setTeams(teams), 'teams');
+ *   // Missing return statement!
+ * }, []);
  */
 export const listenToCollection = <T>(
   setterFunction: Function,
