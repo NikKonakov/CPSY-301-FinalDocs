@@ -29,14 +29,12 @@ import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
 import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/authTypes";
 import {
   collection,
   FirebaseFirestoreTypes,
   query,
 } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
-import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
@@ -97,7 +95,8 @@ export default function HomeScreen() {
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
 
   // Firebase auth user for Firestore queries
-  const sessionUser = useSession().userData as FirebaseAuthUser;
+  const { userData: sessionUser } = useSession();
+
   // Debug logging
   if (IS_TEST_LOGGING_ENABLED) {
     try {
@@ -132,9 +131,10 @@ export default function HomeScreen() {
    * Filters sessions created by current coach and sorts by start time
    */
   useEffect(() => {
-    if (!sessionUser.id) {
-      console.error("[COACH HOME] No session user ID found.");
-      Sentry.captureMessage("Coach Home: Missing session user ID");
+    if (!sessionUser?.id) {
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log("[COACH HOME] Waiting for session user data...");
+      }
       return;
     }
 
@@ -147,9 +147,11 @@ export default function HomeScreen() {
 
     // Set up Firestore listener
     const unsubscribe = listenToCollection(setCards, "", q);
-    console.log("[COACH HOME] Subscribed to sessions:", cards);
+    if (IS_TEST_LOGGING_ENABLED) {
+      console.log("[COACH HOME] Subscribed to sessions");
+    }
     return () => unsubscribe();
-  }, []);
+  }, [sessionUser?.id]);
 
   /**
    * Filter sessions based on selected time range (Today or This Week)

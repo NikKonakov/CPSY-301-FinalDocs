@@ -9,6 +9,10 @@ import {
 import { Text } from "@/components/ui/text";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
+import {
+  logFirestoreCallSummary,
+  resetFirestoreCallCounts,
+} from "@/firebase/firestoreFunctions";
 import { cn } from "@/lib/utils";
 import { MOCK_USER } from "@/mock/constants";
 import { FirebaseAuthUser } from "@/types/authTypes";
@@ -148,6 +152,30 @@ export function UserMenu() {
                   Go To Athlete Manager
                 </Text>
               </Button>
+              {IS_TEST_LOGGING_ENABLED && (
+                <View className="flex-row gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 border border-amber-300 bg-amber-50"
+                    onPress={() => {
+                      logFirestoreCallSummary();
+                    }}
+                  >
+                    <Text className="text-center text-xs">📊 DB Stats</Text>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 border border-red-300 bg-red-50"
+                    onPress={() => {
+                      resetFirestoreCallCounts();
+                    }}
+                  >
+                    <Text className="text-center text-xs">🔄 Reset</Text>
+                  </Button>
+                </View>
+              )}
             </View>
           )}
         </View>

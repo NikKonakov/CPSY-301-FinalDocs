@@ -201,27 +201,36 @@ function getEmailFromSession(session: string | null): string | null {
 
 export function SessionProvider({ children }: PropsWithChildren) {
   const [[isLoading, session], setSession] = useStorageState("auth");
-  const [userData, setUserData] = useState<FirebaseAuthUser | null>(null);
+  const [userData, setUserData] = useState<FirebaseAuthUser | null>(() => {
+    // Initialize userData from session if available
+    if (!session) return null;
+    try {
+      const parsed = JSON.parse(session);
+      return parsed?.id && parsed?.email ? (parsed as FirebaseAuthUser) : null;
+    } catch {
+      return null;
+    }
+  });
   const userEmailRef = useRef<string | null>(null);
 
-  // Effect 1: Parse session and initialize userData
+  // Effect 1: Validate session format and sync initial userData
   useEffect(() => {
     if (!session) {
       setUserData(null);
+      userEmailRef.current = null;
       return;
     }
 
     try {
       const parsed = JSON.parse(session);
-      if (parsed?.id) {
-        setUserData(parsed as FirebaseAuthUser);
-        Sentry.setUser({
-          id: parsed.id,
-          email: parsed.email,
-          username: parsed.name,
-        });
-      } else {
+      if (!parsed?.id || !parsed?.email) {
+        // Invalid session format, clear it
         setSession(null);
+        setUserData(null);
+        userEmailRef.current = null;
+      } else {
+        // Set initial userData from session (will be replaced by Firestore data)
+        setUserData(parsed as FirebaseAuthUser);
       }
     } catch (e) {
       console.error("[SessionProvider] Session parse error:", e);
@@ -229,6 +238,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
         tags: { feature: "authentication", action: "session-parsing" },
       });
       setSession(null);
+      setUserData(null);
+      userEmailRef.current = null;
     }
   }, [session, setSession]);
 
@@ -271,7 +282,21 @@ export function SessionProvider({ children }: PropsWithChildren) {
       }
 
       const unsubscribe = listenToCollection(
-        setUserData,
+        (users: FirebaseAuthUser[]) => {
+          // listenToCollection returns an array, extract the first user
+          if (users && users.length > 0) {
+            setUserData(users[0]);
+            // Set Sentry context when user data is available
+            Sentry.setUser({
+              id: users[0].id,
+              email: users[0].email,
+              username: users[0].name,
+            });
+          } else {
+            setUserData(null);
+            Sentry.setUser(null);
+          }
+        },
         "authUsers",
         RNFB_DB.query(
           RNFB_DB.collection(DB, "authUsers"),
@@ -281,10 +306,19 @@ export function SessionProvider({ children }: PropsWithChildren) {
       );
 
       return () => {
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log("[SessionProvider] Unsubscribing from user:", email);
+        }
         if (unsubscribe) unsubscribe();
       };
     } else if (!email && userEmailRef.current) {
+      // Email was cleared, clean up
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log("[SessionProvider] Email cleared, resetting user data");
+      }
       userEmailRef.current = null;
+      setUserData(null);
+      Sentry.setUser(null);
     }
   }, [session]);
 

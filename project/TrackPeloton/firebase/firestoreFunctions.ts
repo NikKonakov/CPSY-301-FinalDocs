@@ -30,6 +30,117 @@ import {
   IConvertDataToDBFormat,
 } from "../types/dbTypes";
 
+// ============================================================================
+// FIRESTORE FUNCTION CALL TRACKING
+// ============================================================================
+
+/**
+ * Counter object to track how many times each Firestore function is called
+ */
+const firestoreCallCounts: Record<string, number> = {
+  getDocument: 0,
+  getDocuments: 0,
+  listenToCollection: 0,
+  listenToCollectionWithRef: 0,
+  addDocument: 0,
+  addDocumentWithQuery: 0,
+  setDocument: 0,
+  updateDocument: 0,
+  deleteDocument: 0,
+  deleteDocumentWithColRef: 0,
+  getTeamSessionsForTeamsInMonth: 0,
+  getTeamsForMember: 0,
+  getTeamSessionsForTeamsOnDay: 0,
+  createTeamSession: 0,
+  getTeamsByCoachOrMemberIds: 0,
+  deleteTeamAndUnassignMembers: 0,
+  listDocsByFieldIn: 0,
+  listDocsByFieldInWithId: 0,
+  getAthletesLite: 0,
+  addMemberToTeam: 0,
+  removeMemberFromTeam: 0,
+  createTeamSessionDoc: 0,
+  updateTeamSessionDoc: 0,
+  deleteTeamSessionDoc: 0,
+};
+
+/**
+ * Tracks and logs function calls
+ * @param functionName - Name of the function being called
+ * @param details - Optional additional details to log
+ */
+function trackFunctionCall(functionName: string, details?: any) {
+  if (firestoreCallCounts[functionName] !== undefined) {
+    firestoreCallCounts[functionName]++;
+  }
+
+  console.log(
+    `[Firestore] ${functionName} called (${firestoreCallCounts[functionName]}x)`,
+    details ? details : ""
+  );
+}
+
+/**
+ * Returns the current call counts for all Firestore functions
+ */
+export function getFirestoreCallCounts() {
+  return { ...firestoreCallCounts };
+}
+
+/**
+ * Resets all call counters to zero
+ */
+export function resetFirestoreCallCounts() {
+  Object.keys(firestoreCallCounts).forEach((key) => {
+    firestoreCallCounts[key] = 0;
+  });
+  console.log("[Firestore] Call counters reset");
+}
+
+/**
+ * Logs a summary of all function calls
+ */
+export function logFirestoreCallSummary() {
+  console.log("========================================");
+  console.log("FIRESTORE FUNCTION CALL SUMMARY");
+  console.log("========================================");
+
+  const sortedCounts = Object.entries(firestoreCallCounts)
+    .sort((a, b) => b[1] - a[1])
+    .filter(([, count]) => count > 0);
+
+  if (sortedCounts.length === 0) {
+    console.log("No Firestore functions have been called yet.");
+  } else {
+    sortedCounts.forEach(([name, count]) => {
+      console.log(`${name.padEnd(35)} : ${count}x`);
+    });
+
+    const total = sortedCounts.reduce((sum, [, count]) => sum + count, 0);
+    console.log("----------------------------------------");
+    console.log(`TOTAL CALLS: ${total}`);
+  }
+  console.log("========================================");
+}
+
+// Make these functions available globally for debugging in dev console
+if (typeof global !== "undefined") {
+  (global as any).firestoreStats = {
+    getCounts: getFirestoreCallCounts,
+    reset: resetFirestoreCallCounts,
+    summary: logFirestoreCallSummary,
+  };
+
+  // Log helpful message on startup
+  console.log("📊 Firestore call tracking enabled!");
+  console.log("💡 Use global.firestoreStats.summary() to view stats");
+  console.log("🔄 Use global.firestoreStats.reset() to reset counters");
+}
+
+// ============================================================================
+// FIRESTORE DATABASE REFERENCES
+// ============================================================================
+
 export const DB = getFirestore();
 export const DB_COLLECTION_AUTHUSERS = collection(DB, "authUsers");
 export const DB_COLLECTION_TEAMS = collection(DB, "teams");
@@ -55,6 +166,8 @@ export const getDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument) | null> => {
+  trackFunctionCall("getDocument", { collection: pCollection, docId });
+
   try {
     const docRef = doc(DB, pCollection, docId);
     const docSnap = await getDoc(docRef);
@@ -113,6 +226,8 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
   ),
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument)[]> => {
+  trackFunctionCall("getDocuments", { collection: pCollection });
+
   try {
     const snapshot = await getDocs(queryConstraints);
     const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
@@ -171,6 +286,8 @@ export const listenToCollection = <T>(
   ),
   isTest: boolean = false
 ) => {
+  trackFunctionCall("listenToCollection", { collection: pCollection });
+
   try {
     if (isTest) {
       console.log(
@@ -232,6 +349,10 @@ export const listenToCollectionWithRef = (
   callback: Function,
   collectionRef: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>
 ) => {
+  trackFunctionCall("listenToCollectionWithRef", {
+    collection: collectionRef.path,
+  });
+
   const unsubscribe = onSnapshot(collectionRef, (snapshot) => {
     const returnedCollection: FirebaseReturnedDocument[] = [];
     snapshot.forEach((returnedDoc: FirebaseBaseDocument) => {
@@ -258,6 +379,8 @@ export const addDocument = async <T extends FirebaseBaseDocument>(
   pCollection: string,
   isTest: boolean = false
 ): Promise<string> => {
+  trackFunctionCall("addDocument", { collection: pCollection });
+
   try {
     const { id, ...otherItems } = object;
     const docRef = await addDoc(collection(DB, pCollection), { ...otherItems });
@@ -300,6 +423,8 @@ export const addDocumentWithQuery = async <T extends FirebaseBaseDocument>(
   pQuery: QueryConstraint,
   isTest: boolean = false
 ): Promise<string> => {
+  trackFunctionCall("addDocumentWithQuery");
+
   const { id, ...otherItems } = object;
   const docRef = await addDoc(pQuery, { ...otherItems });
 
@@ -327,6 +452,11 @@ export const setDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ) => {
+  trackFunctionCall("setDocument", {
+    collection: pCollection,
+    docId: object.id,
+  });
+
   try {
     let originalFetch;
     let newFetch;
@@ -391,6 +521,11 @@ export const updateDocument = async <
   pQuery: QueryConstraint = query(collection(DB, pCollection)),
   isTest: boolean = false
 ) => {
+  trackFunctionCall("updateDocument", {
+    collection: pCollection,
+    docId: object.id,
+  });
+
   try {
     let originalFetch;
     let newFetch;
@@ -442,6 +577,11 @@ export const deleteDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ) => {
+  trackFunctionCall("deleteDocument", {
+    collection: pCollection,
+    docId: object.id,
+  });
+
   try {
     let originalFetch;
     let newFetch;
@@ -503,6 +643,8 @@ export const deleteDocumentWithColRef = async <T>(
   pCollection: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>,
   isTest: boolean = false
 ) => {
+  trackFunctionCall("deleteDocumentWithColRef", { docId: object.id });
+
   let originalFetch;
   let newFetch;
   if (isTest) {
@@ -635,6 +777,12 @@ export async function getTeamSessionsForTeamsInMonth(
   monthStart: Date,
   monthEndInclusive: Date
 ): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
+  trackFunctionCall("getTeamSessionsForTeamsInMonth", {
+    teamCount: teamIds.length,
+    monthStart: monthStart.toISOString().split("T")[0],
+    monthEnd: monthEndInclusive.toISOString().split("T")[0],
+  });
+
   if (!teamIds.length) return [];
   const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
   const { s, e } = tsRangeInclusive(monthStart, monthEndInclusive);
@@ -671,6 +819,8 @@ export async function getTeamSessionsForTeamsInMonth(
 export async function getTeamsForMember(
   uid: string
 ): Promise<(Team & FirebaseReturnedDocument)[]> {
+  trackFunctionCall("getTeamsForMember", { uid });
+
   const q = query(
     DB_COLLECTION_TEAMS,
     where("memberIds", "array-contains", uid)
@@ -733,6 +883,11 @@ export async function getTeamSessionsForTeamsOnDay(
   dayStart: Date,
   dayEndExclusive: Date
 ): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
+  trackFunctionCall("getTeamSessionsForTeamsOnDay", {
+    teamCount: teamIds.length,
+    day: dayStart.toISOString().split("T")[0],
+  });
+
   if (!teamIds.length) return [];
   const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
   const { s, e } = tsRangeDay(dayStart, dayEndExclusive);
@@ -766,6 +921,7 @@ export async function getTeamSessionsForTeamsOnDay(
 export async function createTeamSession(
   input: TeamSession & FirebaseBaseDocument
 ): Promise<void> {
+  trackFunctionCall("createTeamSession", { teamId: input.id });
   addDocument(input, "teams");
 }
 
@@ -796,6 +952,10 @@ function uniq<T>(arr: T[]): T[] {
 export async function getTeamsByCoachOrMemberIds(
   candidateIds: string[]
 ): Promise<(Team & FirebaseReturnedDocument)[]> {
+  trackFunctionCall("getTeamsByCoachOrMemberIds", {
+    idCount: candidateIds.length,
+  });
+
   const ids = uniq((candidateIds || []).filter(Boolean));
   if (!ids.length) return [];
 
@@ -869,6 +1029,8 @@ export async function deleteTeamAndUnassignMembers(
   teamId: string,
   opts: DeleteTeamOptions = {}
 ): Promise<{ updatedCount: number; deletedTeamId: string }> {
+  trackFunctionCall("deleteTeamAndUnassignMembers", { teamId });
+
   const {
     teamCollectionName = "teams",
     userCollectionName = "authUsers",
@@ -940,6 +1102,12 @@ export async function listDocsByFieldIn<T>(
   values: readonly unknown[],
   mapDoc: (data: FirebaseFirestoreTypes.DocumentData, id: string) => T
 ): Promise<T[]> {
+  trackFunctionCall("listDocsByFieldIn", {
+    collection: collectionName,
+    field,
+    valueCount: values.length,
+  });
+
   const uniqVals = Array.from(new Set(values)).filter(
     (v) => v !== undefined && v !== null
   );
@@ -988,6 +1156,12 @@ export async function listDocsByFieldInWithId<T extends FirebaseBaseDocument>(
   values: readonly unknown[],
   mapDoc?: (data: Omit<T, "id">, id: string) => T
 ): Promise<T[]> {
+  trackFunctionCall("listDocsByFieldInWithId", {
+    collection: collectionName,
+    field,
+    valueCount: values.length,
+  });
+
   return listDocsByFieldIn<T>(collectionName, field, values, (data, id) =>
     mapDoc
       ? mapDoc(data as Omit<T, "id">, id)
@@ -1022,6 +1196,10 @@ export type GetAthletesOptions = {
 export async function getAthletesLite(
   opts: GetAthletesOptions = {}
 ): Promise<AthleteListItem[]> {
+  trackFunctionCall("getAthletesLite", {
+    collection: opts.collectionName || "authUsers",
+  });
+
   const { collectionName = "authUsers", roleField = "role" } = opts;
 
   const roles = ["athlete", "ATHLETE"];
@@ -1067,6 +1245,8 @@ export async function addMemberToTeam(
   teamId: string,
   userId: string
 ): Promise<void> {
+  trackFunctionCall("addMemberToTeam", { teamId, userId });
+
   const ref = doc(DB, "teams", teamId);
 
   const payload = {
@@ -1094,6 +1274,8 @@ export async function removeMemberFromTeam(
   teamId: string,
   userId: string
 ): Promise<void> {
+  trackFunctionCall("removeMemberFromTeam", { teamId, userId });
+
   const ref = doc(DB, "teams", teamId);
 
   const payload = {
@@ -1155,6 +1337,11 @@ export async function createTeamSessionDoc(input: {
   coachNote?: string;
   createdBy: string;
 }): Promise<string> {
+  trackFunctionCall("createTeamSessionDoc", {
+    teamId: input.teamId,
+    title: input.title,
+  });
+
   const colRef = firestore().collection("teamSessions");
   const docRef = colRef.doc();
   const id = docRef.id;
@@ -1220,6 +1407,11 @@ export async function updateTeamSessionDoc(
     createdBy: string;
   }>
 ) {
+  trackFunctionCall("updateTeamSessionDoc", {
+    sessionId: id,
+    fields: Object.keys(patch),
+  });
+
   const toSave: Partial<FirebaseTeamSessionDoc> & {
     id: string;
     updatedAt: Timestamp;
@@ -1254,5 +1446,6 @@ export async function updateTeamSessionDoc(
  * await deleteTeamSessionDoc("session_123");
  */
 export async function deleteTeamSessionDoc(id: string) {
+  trackFunctionCall("deleteTeamSessionDoc", { sessionId: id });
   return deleteDocument({ id }, "teamSessions");
 }
