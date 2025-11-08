@@ -418,20 +418,30 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
  * Automatically tracked for performance monitoring. Growing call counts for this
  * function indicate memory leaks from missing unsubscribe calls.
  *
- * @template T - The type of the document data
+ * **OPTIMIZATIONS IN THIS VERSION:**
+ * - Added error handling in snapshot callback (prevents silent failures)
+ * - Optional mapper function for data transformation
+ * - Improved null safety checks
+ * - Better logging with document counts
+ * - Sentry error tracking integration
+ *
+ * @template T - The type of the document data (after mapping)
  * @param setterFunction - Callback invoked with array of documents on each update
- * @param pCollection - The name of the Firestore collection to listen to
+ * @param pCollection - The name of the Firestore collection to listen to (for logging/tracking only)
  * @param queryConstraints - Firestore query to filter results (default: entire collection)
  * @param isTest - If true, enables verbose logging for debugging
+ * @param mapperFunction - Optional function to transform each document (receives doc data + id)
  * @returns Unsubscribe function - MUST be called in cleanup (useEffect return)
  *
  * @example
- * // ✅ CORRECT: Proper cleanup in useEffect
+ * // ✅ CORRECT: Proper cleanup in useEffect with mapper
  * useEffect(() => {
- *   const unsubscribe = listenToCollection<Team>(
- *     (teams) => setTeams(teams),
- *     'teams',
- *     query(collection(DB, 'teams'), where('coachId', '==', userId))
+ *   const unsubscribe = listenToCollection<SessionCardProps>(
+ *     (sessions) => setSessions(sessions),
+ *     'teamSessions',
+ *     query(collection(DB, 'teamSessions'), where('coachId', '==', userId)),
+ *     false,
+ *     (doc) => mapFSToSessionCard(doc) // Transform data inline
  *   );
  *
  *   // Critical: Always return cleanup function
@@ -441,19 +451,32 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
  * }, [userId]);
  *
  * @example
+ * // ✅ CORRECT: Without mapper (returns raw data + id)
+ * useEffect(() => {
+ *   const unsubscribe = listenToCollection<Team>(
+ *     (teams) => setTeams(teams),
+ *     'teams',
+ *     query(collection(DB, 'teams'), where('coachId', '==', userId))
+ *   );
+ *
+ *   return () => unsubscribe();
+ * }, [userId]);
+ *
+ * @example
  * // ❌ WRONG: Missing cleanup causes memory leak
  * useEffect(() => {
  *   listenToCollection((teams) => setTeams(teams), 'teams');
  *   // Missing return statement!
  * }, []);
  */
-export const listenToCollection = <T>(
-  setterFunction: Function,
+export const listenToCollection = <T = FirebaseReturnedDocument>(
+  setterFunction: (data: T[]) => void,
   pCollection: string,
   queryConstraints: FirebaseFirestoreTypes.Query = query(
     collection(DB, pCollection)
   ),
-  isTest: boolean = false
+  isTest: boolean = false,
+  mapperFunction?: (data: any, id: string) => T
 ) => {
   trackFunctionCall("listenToCollection", { collection: pCollection });
 
@@ -463,43 +486,112 @@ export const listenToCollection = <T>(
         `[listenToCollection] Listening to collection: ${pCollection}`
       );
       if (queryConstraints) {
-        console.log(
-          `[listenToCollection] Using custom query constraints`,
-          queryConstraints
-        );
+        console.log(`[listenToCollection] Using custom query constraints`);
       }
     }
-    const unsubscribe = onSnapshot(queryConstraints, (snapshot) => {
-      if (snapshot !== null) {
-        if (isTest) {
-          console.log(
-            `[listenToCollection] Snapshot received for ${pCollection}:`,
-            snapshot
-          );
-        }
-        const returnedCollection: FirebaseReturnedDocument[] = [];
-        snapshot.forEach((returnedDoc: FirebaseDocumentSnapshot<T>) => {
-          returnedCollection.push({
-            ...returnedDoc.data(),
-            id: returnedDoc.id,
+
+    const unsubscribe = onSnapshot(
+      queryConstraints,
+      (snapshot) => {
+        try {
+          if (isTest) {
+            console.log(
+              `[listenToCollection] Snapshot received for ${pCollection}: ${snapshot.size} documents`
+            );
+          }
+
+          // Handle empty snapshots
+          if (!snapshot || snapshot.empty) {
+            if (isTest) {
+              console.log(
+                `[listenToCollection] No documents found in collection ${pCollection}.`
+              );
+            }
+            setterFunction([]);
+            return;
+          }
+
+          // Transform documents with optional mapper
+          const returnedCollection: T[] = [];
+          snapshot.forEach((returnedDoc: FirebaseDocumentSnapshot<any>) => {
+            try {
+              const docData = returnedDoc.data();
+              const docId = returnedDoc.id;
+
+              if (mapperFunction) {
+                // Use custom mapper if provided
+                returnedCollection.push(mapperFunction(docData, docId));
+              } else {
+                // Default: spread data and add id
+                returnedCollection.push({
+                  ...docData,
+                  id: docId,
+                } as T);
+              }
+            } catch (docError) {
+              console.error(
+                `[listenToCollection] Error processing document ${returnedDoc.id}:`,
+                docError
+              );
+              // Continue processing other documents
+            }
           });
-        });
-        setterFunction(returnedCollection);
-      } else {
-        if (isTest) {
-          console.log(
-            `[listenToCollection] No documents found in collection ${pCollection}.`
+
+          // Invoke callback with transformed data
+          setterFunction(returnedCollection);
+
+          if (isTest) {
+            console.log(
+              `[listenToCollection] Processed ${returnedCollection.length} documents successfully`
+            );
+          }
+        } catch (snapshotError) {
+          console.error(
+            `[listenToCollection] Error processing snapshot for ${pCollection}:`,
+            snapshotError
           );
+          Sentry.captureException(snapshotError, {
+            tags: {
+              feature: "firestore",
+              action: "listen-to-collection-snapshot",
+              collection: pCollection,
+            },
+          });
+          // On error, set empty array to prevent undefined state
+          setterFunction([]);
         }
+      },
+      (error) => {
+        // Handle listener errors (permissions, network, etc.)
+        console.error(
+          `[listenToCollection] Listener error for collection ${pCollection}:`,
+          error
+        );
+        Sentry.captureException(error, {
+          tags: {
+            feature: "firestore",
+            action: "listen-to-collection-error",
+            collection: pCollection,
+          },
+        });
+        // On error, set empty array to prevent undefined state
         setterFunction([]);
       }
-    });
+    );
+
     return unsubscribe;
   } catch (error) {
     console.error(
-      `[listenToCollection] Error listening to collection ${pCollection}:`,
+      `[listenToCollection] Error setting up listener for collection ${pCollection}:`,
       error
     );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "listen-to-collection-setup",
+        collection: pCollection,
+      },
+    });
     throw error;
   }
 };
@@ -507,68 +599,182 @@ export const listenToCollection = <T>(
 /**
  * Listens to real-time updates from a Firestore collection reference and invokes a callback with the updated documents.
  *
- * @template T - An array of `FirebaseReturnedDocument` objects.
- * @param callback - A function to be called with the updated collection data.
- * @param collectionRef - The Firestore collection reference to listen to.
- * @returns A function to unsubscribe from the collection listener.
+ * @template T - The type of documents returned (defaults to FirebaseReturnedDocument)
+ * @param callback - Function to be called with the updated collection data
+ * @param collectionRef - The Firestore collection reference to listen to
+ * @param mapperFunction - Optional function to transform each document
+ * @returns Unsubscribe function - MUST be called in cleanup to prevent memory leaks
  *
- * @generated This documentation was generated by an AI assistant
+ * @example
+ * const colRef = collection(DB, 'teams');
+ * const unsubscribe = listenToCollectionWithRef<Team>(
+ *   (teams) => setTeams(teams),
+ *   colRef
+ * );
+ * // Don't forget cleanup: return () => unsubscribe();
  */
-export const listenToCollectionWithRef = (
-  callback: Function,
-  collectionRef: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>
+export const listenToCollectionWithRef = <T = FirebaseReturnedDocument>(
+  callback: (data: T[]) => void,
+  collectionRef: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>,
+  mapperFunction?: (data: any, id: string) => T
 ) => {
   trackFunctionCall("listenToCollectionWithRef", {
     collection: collectionRef.path,
   });
 
-  const unsubscribe = onSnapshot(collectionRef, (snapshot) => {
-    const returnedCollection: FirebaseReturnedDocument[] = [];
-    snapshot.forEach((returnedDoc: FirebaseBaseDocument) => {
-      returnedCollection.push({ ...returnedDoc, id: returnedDoc.id });
+  try {
+    const unsubscribe = onSnapshot(
+      collectionRef,
+      (snapshot) => {
+        try {
+          // Handle empty snapshots
+          if (!snapshot || snapshot.empty) {
+            callback([]);
+            return;
+          }
+
+          const returnedCollection: T[] = [];
+          snapshot.forEach((returnedDoc: any) => {
+            try {
+              const docData = returnedDoc.data();
+              const docId = returnedDoc.id;
+
+              if (mapperFunction) {
+                returnedCollection.push(mapperFunction(docData, docId));
+              } else {
+                returnedCollection.push({
+                  ...docData,
+                  id: docId,
+                } as T);
+              }
+            } catch (docError) {
+              console.error(
+                `[listenToCollectionWithRef] Error processing document ${returnedDoc.id}:`,
+                docError
+              );
+              // Continue processing other documents
+            }
+          });
+
+          callback(returnedCollection);
+        } catch (snapshotError) {
+          console.error(
+            `[listenToCollectionWithRef] Error processing snapshot for ${collectionRef.path}:`,
+            snapshotError
+          );
+          Sentry.captureException(snapshotError, {
+            tags: {
+              feature: "firestore",
+              action: "listen-to-collection-ref-snapshot",
+              collection: collectionRef.path,
+            },
+          });
+          callback([]);
+        }
+      },
+      (error) => {
+        console.error(
+          `[listenToCollectionWithRef] Listener error for ${collectionRef.path}:`,
+          error
+        );
+        Sentry.captureException(error, {
+          tags: {
+            feature: "firestore",
+            action: "listen-to-collection-ref-error",
+            collection: collectionRef.path,
+          },
+        });
+        callback([]);
+      }
+    );
+    return unsubscribe;
+  } catch (error) {
+    console.error(
+      `[listenToCollectionWithRef] Error setting up listener for ${collectionRef.path}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "listen-to-collection-ref-setup",
+        collection: collectionRef.path,
+      },
     });
-    callback(returnedCollection);
-  });
-  return unsubscribe;
+    throw error;
+  }
 };
 
 /**
  * Adds a new document to the specified Firestore collection.
  *
- * @template T - The type of the object to be added.
- * @param object - The object to be added as a document.
- * @param pCollection - The name of the Firestore collection.
- * @param isTest - Optional flag to log the operation for testing purposes. Defaults to false.
- * @returns A promise that resolves to the ID of the newly added document.
+ *  *
+ * @template T - The type of the object to be added
+ * @param object - The object to be added as a document (id field will be stripped)
+ * @param pCollection - The name of the Firestore collection
+ * @param isTest - Optional flag to log the operation for testing purposes. Defaults to false
+ * @param autoTimestamp - If true, automatically adds createdAt/updatedAt fields. Defaults to true
+ * @returns A promise that resolves to the ID of the newly added document
  *
- * @generated This documentation was generated by an AI assistant
+ * @throws {Error} If the document cannot be added or if object is empty
+ *
+ * @example
+ * const teamId = await addDocument(
+ *   { name: 'Team Alpha', coachId: 'coach123' },
+ *   'teams'
+ * );
+ * console.log('Created team:', teamId);
  */
 export const addDocument = async <T extends FirebaseBaseDocument>(
   object: T,
   pCollection: string,
-  isTest: boolean = false
+  isTest: boolean = false,
+  autoTimestamp: boolean = true
 ): Promise<string> => {
   trackFunctionCall("addDocument", { collection: pCollection });
 
+  // Validation: Ensure object has data
+  if (!object || Object.keys(object).length === 0) {
+    const error = new Error(`Cannot add empty document to ${pCollection}`);
+    console.error("[addDocument]", error.message);
+    throw error;
+  }
+
   try {
     const { id, ...otherItems } = object;
-    const docRef = await addDoc(collection(DB, pCollection), { ...otherItems });
+
+    // Add timestamps if enabled
+    const dataToAdd: any = { ...otherItems };
+    if (autoTimestamp) {
+      const now = Timestamp.now();
+      if (!dataToAdd.createdAt) dataToAdd.createdAt = now;
+      if (!dataToAdd.updatedAt) dataToAdd.updatedAt = now;
+    }
+
+    const docRef = await addDoc(collection(DB, pCollection), dataToAdd);
 
     if (isTest) {
       console.log(
-        `FB_ADD_DOC:A new document has been to collection ${pCollection} with ID:${docRef.id}`
+        `[addDocument] ✅ Document added to ${pCollection}:`,
+        `\n  ID: ${docRef.id}`,
+        `\n  Data:`,
+        dataToAdd
       );
     }
+
     return docRef.id;
   } catch (error) {
     console.error(
-      `[addDocument] Error adding document to ${pCollection}:`,
+      `[addDocument] ❌ Error adding document to ${pCollection}:`,
       error
     );
     Sentry.captureException(error, {
       tags: {
         feature: "firestore",
         action: "add-document",
+        collection: pCollection,
+      },
+      extra: {
+        objectKeys: Object.keys(object),
         collection: pCollection,
       },
     });
@@ -606,52 +812,90 @@ export const addDocumentWithQuery = async <T extends FirebaseBaseDocument>(
 };
 
 /**
- * Sets a document in the specified Firestore collection.
+ * Sets a document in the specified Firestore collection (creates or replaces).
  *
- * @template T - The type of the object to be stored, which must extend `FirebaseReturnedDocument`.
- * @param object - The document object to be stored, must include an `id` property.
- * @param pCollection - The name of the Firestore collection where the document will be stored.
- * @param isTest - Optional flag to enable test mode. If true, logs additional information and compares the document before and after setting.
- * @returns A promise that resolves when the document has been set.
+ *  *
+ * ⚠️ WARNING: setDoc replaces the entire document. Use updateDocument for partial updates.
  *
- * @generated This documentation was generated by an AI assistant
+ * @template T - The type of the object to be stored, which must extend `FirebaseReturnedDocument`
+ * @param object - The document object to be stored, must include an `id` property
+ * @param pCollection - The name of the Firestore collection where the document will be stored
+ * @param isTest - Optional flag to enable test mode with before/after comparison
+ * @param options - Firestore set options (e.g., { merge: true } for partial updates)
+ * @returns A promise that resolves when the document has been set
+ *
+ * @throws {Error} If document ID is missing or invalid
+ *
+ * @example
+ * await setDocument(
+ *   { id: 'team123', name: 'Team Alpha', coachId: 'coach456' },
+ *   'teams'
+ * );
+ *
+ * @example
+ * // Merge mode (partial update)
+ * await setDocument(
+ *   { id: 'team123', name: 'Team Alpha Updated' },
+ *   'teams',
+ *   false,
+ *   { merge: true }
+ * );
  */
 export const setDocument = async <T>(
   object: T & FirebaseReturnedDocument,
   pCollection: string,
-  isTest: boolean = false
+  isTest: boolean = false,
+  options: { merge?: boolean } = {}
 ) => {
   trackFunctionCall("setDocument", {
     collection: pCollection,
     docId: object.id,
+    merge: options.merge,
   });
+
+  // Validation: Ensure document has valid ID
+  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+    const error = new Error(
+      `Invalid document ID for setDocument in ${pCollection}: ${object.id}`
+    );
+    console.error("[setDocument]", error.message);
+    throw error;
+  }
 
   try {
     let originalFetch;
-    let newFetch;
     if (isTest) {
       console.log(
-        `FB_SET_DOC:Set Document function has been fired with ID: ${object.id}`
+        `[setDocument] Setting document in ${pCollection}:`,
+        `\n  ID: ${object.id}`,
+        `\n  Merge: ${options.merge ? "Yes" : "No"}`
       );
-      console.log(`FB_SET_DOC:Fetching Old Document`);
-      originalFetch = await getDocument(object.id, pCollection, isTest);
+      originalFetch = await getDocument(object.id, pCollection, false);
     }
+
+    // Add/update timestamp
+    const dataToSet: any = {
+      ...object,
+      updatedAt: Timestamp.now(),
+    };
+
     const docRef = doc(DB, pCollection, object.id);
-    await setDoc(docRef, object);
+    await setDoc(docRef, dataToSet, options);
+
     if (isTest) {
-      console.log(`FB_SET_DOC:Fetching New Document`);
-      newFetch = await getDocument(object.id, pCollection, isTest);
-      if (originalFetch !== newFetch) {
-        console.log(`FB_SET_DOC:Document value has been changed`);
-      } else {
-        console.log(`FB_SET_DOC:Document has not been changed`);
-      }
-      console.log(`FB_SET_DOC:New Doc`, originalFetch);
-      console.log(`FB_SET_DOC:Old Doc`, newFetch);
+      const newFetch = await getDocument(object.id, pCollection, false);
+      console.log(
+        `[setDocument] ✅ Document set successfully:`,
+        `\n  Changed: ${JSON.stringify(originalFetch) !== JSON.stringify(newFetch)}`,
+        `\n  Before:`,
+        originalFetch,
+        `\n  After:`,
+        newFetch
+      );
     }
   } catch (error) {
     console.error(
-      `[setDocument] Error setting document in ${pCollection}:`,
+      `[setDocument] ❌ Error setting document ${object.id} in ${pCollection}:`,
       error
     );
     Sentry.captureException(error, {
@@ -662,6 +906,8 @@ export const setDocument = async <T>(
       },
       extra: {
         docId: object.id,
+        merge: options.merge,
+        objectKeys: Object.keys(object),
       },
     });
     throw error;
@@ -669,64 +915,108 @@ export const setDocument = async <T>(
 };
 
 /**
- * Updates a Firestore document with the provided data.
+ * Updates a Firestore document with partial data (patches existing document).
  *
- * @template T - The type of the document being updated, extending `FirebaseReturnedDocument`.
- * @param object - The updated data for the document, including its `id`.
- * @param pCollection - The name of the Firestore collection containing the document.
- * @param isTest - Optional flag to enable verbose logging and fetch the document before and after update for testing purposes. Defaults to `false`.
- * @returns A promise that resolves when the document has been updated.
+ *  *
+ * ✅ RECOMMENDED: Use this for partial updates instead of setDocument
  *
- * @remarks
- * If `isTest` is `true`, the function logs the process and compares the document before and after the update.
+ * @template T - The type of the document being updated, extending `FirebaseBaseDocument`
+ * @param object - The updated data for the document, including its `id`
+ * @param pCollection - The name of the Firestore collection containing the document
+ * @param isTest - Optional flag to enable verbose logging with before/after comparison
+ * @returns A promise that resolves when the document has been updated
  *
- * @generated This documentation was generated by an AI assistant
+ * @throws {Error} If document ID is missing, invalid, or document doesn't exist
+ *
+ * @example
+ * // Update only specific fields
+ * await updateDocument(
+ *   { id: 'team123', name: 'New Team Name' },
+ *   'teams'
+ * );
+ * // Other fields (coachId, etc.) remain unchanged
  */
 export const updateDocument = async <
   T extends UpdateData<FirebaseBaseDocument>,
 >(
   object: UpdateData<T> & FirebaseBaseDocument,
   pCollection: string,
-  pQuery: QueryConstraint = query(collection(DB, pCollection)),
   isTest: boolean = false
 ) => {
   trackFunctionCall("updateDocument", {
     collection: pCollection,
     docId: object.id,
+    fieldsUpdated: Object.keys(object).filter((k) => k !== "id"),
   });
+
+  // Validation: Ensure document has valid ID
+  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+    const error = new Error(
+      `Invalid document ID for updateDocument in ${pCollection}: ${object.id}`
+    );
+    console.error("[updateDocument]", error.message);
+    throw error;
+  }
+
+  // Validation: Ensure there are fields to update
+  const { id, ...updateData } = object;
+  if (Object.keys(updateData).length === 0) {
+    console.warn(
+      `[updateDocument] No fields to update for document ${id} in ${pCollection}`
+    );
+    return; // Nothing to update
+  }
 
   try {
     let originalFetch;
-    let newFetch;
     if (isTest) {
       console.log(
-        `FB_UPD_DOC:Update Document function has been fired with ID: ${object.id}`
+        `[updateDocument] Updating document in ${pCollection}:`,
+        `\n  ID: ${id}`,
+        `\n  Fields: ${Object.keys(updateData).join(", ")}`
       );
-      console.log(`FB_UPD_DOC:Fetching Old Document`);
-      originalFetch = await getDocument(object.id, pCollection, isTest);
+      originalFetch = await getDocument(id, pCollection, false);
     }
-    const { id, ...updateData } = object;
+
     const docRef = doc(DB, pCollection, id);
-    await updateDoc(docRef, {
+
+    // Add updatedAt timestamp
+    const dataToUpdate: any = {
       ...updateData,
       updatedAt: Timestamp.now(),
-    });
+    };
+
+    await updateDoc(docRef, dataToUpdate);
+
     if (isTest) {
-      console.log(`FB_UPD_DOC:Fetching New Document`);
-      newFetch = await getDocument(id, pCollection, isTest);
-      if (JSON.stringify(originalFetch) !== JSON.stringify(newFetch)) {
-        console.log(`FB_UPD_DOC:Document value has been changed`);
-      } else {
-        console.log(`FB_UPD_DOC:Document has not been changed`);
-      }
-      console.log(`FB_UPD_DOC:New Doc`, newFetch);
-      console.log(`FB_UPD_DOC:Old Doc`, originalFetch);
+      const newFetch = await getDocument(id, pCollection, false);
+      const hasChanged =
+        JSON.stringify(originalFetch) !== JSON.stringify(newFetch);
+
+      console.log(
+        `[updateDocument] ✅ Document updated successfully:`,
+        `\n  Changed: ${hasChanged}`,
+        `\n  Updated Fields:`,
+        Object.keys(updateData),
+        `\n  Before:`,
+        originalFetch,
+        `\n  After:`,
+        newFetch
+      );
     }
-  } catch (error) {
-    console.error(
-      `[updateDocument] Error updating document in ${pCollection}:`,
-      error
-    );
+  } catch (error: any) {
+    // Enhanced error message for common issues
+    if (error?.code === "not-found") {
+      console.error(
+        `[updateDocument] ❌ Document ${id} not found in ${pCollection}`
+      );
+    } else {
+      console.error(
+        `[updateDocument] ❌ Error updating document ${id} in ${pCollection}:`,
+        error
+      );
+    }
+
     Sentry.captureException(error, {
       tags: {
         feature: "firestore",
@@ -734,13 +1024,34 @@ export const updateDocument = async <
         collection: pCollection,
       },
       extra: {
-        docId: object.id,
+        docId: id,
+        fieldsUpdated: Object.keys(updateData),
+        errorCode: error?.code,
       },
     });
     throw error;
   }
 };
 
+/**
+ * Deletes a document from a Firestore collection.
+ *
+ *  * ⚠️ WARNING: This permanently deletes the document. Cannot be undone.
+ *
+ * @template T - The type of the object to delete
+ * @param object - The document object to delete, must contain an `id` property
+ * @param pCollection - The name of the Firestore collection
+ * @param isTest - Optional flag to enable verbose logging with before/after check
+ * @returns A promise that resolves when the document has been deleted
+ *
+ * @throws {Error} If document ID is missing or invalid
+ *
+ * @example
+ * await deleteDocument(
+ *   { id: 'team123' },
+ *   'teams'
+ * );
+ */
 export const deleteDocument = async <T>(
   object: T & FirebaseReturnedDocument,
   pCollection: string,
@@ -751,34 +1062,59 @@ export const deleteDocument = async <T>(
     docId: object.id,
   });
 
+  // Validation: Ensure document has valid ID
+  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+    const error = new Error(
+      `Invalid document ID for deleteDocument in ${pCollection}: ${object.id}`
+    );
+    console.error("[deleteDocument]", error.message);
+    throw error;
+  }
+
   try {
     let originalFetch;
-    let newFetch;
     if (isTest) {
       console.log(
-        `FB_DEL_DOC:Set Document function has been fired with ID: ${object.id}`
+        `[deleteDocument] Deleting document from ${pCollection}:`,
+        `\n  ID: ${object.id}`
       );
-      console.log(`FB_DEL_DOC:Fetching Old Document`);
-      originalFetch = await getDocument(object.id, pCollection, isTest);
+      originalFetch = await getDocument(object.id, pCollection, false);
+
+      if (!originalFetch) {
+        console.warn(
+          `[deleteDocument] ⚠️ Document ${object.id} doesn't exist in ${pCollection}`
+        );
+      }
     }
+
     const docRef = doc(DB, pCollection, object.id);
     await deleteDoc(docRef);
+
     if (isTest) {
-      console.log(`FB_DEL_DOC:Fetching New Document`);
-      newFetch = await getDocument(object.id, pCollection, isTest);
-      if (originalFetch !== newFetch) {
-        console.log(`FB_DEL_DOC:Document value has been changed`);
-      } else {
-        console.log(`FB_DEL_DOC:Document has not been changed`);
-      }
-      console.log(`FB_DEL_DOC:New Doc`, originalFetch);
-      console.log(`FB_DEL_DOC:Old Doc`, newFetch);
+      const newFetch = await getDocument(object.id, pCollection, false);
+      console.log(
+        `[deleteDocument] ✅ Document deleted successfully:`,
+        `\n  Existed Before: ${!!originalFetch}`,
+        `\n  Exists After: ${!!newFetch}`,
+        `\n  Original Data:`,
+        originalFetch
+      );
     }
-  } catch (error) {
+  } catch (error: any) {
+    // Enhanced error message for common issues
+    if (error?.code === "not-found") {
+      console.warn(
+        `[deleteDocument] ⚠️ Document ${object.id} not found in ${pCollection} (may already be deleted)`
+      );
+      // Don't throw error for already deleted documents
+      return;
+    }
+
     console.error(
-      `[deleteDocument] Error deleting document from ${pCollection}:`,
+      `[deleteDocument] ❌ Error deleting document ${object.id} from ${pCollection}:`,
       error
     );
+
     Sentry.captureException(error, {
       tags: {
         feature: "firestore",
@@ -787,6 +1123,7 @@ export const deleteDocument = async <T>(
       },
       extra: {
         docId: object.id,
+        errorCode: error?.code,
       },
     });
     throw error;
@@ -796,44 +1133,94 @@ export const deleteDocument = async <T>(
 /**
  * Deletes a document from a specified Firestore collection reference.
  *
- * @template T - The type of the object to delete, which must extend FirebaseReturnedDocument.
- * @param object - The document object to delete, must contain an `id` property.
- * @param pCollection - The Firestore collection reference from which to delete the document.
- * @param isTest - Optional flag to enable verbose logging and fetch the document before and after deletion for testing purposes. Defaults to `false`.
+ *  * ⚠️ WARNING: This permanently deletes the document. Cannot be undone.
  *
- * @remarks
- * When `isTest` is `true`, the function logs the document's state before and after deletion,
- * and checks if the document has been successfully deleted.
+ * @template T - The type of the object to delete, which must extend FirebaseReturnedDocument
+ * @param object - The document object to delete, must contain an `id` property
+ * @param pCollection - The Firestore collection reference from which to delete the document
+ * @param isTest - Optional flag to enable verbose logging with before/after check
+ * @returns A promise that resolves when the document has been deleted
  *
- * @generated This documentation was generated by an AI assistant
+ * @throws {Error} If document ID is missing or invalid
+ *
+ * @example
+ * const colRef = collection(DB, 'teams');
+ * await deleteDocumentWithColRef({ id: 'team123' }, colRef);
  */
 export const deleteDocumentWithColRef = async <T>(
   object: T & FirebaseReturnedDocument,
   pCollection: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>,
   isTest: boolean = false
 ) => {
-  trackFunctionCall("deleteDocumentWithColRef", { docId: object.id });
+  trackFunctionCall("deleteDocumentWithColRef", {
+    collection: pCollection.path,
+    docId: object.id,
+  });
 
-  let originalFetch;
-  let newFetch;
-  if (isTest) {
-    console.log(
-      `FB_DEL_DOC:Set Document function has been fired with ID: ${object.id}`
+  // Validation: Ensure document has valid ID
+  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+    const error = new Error(
+      `Invalid document ID for deleteDocumentWithColRef: ${object.id}`
     );
-    console.log(`FB_DEL_DOC:Fetching Old Document`);
-    originalFetch = await getDoc(doc(pCollection, object.id));
+    console.error("[deleteDocumentWithColRef]", error.message);
+    throw error;
   }
-  await deleteDoc(doc(pCollection, object.id));
-  if (isTest) {
-    console.log(`FB_DEL_DOC:Fetching New Document`);
-    newFetch = await getDoc(doc(pCollection, object.id));
-    if (originalFetch !== newFetch) {
-      console.log(`FB_DEL_DOC:Document value has been changed`);
-    } else {
-      console.log(`FB_DEL_DOC:Document has not been changed`);
+
+  try {
+    let originalFetch;
+    if (isTest) {
+      console.log(
+        `[deleteDocumentWithColRef] Deleting document from ${pCollection.path}:`,
+        `\n  ID: ${object.id}`
+      );
+      originalFetch = await getDoc(doc(pCollection, object.id));
+
+      if (!originalFetch.exists()) {
+        console.warn(
+          `[deleteDocumentWithColRef] ⚠️ Document ${object.id} doesn't exist in ${pCollection.path}`
+        );
+      }
     }
-    console.log(`FB_DEL_DOC:New Doc`, originalFetch);
-    console.log(`FB_DEL_DOC:Old Doc`, newFetch);
+
+    await deleteDoc(doc(pCollection, object.id));
+
+    if (isTest) {
+      const newFetch = await getDoc(doc(pCollection, object.id));
+      console.log(
+        `[deleteDocumentWithColRef] ✅ Document deleted successfully:`,
+        `\n  Existed Before: ${originalFetch?.exists()}`,
+        `\n  Exists After: ${newFetch.exists()}`,
+        `\n  Original Data:`,
+        originalFetch?.data()
+      );
+    }
+  } catch (error: any) {
+    // Enhanced error message for common issues
+    if (error?.code === "not-found") {
+      console.warn(
+        `[deleteDocumentWithColRef] ⚠️ Document ${object.id} not found in ${pCollection.path} (may already be deleted)`
+      );
+      // Don't throw error for already deleted documents
+      return;
+    }
+
+    console.error(
+      `[deleteDocumentWithColRef] ❌ Error deleting document ${object.id} from ${pCollection.path}:`,
+      error
+    );
+
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "delete-document-with-ref",
+        collection: pCollection.path,
+      },
+      extra: {
+        docId: object.id,
+        errorCode: error?.code,
+      },
+    });
+    throw error;
   }
 };
 
@@ -929,17 +1316,24 @@ function tsRangeInclusive(start: Date, endInclusive: Date) {
 /**
  * Retrieves all team session documents for the given teams within a month range (inclusive).
  *
- * @template T - The Team Session document shape extended with `id` from Firestore.
- * @param teamIds - Team document ids to query for.
- * @param monthStart - Month start (inclusive).
- * @param monthEndInclusive - Month end (inclusive).
- * @returns A promise resolving to all matching session documents across the provided teams.
+ *  *
+ * @param teamIds - Team document ids to query for
+ * @param monthStart - Month start (inclusive)
+ * @param monthEndInclusive - Month end (inclusive)
+ * @returns A promise resolving to all matching session documents across the provided teams
  *
  * @remarks
  * - Uses `where("teamId","in", teamIdsChunk)` with chunk size ≤ 10, combined with a date range on `startAt`
  *   and `orderBy("startAt","asc")`.
  * - **Requires a composite index** on `teamSessions(teamId asc, startAt asc)`.
- * - If you later change the sort direction, you will need a matching composite index for that direction.
+ * - Queries are executed in parallel for better performance.
+ *
+ * @example
+ * const sessions = await getTeamSessionsForTeamsInMonth(
+ *   ['team1', 'team2', 'team3'],
+ *   new Date(2024, 0, 1),  // Jan 1, 2024
+ *   new Date(2024, 0, 31)   // Jan 31, 2024
+ * );
  */
 export async function getTeamSessionsForTeamsInMonth(
   teamIds: string[],
@@ -952,49 +1346,137 @@ export async function getTeamSessionsForTeamsInMonth(
     monthEnd: monthEndInclusive.toISOString().split("T")[0],
   });
 
-  if (!teamIds.length) return [];
-  const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
-  const { s, e } = tsRangeInclusive(monthStart, monthEndInclusive);
-
-  for (const ids of chunk(teamIds, 10)) {
-    const qx = query(
-      DB_COLLECTION_TEAMSESSIONS,
-      where("teamId", "in", ids),
-      where("startAt", ">=", s),
-      where("startAt", "<=", e),
-      orderBy("startAt", "asc")
-    ) as FirebaseFirestoreTypes.Query<
-      FirebaseTeamSessionDoc & FirebaseReturnedDocument
-    >;
-
-    const part = await getDocuments<
-      FirebaseTeamSessionDoc & FirebaseReturnedDocument
-    >("teamSessions", qx);
-    out.push(...part);
+  // Validation: Empty array check
+  if (!teamIds || teamIds.length === 0) {
+    console.log("[getTeamSessionsForTeamsInMonth] No team IDs provided");
+    return [];
   }
-  return out;
+
+  // Validation: Date check
+  if (!(monthStart instanceof Date) || !(monthEndInclusive instanceof Date)) {
+    console.error("[getTeamSessionsForTeamsInMonth] Invalid date parameters");
+    return [];
+  }
+
+  if (monthStart > monthEndInclusive) {
+    console.error("[getTeamSessionsForTeamsInMonth] Start date after end date");
+    return [];
+  }
+
+  try {
+    const { s, e } = tsRangeInclusive(monthStart, monthEndInclusive);
+    const chunks = chunk(teamIds, 10);
+
+    // Execute all chunk queries in parallel for better performance
+    const queryPromises = chunks.map(async (ids) => {
+      try {
+        const qx = query(
+          DB_COLLECTION_TEAMSESSIONS,
+          where("teamId", "in", ids),
+          where("startAt", ">=", s),
+          where("startAt", "<=", e),
+          orderBy("startAt", "asc")
+        ) as FirebaseFirestoreTypes.Query<
+          FirebaseTeamSessionDoc & FirebaseReturnedDocument
+        >;
+
+        return await getDocuments<
+          FirebaseTeamSessionDoc & FirebaseReturnedDocument
+        >("teamSessions", qx);
+      } catch (chunkError) {
+        console.error(
+          `[getTeamSessionsForTeamsInMonth] Error querying chunk:`,
+          ids,
+          chunkError
+        );
+        return []; // Return empty array for failed chunks
+      }
+    });
+
+    const results = await Promise.all(queryPromises);
+
+    // Flatten and deduplicate results
+    const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
+    const seenIds = new Set<string>();
+
+    for (const part of results) {
+      for (const doc of part) {
+        if (!seenIds.has(doc.id)) {
+          seenIds.add(doc.id);
+          out.push(doc);
+        }
+      }
+    }
+
+    return out;
+  } catch (error) {
+    console.error(
+      `[getTeamSessionsForTeamsInMonth] Error fetching sessions:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "get-team-sessions-month",
+      },
+      extra: {
+        teamCount: teamIds.length,
+        monthStart: monthStart.toISOString(),
+        monthEnd: monthEndInclusive.toISOString(),
+      },
+    });
+    return []; // Return empty array instead of throwing
+  }
 }
 
 /**
  * Fetches all teams that contain the given user id in their `memberIds` array.
  *
- * @template T - The Team document shape extended with `id` from Firestore.
- * @param uid - The athlete's user id (must match the `authUsers` document id you store in `memberIds`).
- * @returns A promise that resolves to the list of teams the user belongs to.
+ *  *
+ * @param uid - The athlete's user id (must match the `authUsers` document id you store in `memberIds`)
+ * @returns A promise that resolves to the list of teams the user belongs to
  *
  * @remarks
  * Uses an `array-contains` query on `teams.memberIds`. No composite index is required for this query.
+ *
+ * @example
+ * const userTeams = await getTeamsForMember('user123');
+ * console.log(`User belongs to ${userTeams.length} teams`);
  */
 export async function getTeamsForMember(
   uid: string
 ): Promise<(Team & FirebaseReturnedDocument)[]> {
   trackFunctionCall("getTeamsForMember", { uid });
 
-  const q = query(
-    DB_COLLECTION_TEAMS,
-    where("memberIds", "array-contains", uid)
-  ) as FirebaseFirestoreTypes.Query<Team & FirebaseReturnedDocument>;
-  return getDocuments<Team & FirebaseReturnedDocument>("teams", q);
+  // Validation: Check for valid uid
+  if (!uid || typeof uid !== "string" || uid.trim() === "") {
+    console.error("[getTeamsForMember] Invalid user ID provided:", uid);
+    return [];
+  }
+
+  try {
+    const q = query(
+      DB_COLLECTION_TEAMS,
+      where("memberIds", "array-contains", uid)
+    ) as FirebaseFirestoreTypes.Query<Team & FirebaseReturnedDocument>;
+
+    return await getDocuments<Team & FirebaseReturnedDocument>("teams", q);
+  } catch (error) {
+    console.error(
+      `[getTeamsForMember] Error fetching teams for user ${uid}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "get-teams-for-member",
+      },
+      extra: {
+        uid,
+      },
+    });
+    return []; // Return empty array instead of throwing
+  }
 }
 
 /**
@@ -1047,6 +1529,32 @@ function tsRangeDay(start: Date, endExclusive: Date) {
   return { s: Timestamp.fromDate(start), e: Timestamp.fromDate(endExclusive) };
 }
 
+/**
+ * Retrieves all team session documents for the given teams within a single day.
+ *
+ *  *
+ * @param teamIds - Team document ids to query for
+ * @param dayStart - Day start (inclusive, usually 00:00)
+ * @param dayEndExclusive - Day end (exclusive, usually next day's 00:00)
+ * @returns A promise resolving to all matching session documents for the day
+ *
+ * @remarks
+ * - Uses `where("teamId","in", teamIdsChunk)` with chunk size ≤ 10
+ * - **Requires a composite index** on `teamSessions(teamId asc, startAt asc)`
+ * - Queries are executed in parallel for better performance
+ *
+ * @example
+ * const today = new Date();
+ * today.setHours(0, 0, 0, 0);
+ * const tomorrow = new Date(today);
+ * tomorrow.setDate(tomorrow.getDate() + 1);
+ *
+ * const sessions = await getTeamSessionsForTeamsOnDay(
+ *   ['team1', 'team2'],
+ *   today,
+ *   tomorrow
+ * );
+ */
 export async function getTeamSessionsForTeamsOnDay(
   teamIds: string[],
   dayStart: Date,
@@ -1057,27 +1565,89 @@ export async function getTeamSessionsForTeamsOnDay(
     day: dayStart.toISOString().split("T")[0],
   });
 
-  if (!teamIds.length) return [];
-  const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
-  const { s, e } = tsRangeDay(dayStart, dayEndExclusive);
-
-  for (const ids of chunk(teamIds, 10)) {
-    const qx = query(
-      DB_COLLECTION_TEAMSESSIONS,
-      where("teamId", "in", ids),
-      where("startAt", ">=", s),
-      where("startAt", "<", e),
-      orderBy("startAt", "asc")
-    ) as FirebaseFirestoreTypes.Query<
-      FirebaseTeamSessionDoc & FirebaseReturnedDocument
-    >;
-
-    const part = await getDocuments<
-      FirebaseTeamSessionDoc & FirebaseReturnedDocument
-    >("teamSessions", qx);
-    out.push(...part);
+  // Validation: Empty array check
+  if (!teamIds || teamIds.length === 0) {
+    console.log("[getTeamSessionsForTeamsOnDay] No team IDs provided");
+    return [];
   }
-  return out;
+
+  // Validation: Date check
+  if (!(dayStart instanceof Date) || !(dayEndExclusive instanceof Date)) {
+    console.error("[getTeamSessionsForTeamsOnDay] Invalid date parameters");
+    return [];
+  }
+
+  if (dayStart >= dayEndExclusive) {
+    console.error(
+      "[getTeamSessionsForTeamsOnDay] Start date not before end date"
+    );
+    return [];
+  }
+
+  try {
+    const { s, e } = tsRangeDay(dayStart, dayEndExclusive);
+    const chunks = chunk(teamIds, 10);
+
+    // Execute all chunk queries in parallel for better performance
+    const queryPromises = chunks.map(async (ids) => {
+      try {
+        const qx = query(
+          DB_COLLECTION_TEAMSESSIONS,
+          where("teamId", "in", ids),
+          where("startAt", ">=", s),
+          where("startAt", "<", e),
+          orderBy("startAt", "asc")
+        ) as FirebaseFirestoreTypes.Query<
+          FirebaseTeamSessionDoc & FirebaseReturnedDocument
+        >;
+
+        return await getDocuments<
+          FirebaseTeamSessionDoc & FirebaseReturnedDocument
+        >("teamSessions", qx);
+      } catch (chunkError) {
+        console.error(
+          `[getTeamSessionsForTeamsOnDay] Error querying chunk:`,
+          ids,
+          chunkError
+        );
+        return []; // Return empty array for failed chunks
+      }
+    });
+
+    const results = await Promise.all(queryPromises);
+
+    // Flatten and deduplicate results
+    const out: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[] = [];
+    const seenIds = new Set<string>();
+
+    for (const part of results) {
+      for (const doc of part) {
+        if (!seenIds.has(doc.id)) {
+          seenIds.add(doc.id);
+          out.push(doc);
+        }
+      }
+    }
+
+    return out;
+  } catch (error) {
+    console.error(
+      `[getTeamSessionsForTeamsOnDay] Error fetching sessions:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "get-team-sessions-day",
+      },
+      extra: {
+        teamCount: teamIds.length,
+        dayStart: dayStart.toISOString(),
+        dayEnd: dayEndExclusive.toISOString(),
+      },
+    });
+    return []; // Return empty array instead of throwing
+  }
 }
 
 /**
@@ -1107,49 +1677,104 @@ function uniq<T>(arr: T[]): T[] {
 
 /**
  * Fetch teams where the coach ID or any member ID matches the provided candidates.
- * Uses two queries:
+ *
+ *  * Uses two parallel queries:
  *  - coachId IN ids
  *  - memberIds ARRAY_CONTAINS_ANY ids
+ *
  * Results are merged and de-duplicated by team ID.
  *
- * Note: Firestore limits `in` and `array-contains-any` to 10 values per query.
- * This function currently queries only the first 10 ids.
+ * ⚠️ Note: Firestore limits `in` and `array-contains-any` to 10 values per query.
+ * Only the first 10 unique IDs will be queried.
  *
- * @param {string[]} candidateIds - Candidate user IDs (coach or member). Falsy entries are ignored.
- * @returns {Promise<(Team & FirebaseReturnedDocument)[]>} A list of matching teams without duplicates.
+ * @param {string[]} candidateIds - Candidate user IDs (coach or member). Falsy entries are ignored
+ * @returns {Promise<(Team & FirebaseReturnedDocument)[]>} A list of matching teams without duplicates
+ *
+ * @example
+ * const teams = await getTeamsByCoachOrMemberIds(['coach1', 'user2', 'user3']);
+ * console.log(`Found ${teams.length} teams`);
  */
 export async function getTeamsByCoachOrMemberIds(
   candidateIds: string[]
 ): Promise<(Team & FirebaseReturnedDocument)[]> {
   trackFunctionCall("getTeamsByCoachOrMemberIds", {
-    idCount: candidateIds.length,
+    idCount: candidateIds?.length || 0,
   });
 
-  const ids = uniq((candidateIds || []).filter(Boolean));
-  if (!ids.length) return [];
+  // Validation and sanitization
+  if (!candidateIds || !Array.isArray(candidateIds)) {
+    console.warn("[getTeamsByCoachOrMemberIds] Invalid input: not an array");
+    return [];
+  }
 
-  const take = ids.slice(0, 10); // Firestore limitation (max 10 values per query)
+  const ids = uniq(candidateIds.filter((id) => id && typeof id === "string"));
 
-  const qByCoach = query<Team & FirebaseReturnedDocument>(
-    DB_COLLECTION_TEAMS,
-    where("coachId", "in", take)
-  );
-  const qByMember = query<Team & FirebaseReturnedDocument>(
-    DB_COLLECTION_TEAMS,
-    where("memberIds", "array-contains-any", take)
-  );
+  if (ids.length === 0) {
+    console.log("[getTeamsByCoachOrMemberIds] No valid IDs provided");
+    return [];
+  }
 
-  const [byCoach, byMember] = await Promise.all([
-    getDocuments<Team & FirebaseReturnedDocument>("teams", qByCoach),
-    getDocuments<Team & FirebaseReturnedDocument>("teams", qByMember),
-  ]);
+  // Firestore limitation (max 10 values per query)
+  const take = ids.slice(0, 10);
 
-  // Deduplicate results (some teams may appear in both queries)
-  const map = new Map<string, Team & FirebaseReturnedDocument>();
-  for (const t of byCoach) map.set(t.id, t);
-  for (const t of byMember) map.set(t.id, t);
+  if (ids.length > 10) {
+    console.warn(
+      `[getTeamsByCoachOrMemberIds] ⚠️ Received ${ids.length} IDs, only querying first 10 due to Firestore limits`
+    );
+  }
 
-  return Array.from(map.values());
+  try {
+    const qByCoach = query<Team & FirebaseReturnedDocument>(
+      DB_COLLECTION_TEAMS,
+      where("coachId", "in", take)
+    );
+    const qByMember = query<Team & FirebaseReturnedDocument>(
+      DB_COLLECTION_TEAMS,
+      where("memberIds", "array-contains-any", take)
+    );
+
+    // Execute both queries in parallel
+    const [byCoach, byMember] = await Promise.all([
+      getDocuments<Team & FirebaseReturnedDocument>("teams", qByCoach).catch(
+        (err) => {
+          console.error(
+            "[getTeamsByCoachOrMemberIds] Error in coach query:",
+            err
+          );
+          return [];
+        }
+      ),
+      getDocuments<Team & FirebaseReturnedDocument>("teams", qByMember).catch(
+        (err) => {
+          console.error(
+            "[getTeamsByCoachOrMemberIds] Error in member query:",
+            err
+          );
+          return [];
+        }
+      ),
+    ]);
+
+    // Deduplicate results (some teams may appear in both queries)
+    const map = new Map<string, Team & FirebaseReturnedDocument>();
+    for (const t of byCoach) map.set(t.id, t);
+    for (const t of byMember) map.set(t.id, t);
+
+    return Array.from(map.values());
+  } catch (error) {
+    console.error(`[getTeamsByCoachOrMemberIds] Error fetching teams:`, error);
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "get-teams-by-coach-or-member",
+      },
+      extra: {
+        idCount: ids.length,
+        queryingCount: take.length,
+      },
+    });
+    return []; // Return empty array instead of throwing
+  }
 }
 
 /**
@@ -1351,61 +1976,98 @@ export type GetAthletesOptions = {
 
 /**
  * Lightweight query that returns basic athlete information.
+ *
+ *  *
  * Fetches users whose role field matches either "athlete" or "ATHLETE".
- *
  * This function is optimized for displaying athlete lists in UI components
- * and therefore omits fields that are not required for listing (e.g., lastSignedIn, role, etc.).
+ * and therefore omits fields that are not required for listing.
  *
- * @param {GetAthletesOptions} [opts={}] - Optional query configuration (collection name and role field).
- * @returns {Promise<AthleteListItem[]>} Promise resolving to a list of minimal athlete profiles.
+ * @param {GetAthletesOptions} [opts={}] - Optional query configuration (collection name and role field)
+ * @returns {Promise<AthleteListItem[]>} Promise resolving to a list of minimal athlete profiles
  *
  * @example
  * const athletes = await getAthletesLite();
+ * console.log(`Found ${athletes.length} athletes`);
+ *
+ * @example
+ * // Custom collection
+ * const athletes = await getAthletesLite({ collectionName: 'users', roleField: 'userRole' });
  */
 export async function getAthletesLite(
   opts: GetAthletesOptions = {}
 ): Promise<AthleteListItem[]> {
-  trackFunctionCall("getAthletesLite", {
-    collection: opts.collectionName || "authUsers",
-  });
-
   const { collectionName = "authUsers", roleField = "role" } = opts;
 
-  const roles = ["athlete", "ATHLETE"];
+  trackFunctionCall("getAthletesLite", {
+    collection: collectionName,
+  });
 
-  const colRef = collection(DB, collectionName);
-  const q = query(
-    colRef,
-    where(roleField, "in", roles)
-  ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>;
+  try {
+    const roles = ["athlete", "ATHLETE"];
+    const colRef = collection(DB, collectionName);
+    const q = query(
+      colRef,
+      where(roleField, "in", roles)
+    ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>;
 
-  const snap = await getDocs(q);
+    const snap = await getDocs(q);
 
-  return snap.docs.map(
-    (
-      d: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>
-    ): AthleteListItem => {
-      const data = d.data();
+    // Map documents with individual error handling
+    const athletes: AthleteListItem[] = [];
+    snap.docs.forEach(
+      (
+        d: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>
+      ) => {
+        try {
+          const data = d.data();
+          athletes.push({
+            id: d.id,
+            email: (data.email as string) ?? "",
+            teamId: (data.teamId as string | null) ?? null,
+            name: (data.displayName as string) ?? (data.name as string) ?? "",
+            displayName: data.displayName as string | undefined,
+          });
+        } catch (docError) {
+          console.error(
+            `[getAthletesLite] Error processing athlete document ${d.id}:`,
+            docError
+          );
+          // Continue processing other documents
+        }
+      }
+    );
 
-      return {
-        id: d.id,
-        email: (data.email as string) ?? "",
-        teamId: (data.teamId as string | null) ?? null,
-        name: (data.displayName as string) ?? (data.name as string) ?? "",
-        displayName: data.displayName as string | undefined,
-      };
-    }
-  );
+    return athletes;
+  } catch (error) {
+    console.error(
+      `[getAthletesLite] Error fetching athletes from ${collectionName}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "get-athletes-lite",
+      },
+      extra: {
+        collectionName,
+        roleField,
+      },
+    });
+    return []; // Return empty array instead of throwing
+  }
 }
 /**
  * Adds a member (athlete) to a team document.
- * Uses Firestore's `arrayUnion` to safely append the userId to the `memberIds` array.
  *
+ *  * Uses Firestore's `arrayUnion` to safely append the userId to the `memberIds` array.
+ * If the userId already exists in the array, it won't be duplicated.
  * Also updates the `updatedAt` timestamp to the current server time.
  *
- * @param {string} teamId - The ID of the team document.
- * @param {string} userId - The user ID to be added to the team's `memberIds` array.
- * @returns {Promise<void>} A promise that resolves once the member has been added.
+ * @param {string} teamId - The ID of the team document
+ * @param {string} userId - The user ID to be added to the team's `memberIds` array
+ * @returns {Promise<void>} A promise that resolves once the member has been added
+ *
+ * @throws {Error} If teamId or userId is missing or invalid
  *
  * @example
  * await addMemberToTeam("team_123", "user_456");
@@ -1416,25 +2078,58 @@ export async function addMemberToTeam(
 ): Promise<void> {
   trackFunctionCall("addMemberToTeam", { teamId, userId });
 
-  const ref = doc(DB, "teams", teamId);
+  // Validation
+  if (!teamId || typeof teamId !== "string" || teamId.trim() === "") {
+    const error = new Error("Invalid team ID for addMemberToTeam");
+    console.error("[addMemberToTeam]", error.message);
+    throw error;
+  }
 
-  const payload = {
-    memberIds: firestore.FieldValue.arrayUnion(userId),
-    updatedAt: Timestamp.now(),
-  };
+  if (!userId || typeof userId !== "string" || userId.trim() === "") {
+    const error = new Error("Invalid user ID for addMemberToTeam");
+    console.error("[addMemberToTeam]", error.message);
+    throw error;
+  }
 
-  await setDoc(ref, payload, { merge: true });
+  try {
+    const ref = doc(DB, "teams", teamId);
+    const payload = {
+      memberIds: firestore.FieldValue.arrayUnion(userId),
+      updatedAt: Timestamp.now(),
+    };
+
+    await setDoc(ref, payload, { merge: true });
+  } catch (error) {
+    console.error(
+      `[addMemberToTeam] ❌ Error adding user ${userId} to team ${teamId}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "add-member-to-team",
+      },
+      extra: {
+        teamId,
+        userId,
+      },
+    });
+    throw error;
+  }
 }
 
 /**
  * Removes a member (athlete) from a team document.
- * Uses Firestore's `arrayRemove` to safely delete the userId from the `memberIds` array.
  *
+ *  * Uses Firestore's `arrayRemove` to safely delete the userId from the `memberIds` array.
+ * If the userId doesn't exist in the array, the operation is a no-op (no error thrown).
  * Also updates the `updatedAt` timestamp to the current server time.
  *
- * @param {string} teamId - The ID of the team document.
- * @param {string} userId - The user ID to be removed from the team's `memberIds` array.
- * @returns {Promise<void>} A promise that resolves once the member has been removed.
+ * @param {string} teamId - The ID of the team document
+ * @param {string} userId - The user ID to be removed from the team's `memberIds` array
+ * @returns {Promise<void>} A promise that resolves once the member has been removed
+ *
+ * @throws {Error} If teamId or userId is missing or invalid
  *
  * @example
  * await removeMemberFromTeam("team_123", "user_456");
@@ -1445,41 +2140,71 @@ export async function removeMemberFromTeam(
 ): Promise<void> {
   trackFunctionCall("removeMemberFromTeam", { teamId, userId });
 
-  const ref = doc(DB, "teams", teamId);
+  // Validation
+  if (!teamId || typeof teamId !== "string" || teamId.trim() === "") {
+    const error = new Error("Invalid team ID for removeMemberFromTeam");
+    console.error("[removeMemberFromTeam]", error.message);
+    throw error;
+  }
 
-  const payload = {
-    memberIds: firestore.FieldValue.arrayRemove(userId),
-    updatedAt: Timestamp.now(),
-  };
+  if (!userId || typeof userId !== "string" || userId.trim() === "") {
+    const error = new Error("Invalid user ID for removeMemberFromTeam");
+    console.error("[removeMemberFromTeam]", error.message);
+    throw error;
+  }
 
-  await setDoc(ref, payload, { merge: true });
+  try {
+    const ref = doc(DB, "teams", teamId);
+    const payload = {
+      memberIds: firestore.FieldValue.arrayRemove(userId),
+      updatedAt: Timestamp.now(),
+    };
+
+    await setDoc(ref, payload, { merge: true });
+  } catch (error) {
+    console.error(
+      `[removeMemberFromTeam] ❌ Error removing user ${userId} from team ${teamId}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "remove-member-from-team",
+      },
+      extra: {
+        teamId,
+        userId,
+      },
+    });
+    throw error;
+  }
 }
 
 /**
  * Creates and writes a new document in the `teamSessions` Firestore collection.
  *
+ *  *
  * Automatically generates a unique document ID, assigns it to the `id` field,
  * and converts date fields (`startAt`, `endAt`) to Firestore `Timestamp`s.
  * Also initializes `createdAt` and `updatedAt` with the current server time.
  *
- * This function returns the newly created document ID once the write is complete.
+ * @param {Object} input - The session data to be stored
+ * @param {string} input.teamId - The ID of the associated team
+ * @param {string} input.teamName - The name of the team
+ * @param {string} [input.teamColor] - Optional team color code (e.g. `#9467bd`)
+ * @param {string} input.title - The title or main label for the session
+ * @param {string} [input.cardTitle] - Optional display title; defaults to `input.title`
+ * @param {Date} input.startAt - JavaScript `Date` representing the session start time
+ * @param {Date} input.endAt - JavaScript `Date` representing the session end time
+ * @param {string} [input.location] - Optional location name or address
+ * @param {string} [input.coachNote] - Optional note or message from the coach
+ * @param {string} input.createdBy - The user ID of the creator (coach or admin)
  *
- * @param {Object} input - The session data to be stored.
- * @param {string} input.teamId - The ID of the associated team.
- * @param {string} input.teamName - The name of the team.
- * @param {string} [input.teamColor] - Optional team color code (e.g. `#9467bd`).
- * @param {string} input.title - The title or main label for the session.
- * @param {string} [input.cardTitle] - Optional display title; defaults to `input.title`.
- * @param {Date} input.startAt - JavaScript `Date` representing the session start time.
- * @param {Date} input.endAt - JavaScript `Date` representing the session end time.
- * @param {string} [input.location] - Optional location name or address.
- * @param {string} [input.coachNote] - Optional note or message from the coach.
- * @param {string} input.createdBy - The user ID of the creator (coach or admin).
+ * @returns {Promise<string>} A Promise that resolves with the Firestore document ID
  *
- * @returns {Promise<string>} A Promise that resolves with the Firestore document ID.
+ * @throws {Error} If required fields are missing or dates are invalid
  *
  * @example
- * // Example: create a 1-hour training session
  * const sessionId = await createTeamSessionDoc({
  *   teamId: "team_123",
  *   teamName: "Team Omega",
@@ -1491,8 +2216,6 @@ export async function removeMemberFromTeam(
  *   coachNote: "Focus on endurance today",
  *   createdBy: "coach_456",
  * });
- *
- * console.log("Created session ID:", sessionId);
  */
 export async function createTeamSessionDoc(input: {
   teamId: string;
@@ -1511,49 +2234,101 @@ export async function createTeamSessionDoc(input: {
     title: input.title,
   });
 
-  const colRef = firestore().collection("teamSessions");
-  const docRef = colRef.doc();
-  const id = docRef.id;
-  const payload: FirebaseTeamSessionDoc = {
-    id,
-    teamId: input.teamId,
-    teamName: input.teamName,
-    teamColor: input.teamColor,
-    title: input.title,
-    cardTitle: input.cardTitle ?? input.title,
-    startAt: Timestamp.fromDate(input.startAt),
-    endAt: Timestamp.fromDate(input.endAt),
-    location: (input.location ?? "").trim(),
-    coachNote: (input.coachNote ?? "").trim(),
-    createdBy: input.createdBy,
-    createdAt: Timestamp.now(),
-    updatedAt: Timestamp.now(),
-  };
-  await docRef.set(payload);
-  return id;
+  // Validation: Required fields
+  if (!input.teamId || !input.teamName || !input.title || !input.createdBy) {
+    const error = new Error(
+      "Missing required fields for createTeamSessionDoc: teamId, teamName, title, createdBy"
+    );
+    console.error("[createTeamSessionDoc]", error.message);
+    throw error;
+  }
+
+  // Validation: Date objects
+  if (!(input.startAt instanceof Date) || !(input.endAt instanceof Date)) {
+    const error = new Error(
+      "Invalid dates for createTeamSessionDoc: startAt and endAt must be Date objects"
+    );
+    console.error("[createTeamSessionDoc]", error.message);
+    throw error;
+  }
+
+  // Validation: Start before end
+  if (input.startAt >= input.endAt) {
+    const error = new Error(
+      "Invalid dates for createTeamSessionDoc: startAt must be before endAt"
+    );
+    console.error("[createTeamSessionDoc]", error.message);
+    throw error;
+  }
+
+  try {
+    const colRef = firestore().collection("teamSessions");
+    const docRef = colRef.doc();
+    const id = docRef.id;
+
+    const payload: FirebaseTeamSessionDoc = {
+      id,
+      teamId: input.teamId.trim(),
+      teamName: input.teamName.trim(),
+      teamColor: input.teamColor,
+      title: input.title.trim(),
+      cardTitle: (input.cardTitle ?? input.title).trim(),
+      startAt: Timestamp.fromDate(input.startAt),
+      endAt: Timestamp.fromDate(input.endAt),
+      location: (input.location ?? "").trim(),
+      coachNote: (input.coachNote ?? "").trim(),
+      createdBy: input.createdBy.trim(),
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    };
+
+    await docRef.set(payload);
+    return id;
+  } catch (error) {
+    console.error(
+      `[createTeamSessionDoc] ❌ Error creating session for team ${input.teamId}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "create-team-session-doc",
+      },
+      extra: {
+        teamId: input.teamId,
+        title: input.title,
+        startAt: input.startAt.toISOString(),
+        endAt: input.endAt.toISOString(),
+      },
+    });
+    throw error;
+  }
 }
 
 /**
  * Updates an existing team session document in Firestore.
  *
+ *  *
  * Accepts a partial patch object containing only the fields that need to be updated.
  * Automatically updates the `updatedAt` field to the current server time.
  *
  * Converts any provided `Date` values (`startAt`, `endAt`) to Firestore `Timestamp`s.
  *
- * @param {string} id - The ID of the session document to update.
- * @param {Partial<Object>} patch - The fields to update.
- * @param {string} [patch.teamId] - Optional team ID.
- * @param {string} [patch.teamName] - Optional team name.
- * @param {string} [patch.teamColor] - Optional team color.
- * @param {string} [patch.title] - Optional session title.
- * @param {string} [patch.cardTitle] - Optional display title.
- * @param {Date} [patch.startAt] - Optional new start date/time.
- * @param {Date} [patch.endAt] - Optional new end date/time.
- * @param {string} [patch.location] - Optional new location.
- * @param {string} [patch.coachNote] - Optional updated coach note.
- * @param {string} [patch.createdBy] - Optional creator ID (usually unchanged).
- * @returns {Promise<void>} A promise that resolves once the update is complete.
+ * @param {string} id - The ID of the session document to update
+ * @param {Partial<Object>} patch - The fields to update
+ * @param {string} [patch.teamId] - Optional team ID
+ * @param {string} [patch.teamName] - Optional team name
+ * @param {string} [patch.teamColor] - Optional team color
+ * @param {string} [patch.title] - Optional session title
+ * @param {string} [patch.cardTitle] - Optional display title
+ * @param {Date} [patch.startAt] - Optional new start date/time
+ * @param {Date} [patch.endAt] - Optional new end date/time
+ * @param {string} [patch.location] - Optional new location
+ * @param {string} [patch.coachNote] - Optional updated coach note
+ * @param {string} [patch.createdBy] - Optional creator ID (usually unchanged)
+ * @returns {Promise<void>} A promise that resolves once the update is complete
+ *
+ * @throws {Error} If session ID is missing or patch is empty
  *
  * @example
  * await updateTeamSessionDoc("session_123", {
@@ -1581,40 +2356,118 @@ export async function updateTeamSessionDoc(
     fields: Object.keys(patch),
   });
 
-  const toSave: Partial<FirebaseTeamSessionDoc> & {
-    id: string;
-    updatedAt: Timestamp;
-  } = { id, updatedAt: Timestamp.now() };
-  if (patch.teamId !== undefined) toSave.teamId = patch.teamId;
-  if (patch.teamName !== undefined) toSave.teamName = patch.teamName;
-  if (patch.teamColor !== undefined) toSave.teamColor = patch.teamColor;
-  if (patch.title !== undefined) toSave.title = patch.title;
-  if (patch.cardTitle !== undefined) toSave.cardTitle = patch.cardTitle;
-  if (patch.startAt !== undefined)
-    toSave.startAt = Timestamp.fromDate(patch.startAt);
-  if (patch.endAt !== undefined) toSave.endAt = Timestamp.fromDate(patch.endAt);
-  if (patch.location !== undefined)
-    toSave.location = (patch.location ?? "").trim();
-  if (patch.coachNote !== undefined)
-    toSave.coachNote = (patch.coachNote ?? "").trim();
-  if (patch.createdBy !== undefined) toSave.createdBy = patch.createdBy;
+  // Validation: Session ID required
+  if (!id || typeof id !== "string" || id.trim() === "") {
+    const error = new Error("Invalid session ID for updateTeamSessionDoc");
+    console.error("[updateTeamSessionDoc]", error.message);
+    throw error;
+  }
 
-  return updateDocument<FirebaseTeamSessionDoc>(toSave, "teamSessions");
+  // Validation: Patch must have at least one field
+  if (!patch || Object.keys(patch).length === 0) {
+    console.warn(
+      `[updateTeamSessionDoc] ⚠️ No fields to update for session ${id}`
+    );
+    return;
+  }
+
+  try {
+    const toSave: Partial<FirebaseTeamSessionDoc> & {
+      id: string;
+      updatedAt: Timestamp;
+    } = { id, updatedAt: Timestamp.now() };
+
+    if (patch.teamId !== undefined) toSave.teamId = patch.teamId.trim();
+    if (patch.teamName !== undefined) toSave.teamName = patch.teamName.trim();
+    if (patch.teamColor !== undefined) toSave.teamColor = patch.teamColor;
+    if (patch.title !== undefined) toSave.title = patch.title.trim();
+    if (patch.cardTitle !== undefined)
+      toSave.cardTitle = patch.cardTitle.trim();
+    if (patch.startAt !== undefined)
+      toSave.startAt = Timestamp.fromDate(patch.startAt);
+    if (patch.endAt !== undefined)
+      toSave.endAt = Timestamp.fromDate(patch.endAt);
+    if (patch.location !== undefined)
+      toSave.location = (patch.location ?? "").trim();
+    if (patch.coachNote !== undefined)
+      toSave.coachNote = (patch.coachNote ?? "").trim();
+    if (patch.createdBy !== undefined)
+      toSave.createdBy = patch.createdBy.trim();
+
+    // Validation: If both dates are being updated, ensure startAt < endAt
+    if (
+      toSave.startAt &&
+      toSave.endAt &&
+      toSave.startAt.toMillis() >= toSave.endAt.toMillis()
+    ) {
+      const error = new Error(
+        "Invalid dates for updateTeamSessionDoc: startAt must be before endAt"
+      );
+      console.error("[updateTeamSessionDoc]", error.message);
+      throw error;
+    }
+
+    return updateDocument<FirebaseTeamSessionDoc>(toSave, "teamSessions");
+  } catch (error) {
+    console.error(
+      `[updateTeamSessionDoc] ❌ Error updating session ${id}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "update-team-session-doc",
+      },
+      extra: {
+        sessionId: id,
+        patchFields: Object.keys(patch),
+      },
+    });
+    throw error;
+  }
 }
 
 /**
  * Deletes a team session document from Firestore.
  *
+ *  *
  * Permanently removes the specified document from the `teamSessions` collection.
  * Typically used when a session is cancelled or created in error.
  *
- * @param {string} id - The ID of the team session document to delete.
- * @returns {Promise<void>} A promise that resolves once the document has been deleted.
+ * @param {string} id - The ID of the team session document to delete
+ * @returns {Promise<void>} A promise that resolves once the document has been deleted
+ *
+ * @throws {Error} If session ID is missing or invalid
  *
  * @example
  * await deleteTeamSessionDoc("session_123");
  */
 export async function deleteTeamSessionDoc(id: string) {
   trackFunctionCall("deleteTeamSessionDoc", { sessionId: id });
-  return deleteDocument({ id }, "teamSessions");
+
+  // Validation: Session ID required
+  if (!id || typeof id !== "string" || id.trim() === "") {
+    const error = new Error("Invalid session ID for deleteTeamSessionDoc");
+    console.error("[deleteTeamSessionDoc]", error.message);
+    throw error;
+  }
+
+  try {
+    return deleteDocument({ id }, "teamSessions");
+  } catch (error) {
+    console.error(
+      `[deleteTeamSessionDoc] ❌ Error deleting session ${id}:`,
+      error
+    );
+    Sentry.captureException(error, {
+      tags: {
+        feature: "firestore",
+        action: "delete-team-session-doc",
+      },
+      extra: {
+        sessionId: id,
+      },
+    });
+    throw error;
+  }
 }

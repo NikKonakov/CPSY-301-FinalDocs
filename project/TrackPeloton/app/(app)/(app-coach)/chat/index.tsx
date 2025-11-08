@@ -46,9 +46,13 @@ import { SkeletonPreview } from "@/components/ui/skeletonUserPrevuiew";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
 import { useChatContext } from "@/context/chatContext";
-import { addDocument, DB, getDocuments } from "@/firebase/firestoreFunctions";
+import {
+  addDocument,
+  DB,
+  getDocuments,
+  listenToCollection,
+} from "@/firebase/firestoreFunctions";
 import { FirebaseAuthUser } from "@/types/authTypes";
-import { FirebaseDocumentSnapshot } from "@/types/dbTypes";
 import { Chat, ChatX, Message } from "@/types/messengerTypes";
 import { Team } from "@/types/teamsTypes";
 import { FontAwesome } from "@expo/vector-icons";
@@ -267,13 +271,19 @@ export default function Messenger() {
     }
 
     // Get all conversations where the current user is a member
+    // const returnedConversations = await getDocuments<Chat>(
+    //   "conversations",
+    //   query(
+    //     collection(DB, "conversations"),
+    //     where("isGroupChat", "==", isGroupChat),
+    //     where("memberIds", "array-contains", sessionUser.id)
+    //   ),
+    //   IS_TEST_LOGGING_ENABLED
+    // );
+
     const returnedConversations = await getDocuments<Chat>(
-      "",
-      query(
-        collection(DB, "conversations"),
-        where("isGroupChat", "==", isGroupChat),
-        where("memberIds", "array-contains", sessionUser.id)
-      ),
+      "conversations",
+      query(collection(DB, "conversations")),
       IS_TEST_LOGGING_ENABLED
     );
 
@@ -440,105 +450,109 @@ export default function Messenger() {
     if (IS_TEST_LOGGING_ENABLED) {
       console.log("[Messenger] useEffect: Setting up Firestore listeners.");
     }
+
     let messageUnsubscribers: (() => void)[] = [];
 
-    // Listen to conversations
-    const conversationsUnsubscribe = onSnapshot(
+    // Listen to conversations using optimized listenToCollection
+    const conversationsUnsubscribe = listenToCollection<Chat>(
+      (conversations: Chat[]) => {
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log(
+            "[Messenger] Conversations update received:",
+            conversations
+          );
+        }
+
+        // Sort conversations by updatedAt in-memory (avoids composite index requirement)
+        const sortedConversations = [...conversations].sort((a, b) => {
+          const aTime = a.updatedAt?.toMillis() || 0;
+          const bTime = b.updatedAt?.toMillis() || 0;
+          return bTime - aTime; // descending order (newest first)
+        });
+
+        // Initialize conversations in Map with empty messages
+        sortedConversations.forEach((conv: Chat) => {
+          setConversations((prev) => {
+            const newMap = new Map(prev);
+            newMap.set(conv.id, {
+              ...conv,
+              messages: [],
+              lastMessageTime: conv.updatedAt,
+            });
+            return newMap;
+          });
+        });
+
+        // Clean up old message listeners
+        messageUnsubscribers.forEach((unsub) => unsub());
+
+        // Set up message listeners for each conversation
+        messageUnsubscribers = sortedConversations.map((conv: Chat) => {
+          return onSnapshot(
+            query(
+              collection(DB, "conversations", conv.id, "messages"),
+              orderBy("createdAt", "asc")
+            ),
+            (msgSnapshot) => {
+              const messages = msgSnapshot.docs.map(
+                (doc: any) => ({ ...doc.data(), id: doc.id }) as Message
+              );
+
+              // Update messages for this specific conversation
+              setConversations((prev) => {
+                const newMap = new Map(prev);
+                const existing = newMap.get(conv.id);
+                if (existing) {
+                  const sortedMessages = messages.sort(
+                    (a: Message, b: Message) =>
+                      (a.createdAt?.toMillis() || 0) -
+                      (b.createdAt?.toMillis() || 0)
+                  );
+                  newMap.set(conv.id, {
+                    ...existing,
+                    messages: sortedMessages,
+                    lastMessageTime:
+                      sortedMessages[sortedMessages.length - 1]?.createdAt ||
+                      existing.updatedAt,
+                  });
+                }
+                return newMap;
+              });
+
+              if (IS_TEST_LOGGING_ENABLED) {
+                console.log(
+                  `[chatId: ${conv.id}] Updated with ${messages.length} messages.`
+                );
+              }
+            },
+            (error) => {
+              console.error(
+                `[chatId: ${conv.id}] Error listening to messages:`,
+                error
+              );
+              Sentry.captureException(error, {
+                tags: {
+                  feature: "messenger",
+                  action: "listen-messages",
+                },
+                extra: {
+                  chatId: conv.id,
+                  chatName: conv.name,
+                },
+              });
+            }
+          );
+        });
+
+        setLoading(false);
+      },
+      "conversations",
       query(
         collection(DB, "conversations"),
-        where("isDeleted", "==", false),
         where("memberIds", "array-contains", sessionUser?.id),
-        orderBy("updatedAt", "desc")
+        where("isDeleted", "==", false)
       ),
-      (snapshot) => {
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log("[Messenger] Firestore snapshot received:", snapshot);
-        }
-        if (snapshot !== null) {
-          const data = snapshot.docs.map(
-            (doc: FirebaseDocumentSnapshot<Chat>) =>
-              ({ ...doc._data, id: doc.id }) as Chat
-          );
-          if (IS_TEST_LOGGING_ENABLED) {
-            console.log("[Messenger] Conversations data:", data);
-          }
-
-          // Initialize conversations in Map with empty messages
-          data.forEach((conv: Chat) => {
-            setConversations((prev) => {
-              const newMap = new Map(prev);
-              newMap.set(conv.id, {
-                ...conv,
-                messages: [],
-                lastMessageTime: conv.updatedAt,
-              });
-              return newMap;
-            });
-          });
-
-          // Clean up old message listeners
-          messageUnsubscribers.forEach((unsub) => unsub());
-
-          // Set up message listeners for each conversation
-          messageUnsubscribers = data.map((conv: Chat) => {
-            return onSnapshot(
-              query(
-                collection(DB, "conversations", conv.id, "messages"),
-                orderBy("createdAt", "asc")
-              ),
-              (msgSnapshot) => {
-                const messages = msgSnapshot.docs.map(
-                  (doc: any) => ({ ...doc.data(), id: doc.id }) as Message
-                );
-
-                // Update messages for this specific conversation
-                setConversations((prev) => {
-                  const newMap = new Map(prev);
-                  const existing = newMap.get(conv.id);
-                  if (existing) {
-                    const sortedMessages = messages.sort(
-                      (a: Message, b: Message) =>
-                        (a.createdAt?.toMillis() || 0) -
-                        (b.createdAt?.toMillis() || 0)
-                    );
-                    newMap.set(conv.id, {
-                      ...existing,
-                      messages: sortedMessages,
-                      lastMessageTime:
-                        sortedMessages[sortedMessages.length - 1]?.createdAt ||
-                        existing.updatedAt,
-                    });
-                  }
-                  return newMap;
-                });
-
-                if (IS_TEST_LOGGING_ENABLED) {
-                  console.log(
-                    `[chatId: ${conv.id}] Updated with ${messages.length} messages.`
-                  );
-                }
-              },
-              (error) => {
-                console.error(
-                  `[chatId: ${conv.id}] Error listening to messages:`,
-                  error
-                );
-                Sentry.captureException(error, {
-                  tags: {
-                    feature: "messenger",
-                    action: "listen-messages",
-                  },
-                  extra: {
-                    chatId: conv.id,
-                    chatName: conv.name,
-                  },
-                });
-              }
-            );
-          });
-        }
-        setLoading(false);
-      }
+      IS_TEST_LOGGING_ENABLED
     );
 
     return () => {

@@ -168,23 +168,15 @@ export default function HomeScreen() {
 
   // Debug logging for sessions
   useEffect(() => {
-    console.log(
-      "📊 [ATHLETE HOME] Hook state - Loading:",
-      loading,
-      "Error:",
-      error
-    );
+    console.log("📊 [ATHLETE HOME] Hook state - Loading:", loading, "Error:", error);
     console.log("📊 [ATHLETE HOME] Team IDs being used:", teamIds);
     console.log("📊 [ATHLETE HOME] Sessions received:", sessions?.length || 0);
     if (sessions?.length) {
-      console.log(
-        "📋 [ATHLETE HOME] Session details:",
-        JSON.stringify(sessions, null, 2)
-      );
+      console.log("📋 [ATHLETE HOME] Session details:", JSON.stringify(sessions, null, 2));
     } else {
       console.log("⚠️ [ATHLETE HOME] No sessions returned from hook");
     }
-  }, [teamIds, sessions, loading, error]);
+  }, [sessions, loading, error]);
 
   const cards = useMemo<SessionCardProps[]>(
     () => (sessions || []).map(mapFS),
