@@ -99,7 +99,8 @@ export function UserMenu() {
               variant="outline"
               size="sm"
               onPress={() => {
-                // TODO: Navigate to account settings screen
+                  popoverTriggerRef.current?.close();
+                  router.push("../(app)/user-profile");
               }}
             >
               <Icon as={SettingsIcon} className="size-4" />
