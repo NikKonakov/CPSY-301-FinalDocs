@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { getTeamsForMember } from "@/firebase/firestoreFunctions";
-import { useUpcomingSessionsForTeams } from "@/firebase/hooks/useTeamSessions";
+import { useUpcomingSessionsForTeams } from "@/hooks/useTeamSessions";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
@@ -168,11 +168,19 @@ export default function HomeScreen() {
 
   // Debug logging for sessions
   useEffect(() => {
-    console.log("📊 [ATHLETE HOME] Hook state - Loading:", loading, "Error:", error);
+    console.log(
+      "📊 [ATHLETE HOME] Hook state - Loading:",
+      loading,
+      "Error:",
+      error
+    );
     console.log("📊 [ATHLETE HOME] Team IDs being used:", teamIds);
     console.log("📊 [ATHLETE HOME] Sessions received:", sessions?.length || 0);
     if (sessions?.length) {
-      console.log("📋 [ATHLETE HOME] Session details:", JSON.stringify(sessions, null, 2));
+      console.log(
+        "📋 [ATHLETE HOME] Session details:",
+        JSON.stringify(sessions, null, 2)
+      );
     } else {
       console.log("⚠️ [ATHLETE HOME] No sessions returned from hook");
     }

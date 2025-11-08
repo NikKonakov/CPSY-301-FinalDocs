@@ -76,7 +76,7 @@ import {
   DB_COLLECTION_TEAMSESSIONS,
   getDocument,
   listenToCollection,
-} from "../firestoreFunctions";
+} from "../firebase/firestoreFunctions";
 
 /**
  * Real-time feed of team training sessions with optional filtering.
