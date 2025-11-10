@@ -79,6 +79,14 @@ const Livetracking = () => {
     timeDuration: 0,
   });
 
+  // ========== NEW: Ref to access current liveData in interval callbacks ==========
+  // This ref stores the latest liveData value so we can access it inside
+  // the setInterval callback without creating stale closures
+  const liveDataRef = useRef(liveData);
+  useEffect(() => {
+    liveDataRef.current = liveData;
+  }, [liveData]);
+
   // Aggregation for averages (sums and sample counts)
   const metricsAggRef = useRef({
     hrSum: 0,
@@ -171,6 +179,75 @@ const Livetracking = () => {
       if (timeInterval) clearInterval(timeInterval);
     };
   }, [sessionStartTime]);
+
+  // ========== NEW: Update Firebase per second when athlete is connected to sensors ==========
+  // This effect sets up an interval that updates Firebase every second with the current
+  // live sensor data when an athlete is connected to sensors
+  useEffect(() => {
+    let firebaseUpdateInterval: NodeJS.Timeout;
+
+    // Only update if ALL conditions are met:
+    // 1. Athlete is selected (athleteId exists)
+    // 2. At least one device is connected (connectedDevices.length > 0)
+    // 3. Session is not paused (!paused)
+    // 4. Session has started (sessionStartTime exists)
+    if (athleteId && connectedDevices.length > 0 && !paused && sessionStartTime) {
+      // Set up interval to run every 1000ms (1 second)
+      firebaseUpdateInterval = setInterval(async () => {
+        try {
+          // Access current liveData via ref to avoid stale closures
+          // (The ref always has the latest value, even inside the interval callback)
+          const currentData = liveDataRef.current;
+          
+          // Calculate distance from current speed and duration
+          // Formula: distance (km) = speed (km/h) × time (hours)
+          // time (hours) = durationSeconds / 3600
+          const durationSeconds = currentData.timeDuration || 0;
+          const distance = currentData.speed > 0 
+            ? parseFloat(((currentData.speed * (durationSeconds / 3600))).toFixed(2))
+            : 0;
+
+          // Update livedata collection in Firebase with current live metrics
+          // This creates/updates a document at: livedata/{athleteId}
+          await setDocument(
+            {
+              id: athleteId,
+              heartRate: currentData.heartRate,
+              cadence: currentData.cadence,
+              power: currentData.power,
+              speed: currentData.speed,
+              distance,
+              updatedAt: new Date(),
+            },
+            "livedata"
+          );
+
+          // Optional: Log updates when test logging is enabled
+          if (IS_TEST_LOGGING_ENABLED) {
+            console.log("Updated Firebase with live data:", {
+              athleteId,
+              heartRate: currentData.heartRate,
+              cadence: currentData.cadence,
+              power: currentData.power,
+              speed: currentData.speed,
+              distance,
+            });
+          }
+        } catch (error) {
+          // Log errors but don't crash - the interval will continue running
+          console.error("Failed to update Firebase with live data:", error);
+        }
+      }, 1000); // Update every second (1000 milliseconds)
+    }
+
+    // Cleanup: Clear the interval when:
+    // - Component unmounts
+    // - Any dependency changes (athleteId, connectedDevices.length, paused, sessionStartTime)
+    // This prevents memory leaks and unnecessary updates
+    return () => {
+      if (firebaseUpdateInterval) clearInterval(firebaseUpdateInterval);
+    };
+  }, [athleteId, connectedDevices.length, paused, sessionStartTime]);
 
   // Log navigation parameters for debugging
   useEffect(() => {
