@@ -19,7 +19,9 @@
 import ConnectedDevicesList from "@/components/live-tracking/ConnectedDevicesList";
 import DeviceModal from "@/components/live-tracking/DeviceModal";
 import { Icon } from "@/components/ui/icon";
-import { DB } from "@/firebase/firestoreFunctions";
+import { useSession } from "@/context/authContext";
+import { DB, setDocument } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/authTypes";
 import { useBluetooth } from "@/hooks/useBluetooth";
 import { useDeviceMonitoring } from "@/hooks/useDeviceMonitoring";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
@@ -62,6 +64,16 @@ export default function ConnectDevice() {
   // Session timing
   const { elapsedTime, startSession, stopSession, isSessionActive } =
     useSessionTimer();
+
+  // Get current user ID for Firebase updates
+  const { userData } = useSession();
+  const currentUserId = (userData as FirebaseAuthUser)?.id;
+
+  // Ref to access current liveData in interval callbacks (avoids stale closures)
+  const liveDataRef = useRef(liveData);
+  useEffect(() => {
+    liveDataRef.current = liveData;
+  }, [liveData]);
 
   // UI state management
   const [showDeviceModal, setShowDeviceModal] = useState(false);
@@ -112,6 +124,94 @@ export default function ConnectDevice() {
   useEffect(() => {
     updateTimeDuration(elapsedTime);
   }, [elapsedTime, updateTimeDuration]);
+
+  // ========== Real-time Firebase Updates ==========
+  // Updates Firebase every second with current live sensor data
+  // This allows coaches to see athlete data in real-time on live-tracking.tsx
+  useEffect(() => {
+    let firebaseUpdateInterval: NodeJS.Timeout;
+
+    // Only update if ALL conditions are met:
+    // 1. Current user ID exists (athlete is logged in)
+    // 2. At least one device is connected (connectedDevices.length > 0)
+    // 3. Session is not paused (!paused)
+    // 4. Session has started (sessionStartTime exists)
+    if (
+      currentUserId &&
+      connectedDevices.length > 0 &&
+      !paused &&
+      sessionStartTime
+    ) {
+      // Set up interval to run every 1000ms (1 second)
+      firebaseUpdateInterval = setInterval(async () => {
+        try {
+          // Access current liveData via ref to avoid stale closures
+          // (The ref always has the latest value, even inside the interval callback)
+          const currentData = liveDataRef.current;
+
+          // Calculate distance from current speed and duration
+          // Formula: distance (km) = speed (km/h) × time (hours)
+          // time (hours) = durationSeconds / 3600
+          const durationSeconds = currentData.timeDuration || 0;
+          const distance =
+            currentData.speed > 0
+              ? parseFloat(
+                  (currentData.speed * (durationSeconds / 3600)).toFixed(2)
+                )
+              : 0;
+
+          // Update livedata collection in Firebase with current live metrics
+          // This creates/updates a document at: livedata/{currentUserId}
+          // Coaches can read this data in real-time from live-tracking.tsx
+          await setDocument(
+            {
+              id: currentUserId,
+              heartRate: currentData.heartRate,
+              cadence: currentData.cadence,
+              power: currentData.power,
+              speed: currentData.speed,
+              distance,
+              updatedAt: new Date(),
+            },
+            "livedata"
+          );
+
+          Sentry.addBreadcrumb({
+            category: "live_tracking",
+            message: "Updated Firebase with live data",
+            level: "info",
+            data: {
+              userId: currentUserId,
+              heartRate: currentData.heartRate,
+              cadence: currentData.cadence,
+              power: currentData.power,
+              speed: currentData.speed,
+            },
+          });
+        } catch (error) {
+          // Log errors but don't crash - the interval will continue running
+          console.error("Failed to update Firebase with live data:", error);
+          Sentry.captureException(error, {
+            tags: {
+              feature: "live_tracking",
+              action: "update_live_data",
+            },
+            extra: {
+              userId: currentUserId,
+            },
+          });
+        }
+      }, 1000); // Update every second (1000 milliseconds)
+    }
+
+    // Cleanup: Clear the interval when:
+    // - Component unmounts
+    // - Any dependency changes (currentUserId, connectedDevices.length, paused, sessionStartTime)
+    // This prevents memory leaks and unnecessary updates
+    return () => {
+      if (firebaseUpdateInterval) clearInterval(firebaseUpdateInterval);
+    };
+  }, [currentUserId, connectedDevices.length, paused, sessionStartTime]);
 
   // Update aggregations when live data changes (if not paused)
   useEffect(() => {

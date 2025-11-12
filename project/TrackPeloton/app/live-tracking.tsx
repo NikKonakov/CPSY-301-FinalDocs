@@ -20,7 +20,7 @@ import {
 } from "react-native";
 import { BleManager } from "react-native-ble-plx";
 import { useLocalSearchParams } from "expo-router";
-import { collection, query, where, addDoc } from "@react-native-firebase/firestore";
+import { collection, query, where, addDoc, doc, onSnapshot } from "@react-native-firebase/firestore";
 import { Icon } from "@/components/ui/icon";
 import { Pause, Play, RefreshCw } from "lucide-react-native";
 
@@ -180,9 +180,66 @@ const Livetracking = () => {
     };
   }, [sessionStartTime]);
 
+  // ========== NEW: Read athlete's live data from Firebase ==========
+  // This effect listens to Firebase for the selected athlete's live data
+  // When an athlete is selected, it reads their data from livedata/{athleteId}
+  // This allows coaches to see data from athletes' own devices (connectDevice/index.tsx)
+  useEffect(() => {
+    let unsubscribe: (() => void) | null = null;
+
+    // Only listen if athlete is selected
+    if (athleteId) {
+      const livedataDocRef = doc(DB, "livedata", athleteId);
+      
+      // Listen for real-time updates from athlete's device
+      unsubscribe = onSnapshot(
+        livedataDocRef,
+        (docSnapshot) => {
+          if (docSnapshot.exists()) {
+            const data = docSnapshot.data();
+            // Update liveData with athlete's data from their device
+            // Only update if coach doesn't have local devices connected
+            // (Local devices take precedence)
+            if (connectedDevices.length === 0 && data) {
+              setLiveData((prev) => ({
+                ...prev,
+                heartRate: data.heartRate || 0,
+                cadence: data.cadence || 0,
+                power: data.power || 0,
+                speed: data.speed || 0,
+                // Keep local timeDuration, don't overwrite with Firebase
+              }));
+            }
+          } else {
+            // Document doesn't exist yet - athlete hasn't started tracking
+            if (connectedDevices.length === 0) {
+              setLiveData({
+                heartRate: 0,
+                cadence: 0,
+                power: 0,
+                speed: 0,
+                timeDuration: liveData.timeDuration, // Keep existing time
+              });
+            }
+          }
+        },
+        (error) => {
+          console.error("Error listening to athlete live data:", error);
+        }
+      );
+    }
+
+    // Cleanup: Unsubscribe when athlete changes or component unmounts
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+    };
+  }, [athleteId, connectedDevices.length]);
+
   // ========== NEW: Update Firebase per second when athlete is connected to sensors ==========
   // This effect sets up an interval that updates Firebase every second with the current
-  // live sensor data when an athlete is connected to sensors
+  // live sensor data when an athlete is connected to sensors (coach's local devices)
   useEffect(() => {
     let firebaseUpdateInterval: NodeJS.Timeout;
 
