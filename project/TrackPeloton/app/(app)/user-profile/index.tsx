@@ -183,7 +183,7 @@ export default function UserProfileScreen() {
                 {savingName ? (
                   <ActivityIndicator />
                 ) : (
-                  <Text className={isDark ? "text-white" : "text-black"}>
+                  <Text>
                     Save
                   </Text>
                 )}
