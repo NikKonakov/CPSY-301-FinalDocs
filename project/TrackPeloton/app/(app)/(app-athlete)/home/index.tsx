@@ -37,12 +37,15 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { getTeamsForMember } from "@/firebase/firestoreFunctions";
-import { useUpcomingSessionsForTeams } from "@/firebase/hooks/useTeamSessions";
+import { useSession } from "@/context/authContext";
+import { DB, getDocuments } from "@/firebase/firestoreFunctions";
+import { useUpcomingSessionsForTeams } from "@/hooks/useTeamSessions";
+import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
+import { TeamSession } from "@/types/sessionTypes";
 import { FontAwesome6 } from "@expo/vector-icons";
-import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
-import { User } from "@sentry/react-native";
+import { collection, query, where } from "@react-native-firebase/firestore";
+import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
+import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -67,25 +70,24 @@ import {
  */
 
 function mapFS(
-  doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
+  doc: FirebaseTeamSessionDoc
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const d: any = doc.data();
-  const start = d?.startAt?.toDate?.() as Date | undefined;
-  const end = d?.endAt?.toDate?.() as Date | undefined;
+  const start = doc?.startAt?.toDate?.() as Date | undefined;
+  const end = doc?.endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: d?.title ?? "TBD",
+    cardTitle: doc?.title ?? "TBD",
     time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
-    location: d?.location
-      ? { locationName: String(d.location), latitude: 0, longitude: 0 }
+    location: doc?.location
+      ? { locationName: String(doc.location), latitude: 0, longitude: 0 }
       : { locationName: "", latitude: 0, longitude: 0 },
-    coachNote: d?.coachNote ?? "",
+    coachNote: doc?.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 1,
     isTracking: false,
-    teamName: d?.teamName,
-    teamColor: d?.teamColor ?? d?.color,
-    meta: { eventId: d?.id },
+    teamName: doc?.teamName,
+    teamColor: doc?.teamColor,
+    meta: { eventId: doc?.id },
     showActions: false,
   };
 }
@@ -101,23 +103,41 @@ function mapFS(
  * - now: Current time for tracking window calculation
  */
 export default function HomeScreen() {
-  // TODO: Implement sign-out functionality in UI
-
-  /** Current user profile from Google Sign-In */
-  const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
-
+  /**
+   * Current user profile from Google Sign-In
+   * */
+  const [googleUserData] = useState<User>(
+    GoogleSignin.getCurrentUser() as User
+  );
+  /**
+   * Authentificated User Data
+   */
+  const { userData } = useSession();
   const uid = userData?.id;
 
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
-    (async () => {
-      if (!uid) {
-        console.warn("No user ID found for current user");
-        return;
+    const fetchData = async () => {
+      if (uid) {
+        const ids = async () => {
+          let docs = await getDocuments(
+            "teams",
+            query<TeamSession>(
+              collection(DB, "teams"),
+              where("memberIds", "array-contains", uid)
+            )
+          );
+          return docs.map((d) => d.id);
+        };
+        setTeamIds(await ids());
+      } else {
+        Sentry.captureMessage(
+          "[ATHLETE HOME] UID is null, cannot fetch team IDs"
+        );
+        setTeamIds([]);
       }
-      const teams = await getTeamsForMember(uid as string);
-      setTeamIds(teams.map((t) => t.id));
-    })();
+    };
+    fetchData();
   }, [uid]);
 
   const { sessions } = useUpcomingSessionsForTeams({ teamIds });
@@ -250,7 +270,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           {/* Personalized greeting */}
-          <GreetingRow name={userData.user.name} greeting={greeting} />
+          <GreetingRow name={googleUserData.user.name} greeting={greeting} />
           {/* Collapsible Sessions Section */}
           <Accordion type="multiple">
             <AccordionItem value="sessionsFilters">

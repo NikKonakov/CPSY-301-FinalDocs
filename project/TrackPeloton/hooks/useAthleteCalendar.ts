@@ -72,7 +72,7 @@ export function useAthleteCalendar(opts: {
 
     chunks.forEach((teamChunk) => {
       const q = query(
-        collection(DB, "sessions"),
+        collection(DB, "teamSessions"),
         where("teamId", "in", teamChunk),
         where("startAt", "<", endTs),
         where("endAt", ">", startTs),
