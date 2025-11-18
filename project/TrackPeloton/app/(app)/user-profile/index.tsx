@@ -30,6 +30,7 @@ export default function UserProfileScreen() {
   const [nameInput, setNameInput] = React.useState("");
   const [savingName, setSavingName] = React.useState(false);
 
+  // ------- Theme ------- //
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
   const darkMode = isDark;
