@@ -1,26 +1,59 @@
 /**
  * @fileoverview Athlete Home Dashboard - Main screen for athletes
  *
+ * This is the primary landing screen for athlete users, displaying upcoming training sessions
+ * across all teams they belong to. Uses the useUpcomingSessionsForTeams hook for efficient
+ * multi-team session querying with automatic Firestore chunking.
+ *
  * Features:
- * - Personalized greeting with user name
+ * - Personalized greeting with user name and photo
  * - Upcoming training sessions (today/this week filter)
+ * - Real-time session updates via Firestore listeners (useUpcomingSessionsForTeams)
+ * - Multi-team support with automatic query chunking (handles 10+ teams)
  * - BLE device connection button
- * - Session tracking activation (within 30-minute window)
+ * - Session tracking activation (within 30-minute window before session start)
  * - Calendar integration for session viewing
- * - Real-time updates via Firestore listeners
+ * - Team-colored session cards with location and coach notes
  *
  * Data Sources:
- * - Firestore: teamSessions collection (real-time)
- * - Google Sign-In: User profile data
+ * - Firestore: teamSessions collection (real-time via useUpcomingSessionsForTeams)
+ * - Firestore: teams collection (for athlete's team memberships)
+ * - Google Sign-In: User profile data (name, photo)
+ * - Auth Context: Firebase authenticated user
+ *
+ * Hook Usage:
+ * - useSession(): Get authenticated user data and team memberships
+ * - useUpcomingSessionsForTeams({ teamIds }): Real-time multi-team session query
+ *   - Automatically chunks team IDs for Firestore 'in' query limit (10 items)
+ *   - Provides loading state and error handling
+ *   - Merges and deduplicates results from multiple listeners
  *
  * Navigation:
- * - Connect Device → BLE pairing screen
- * - Start Tracking → Performance screen with session ID
- * - View in Calendar → Calendar screen with focused event
+ * - Connect Device → /connectDevice (BLE sensor pairing)
+ * - Start Tracking → /performance?sessionId={id} (only within 30-min window)
+ * - View in Calendar → /calendar?focusEvent={id} (focus on specific session)
  *
- * TODO: Filter sessions by athlete's team membership
- * TODO: Add empty state with coach invitation
+ * State Flow:
+ * 1. Fetch athlete's team IDs from Firestore (teams collection)
+ * 2. Pass team IDs to useUpcomingSessionsForTeams hook
+ * 3. Hook creates chunked listeners (max 10 teams per query)
+ * 4. Real-time updates merge into single sessions array
+ * 5. Map sessions to SessionCardProps for UI rendering
+ * 6. Apply UI filters (Today/Week) client-side
+ * 7. Enable tracking button based on 30-minute window
+ *
+ * Performance Notes:
+ * - Efficient multi-team queries via automatic chunking
+ * - Real-time updates only for relevant teams
+ * - Client-side filtering for responsive UI
+ * - Memoized card transformations to prevent re-renders
+ *
+ * TODO: Add empty state with coach invitation flow
  * TODO: Implement session attendance confirmation
+ * TODO: Add pull-to-refresh for manual session updates
+ * TODO: Cache team IDs to reduce Firestore reads
+ *
+ * @module app/(app)/(app-athlete)/home
  */
 
 import styles from "@/_utils/css";
@@ -59,14 +92,21 @@ import {
 /**
  * mapFS - Transforms Firestore document to SessionCardProps
  *
- * Maps raw Firestore data to the UI component prop structure
- * Handles missing fields with safe defaults
+ * Maps raw Firestore data from useUpcomingSessionsForTeams hook to the UI component prop structure.
+ * Handles missing fields with safe defaults and ensures proper type conversion.
  *
- * TODO: Use this function when listenToCollection returns raw docs instead of pre-mapped data
- * Currently unused because listenToCollection handles mapping internally
+ * Key Transformations:
+ * - Converts Firestore Timestamp to JavaScript Date objects
+ * - Provides default values for optional fields (location, coachNote)
+ * - Adds metadata (eventId) for navigation and tracking
+ * - Sets athlete permission level (1) and initial tracking state (false)
  *
- * @param doc - Firestore document snapshot from teamSessions collection
- * @returns Session card props with metadata
+ * @param doc - Firestore document from teamSessions collection (via useUpcomingSessionsForTeams)
+ * @returns SessionCardProps with metadata for UI rendering
+ *
+ * @example
+ * const cards = sessions.map(mapFS);
+ * // Returns array of SessionCardProps ready for SessionCardMapper component
  */
 
 function mapFS(
@@ -95,12 +135,36 @@ function mapFS(
 /**
  * HomeScreen - Athlete dashboard component
  *
- * State:
- * - userData: Current user profile from Google Sign-In
- * - greeting: Randomized welcome message
- * - cards: All upcoming sessions from Firestore
- * - filter: UI filter (TODAY or WEEK)
- * - now: Current time for tracking window calculation
+ * Main dashboard screen for athletes showing upcoming training sessions with real-time updates.
+ * Uses useUpcomingSessionsForTeams hook for multi-team session management.
+ *
+ * Features:
+ * - Real-time session updates via Firestore (useUpcomingSessionsForTeams)
+ * - Multi-team support (automatically queries all athlete's teams)
+ * - Date-based filtering (Today/This Week)
+ * - 30-minute tracking window activation
+ * - Quick navigation to BLE device connection
+ * - Session-based navigation to performance tracking
+ *
+ * State Management:
+ * - googleUserData: Google Sign-In profile (name, photo)
+ * - userData: Firebase authenticated user data
+ * - teamIds: Array of team IDs the athlete belongs to
+ * - sessions: Real-time sessions from useUpcomingSessionsForTeams
+ * - cards: Mapped session data for UI components
+ * - filter: UI filter state (TODAY or WEEK)
+ * - now: Current time updated every minute for tracking window
+ *
+ * Hook Usage:
+ * - useSession(): Gets authenticated user data
+ * - useUpcomingSessionsForTeams({ teamIds }): Fetches real-time sessions for all athlete's teams
+ *
+ * Navigation:
+ * - Connect Device → /connectDevice (BLE pairing)
+ * - Start Tracking → /performance?sessionId={id} (within 30-min window)
+ * - View in Calendar → /calendar?focusEvent={id}
+ *
+ * @returns {JSX.Element} Athlete home dashboard
  */
 export default function HomeScreen() {
   /**

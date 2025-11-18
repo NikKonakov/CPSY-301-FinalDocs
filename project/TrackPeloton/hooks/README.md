@@ -13,11 +13,19 @@ This directory contains custom React hooks for managing various features in the 
 - [Data Management Hooks](#data-management-hooks)
   - [useAthleteCalendar](#useathletecalendar)
   - [useTeamSessions](#useteamsessions)
+    - [useTeamSessionsFeed](#useteamsessionsfeed)
+    - [useUpcomingSessionsForTeams](#upcominc-sessions-for-teams)
+    - [useFocusDateBySessionId](#usefocusdatebysessionid)
   - [useStorageState](#usestoragestate)
 - [UI & Theme Hooks](#ui--theme-hooks)
   - [useThemeColor](#usethemecolor)
   - [useColorScheme](#usecolorscheme)
 - [Complete Integration Examples](#complete-integration-examples)
+  - [Example 1: Live Tracking Screen](#example-1-live-tracking-screen)
+  - [Example 2: Athlete Calendar Dashboard](#example-2-athlete-calendar-dashboard)
+  - [Example 3: Coach Team Management](#example-3-coach-team-management-with-session-filtering)
+  - [Example 4: Multi-Team Athlete Dashboard](#example-4-multi-team-athlete-dashboard)
+  - [Example 5: Persistent Auth Flow](#example-5-persistent-auth-flow)
 - [Best Practices](#best-practices)
 - [Troubleshooting](#troubleshooting)
 
@@ -38,13 +46,37 @@ The TrackPeloton app uses a collection of specialized React hooks to provide mod
 6. **`useUpcomingSessionsForTeams`** - Multi-team upcoming sessions with automatic chunking
 7. **`useFocusDateBySessionId`** - Calendar navigation from session ID
 8. **`useStorageState`** - Secure cross-platform persistent storage
+4. **`useAthleteCalendar`** - Firestore-based training session calendar with real-time sync (athlete-focused)
+5. **`useTeamSessionsFeed`** - Real-time filtered session feed with advanced querying (coach-focused)
+6. **`useUpcomingSessionsForTeams`** - Multi-team upcoming sessions with automatic chunking
+7. **`useFocusDateBySessionId`** - Calendar navigation from session ID
+8. **`useStorageState`** - Secure cross-platform persistent storage
 
 ### UI & Theme Hooks
 
 9. **`useThemeColor`** - Theme-aware color selection
 10. **`useColorScheme`** - Device color scheme detection
+9. **`useThemeColor`** - Theme-aware color selection
+10. **`useColorScheme`** - Device color scheme detection
 
 Most hooks include comprehensive error logging (Sentry) for production debugging.
+
+## Quick Reference
+
+| Hook                          | Purpose                          | Returns                                                               | Use Case                              |
+| ----------------------------- | -------------------------------- | --------------------------------------------------------------------- | ------------------------------------- |
+| `useBluetooth`                | BLE device scanning & connection | `{ devices, connectedDevices, scanForDevices, connectToDevice, ... }` | Live tracking sensor connections      |
+| `useDeviceMonitoring`         | Real-time sensor data            | `{ liveData, startDeviceMonitoring, resetLiveData }`                  | Monitor HR, power, speed, cadence     |
+| `useSessionTimer`             | Session time tracking            | `{ elapsedTime, startSession, stopSession, isSessionActive }`         | Track workout duration                |
+| `useAthleteCalendar`          | Multi-team athlete calendar      | `SessionItem[]`                                                       | Athlete viewing their schedule        |
+| `useTeamSessionsFeed`         | Filtered session feed            | `{ sessions, loading, error }`                                        | Coach managing team sessions          |
+| `useUpcomingSessionsForTeams` | Multi-team upcoming sessions     | `{ sessions, loading, error }`                                        | Athlete dashboard with multiple teams |
+| `useFocusDateBySessionId`     | Calendar date from session ID    | Callback with `"YYYY-MM-DD"`                                          | Deep linking to session dates         |
+| `useStorageState`             | Secure persistent storage        | `[[isLoading, value], setValue]`                                      | Auth tokens, user preferences         |
+| `useThemeColor`               | Theme-aware colors               | `string` (color value)                                                | Dynamic light/dark mode colors        |
+| `useColorScheme`              | Detect color scheme              | `"light" \| "dark" \| null`                                           | Check current theme                   |
+
+---
 
 ## Hooks
 
@@ -335,6 +367,343 @@ function WeeklyCalendar() {
 - Listeners are cleaned up automatically on unmount
 - Empty `teamIds` array returns empty results
 - Real-time updates trigger automatic re-renders
+
+---
+
+### useTeamSessions
+
+**Purpose**: Advanced Firestore hooks for managing team training sessions with real-time updates
+
+This module provides three specialized hooks for different use cases:
+
+1. **`useTeamSessionsFeed`** - Filtered session feed with flexible queries
+2. **`useUpcomingSessionsForTeams`** - Multi-team upcoming sessions
+3. **`useFocusDateBySessionId`** - Calendar navigation helper
+
+#### useTeamSessionsFeed
+
+**Purpose**: Real-time filtered session feed with advanced filtering capabilities
+
+**Key Features**:
+
+- Filter by team ID, creator, and date range
+- Real-time Firestore listener with automatic updates
+- Flexible query building (combine any filters)
+- Automatically ordered by startAt (ascending)
+- Loading and error states included
+
+**Parameters**:
+
+```typescript
+{
+  teamId?: string | null,        // Filter by specific team
+  createdBy?: string | null,     // Filter by creator user ID
+  dateFrom?: Date | null,        // Sessions starting on/after (inclusive)
+  dateTo?: Date | null          // Sessions starting on/before (inclusive)
+}
+```
+
+**Returns**:
+
+```typescript
+{
+  sessions: Array<SessionDocument>,  // Filtered sessions
+  loading: boolean,                  // True during initial load
+  error: unknown                     // Error object if query fails
+}
+```
+
+**Session Document Structure**:
+
+```typescript
+{
+  id: string;
+  teamId: string;
+  teamName: string;
+  title: string;
+  startAt: Timestamp;
+  endAt: Timestamp;
+  createdBy: string;
+  location?: string;
+  coachNote?: string;
+}
+```
+
+**Basic Usage**:
+
+```typescript
+import { useTeamSessionsFeed } from '@/hooks/useTeamSessions';
+
+function CoachSessionList() {
+  const { sessions, loading, error } = useTeamSessionsFeed({
+    teamId: 'team123',
+    dateFrom: new Date(2025, 9, 1),
+    dateTo: new Date(2025, 9, 31),
+  });
+
+  if (loading) return <LoadingSpinner />;
+  if (error) return <ErrorMessage error={error} />;
+
+  return (
+    <FlatList
+      data={sessions}
+      renderItem={({ item }) => (
+        <View>
+          <Text>{item.title}</Text>
+          <Text>{item.startAt.toDate().toLocaleString()}</Text>
+          <Text>Location: {item.location || 'TBD'}</Text>
+        </View>
+      )}
+      keyExtractor={(item) => item.id}
+    />
+  );
+}
+```
+
+**Advanced Filtering**:
+
+```typescript
+// Get all sessions created by specific coach
+const { sessions } = useTeamSessionsFeed({
+  createdBy: currentUserId,
+  dateFrom: new Date(), // From today onwards
+});
+
+// Get team sessions for October only
+const { sessions } = useTeamSessionsFeed({
+  teamId: selectedTeam,
+  dateFrom: new Date(2025, 9, 1),
+  dateTo: new Date(2025, 9, 31),
+});
+
+// All sessions (no filters)
+const { sessions } = useTeamSessionsFeed({});
+```
+
+---
+
+#### useUpcomingSessionsForTeams
+
+**Purpose**: Query upcoming sessions across multiple teams with intelligent chunking
+
+**Key Features**:
+
+- Handles 10+ teams automatically (Firestore "in" query limit = 10)
+- Chunks team IDs into groups of 10
+- Merges and deduplicates results from multiple listeners
+- Real-time updates from all teams
+- Chronologically sorted (earliest first)
+- Defaults to today onwards if no dateFrom provided
+
+**Parameters**:
+
+```typescript
+{
+  teamIds: string[],           // Array of team IDs (can be >10)
+  dateFrom?: Date | null,      // Start date (defaults to today 00:00:00)
+  dateTo?: Date | null         // Optional end date
+}
+```
+
+**Returns**:
+
+```typescript
+{
+  sessions: Array<SessionDocument>,  // All sessions from all teams
+  loading: boolean,                  // True until all chunks load
+  error: unknown                     // Error if any listener fails
+}
+```
+
+**Basic Usage**:
+
+```typescript
+import { useUpcomingSessionsForTeams } from '@/hooks/useTeamSessions';
+
+function AthleteDashboard({ athleteTeams }: { athleteTeams: string[] }) {
+  const { sessions, loading } = useUpcomingSessionsForTeams({
+    teamIds: athleteTeams,
+    dateFrom: new Date(), // Today onwards
+  });
+
+  if (loading) return <Spinner />;
+
+  return (
+    <View>
+      <Text>My Upcoming Sessions: {sessions.length}</Text>
+      {sessions.map((session) => (
+        <SessionCard key={session.id} session={session} />
+      ))}
+    </View>
+  );
+}
+```
+
+**Handling Many Teams**:
+
+```typescript
+// Handles 25 teams automatically (creates 3 chunks: 10 + 10 + 5)
+const { sessions, loading } = useUpcomingSessionsForTeams({
+  teamIds: allUserTeams, // Array of 25+ team IDs
+  dateFrom: new Date(),
+  dateTo: addDays(new Date(), 30), // Next 30 days
+});
+
+// The hook automatically:
+// 1. Splits teamIds into chunks of 10
+// 2. Creates separate Firestore listeners for each chunk
+// 3. Merges all results into single array
+// 4. Deduplicates by session ID
+// 5. Sorts chronologically
+```
+
+**Performance Notes**:
+
+- 10 teams = 1 Firestore listener
+- 25 teams = 3 Firestore listeners
+- 50 teams = 5 Firestore listeners
+- All listeners run in parallel
+- Results merged client-side (fast)
+- Extensive logging for debugging (check console)
+
+---
+
+#### useFocusDateBySessionId
+
+**Purpose**: Resolve calendar date from session ID for navigation/deep linking
+
+**Key Features**:
+
+- Fetches session by ID and extracts start date
+- Returns date in "YYYY-MM-DD" format (ISO 8601)
+- One-time fetch (not a real-time listener)
+- Handles unmount gracefully (cancels fetch)
+- Useful for calendar navigation and deep linking
+
+**Parameters**:
+
+```typescript
+focusEventId: string | null;           // Session ID to resolve
+onResolve: (ymd: string) => void;      // Callback with "YYYY-MM-DD" date
+```
+
+**Returns**: None (uses callback pattern)
+
+**Basic Usage**:
+
+```typescript
+import { useFocusDateBySessionId } from '@/hooks/useTeamSessions';
+
+function SessionDetailScreen({ sessionId }) {
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+
+  useFocusDateBySessionId(sessionId, (dateString) => {
+    console.log(`Session is on ${dateString}`);
+    setSelectedDate(dateString);
+  });
+
+  return (
+    <View>
+      <Text>Session Date: {selectedDate}</Text>
+    </View>
+  );
+}
+```
+
+**Calendar Navigation Integration**:
+
+```typescript
+function CalendarScreen() {
+  const calendarRef = useRef<CalendarRef>(null);
+
+  useFocusDateBySessionId(focusEventId, async (ymd) => {
+    // Set selected date
+    setSelectedDate(ymd);
+    setHasSelection(true);
+
+    // Refresh calendar views
+    await refreshDayList(ymd);
+    await refreshMonthDots(ymd, ymd, true);
+
+    // Scroll calendar to date
+    calendarRef.current?.scrollTo({ date: ymd, animated: true });
+  });
+
+  return <Calendar ref={calendarRef} />;
+}
+```
+
+**Deep Linking Example**:
+
+```typescript
+function CalendarWithDeepLink() {
+  const { sessionId } = useLocalSearchParams(); // From URL params
+
+  useFocusDateBySessionId(sessionId, (dateString) => {
+    // Navigate to the day view for this session
+    navigation.navigate('DayView', {
+      date: dateString,
+      highlightSessionId: sessionId,
+    });
+  });
+
+  return <CalendarView />;
+}
+```
+
+**Use Cases**:
+
+- Navigate to session date from notification
+- Jump to session from search results
+- Deep link to specific training session
+- Focus calendar on event when clicking from list
+- Pre-select date when opening calendar from link
+
+---
+
+#### Comparison: useAthleteCalendar vs useTeamSessionsFeed
+
+| Feature                  | useAthleteCalendar             | useTeamSessionsFeed          |
+| ------------------------ | ------------------------------ | ---------------------------- |
+| **Use Case**             | Athlete viewing their schedule | Coach managing team sessions |
+| **Multi-team**           | ✅ Yes (automatic chunking)    | ❌ No (single team filter)   |
+| **Date Filtering**       | ✅ Required (from/to)          | ✅ Optional (from/to)        |
+| **Creator Filter**       | ❌ No                          | ✅ Yes (filter by coach)     |
+| **Loading State**        | ❌ No (just returns array)     | ✅ Yes (loading + error)     |
+| **Auto-chunk >10 teams** | ✅ Yes                         | ❌ N/A (single team)         |
+| **Best For**             | Multi-team athlete dashboards  | Single-team coach management |
+
+**When to Use Each**:
+
+```typescript
+// Use useAthleteCalendar for:
+// - Athletes viewing their schedule across multiple teams
+// - Calendar views showing sessions from all athlete's teams
+const sessions = useAthleteCalendar({
+  teamIds: ["team1", "team2", "team3"],
+  from: startOfMonth,
+  to: endOfMonth,
+});
+
+// Use useTeamSessionsFeed for:
+// - Coaches managing a specific team's sessions
+// - Filtering sessions by creator
+// - Need loading/error states
+const { sessions, loading } = useTeamSessionsFeed({
+  teamId: "team1",
+  createdBy: coachId,
+  dateFrom: new Date(),
+});
+
+// Use useUpcomingSessionsForTeams for:
+// - Multi-team upcoming sessions (like athlete dashboard)
+// - Need loading/error states
+// - Automatic chunking with detailed logging
+const { sessions, loading } = useUpcomingSessionsForTeams({
+  teamIds: athleteTeamIds,
+  dateFrom: new Date(),
+});
+```
 
 ---
 
@@ -1193,7 +1562,273 @@ function CalendarDashboard({ athleteTeams }: { athleteTeams: string[] }) {
 export default CalendarDashboard;
 ```
 
-### Example 3: Persistent Auth Flow
+### Example 3: Coach Team Management with Session Filtering
+
+Using useTeamSessionsFeed for coach management:
+
+```typescript
+import { useTeamSessionsFeed } from '@/hooks/useTeamSessions';
+import { useThemeColor } from '@/hooks/useThemeColor';
+import { useState } from 'react';
+
+function CoachTeamManagement({ teamId, userId }) {
+  const [filterMode, setFilterMode] = useState<'all' | 'mine'>('all');
+  const backgroundColor = useThemeColor({}, 'background');
+  const textColor = useThemeColor({}, 'text');
+
+  // Fetch sessions with dynamic filtering
+  const { sessions, loading, error } = useTeamSessionsFeed({
+    teamId: teamId,
+    createdBy: filterMode === 'mine' ? userId : null,
+    dateFrom: new Date(), // From today onwards
+  });
+
+  if (loading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <View style={{ backgroundColor, padding: 16 }}>
+        <Text style={{ color: 'red' }}>Error loading sessions</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor }}>
+      {/* Filter Toggle */}
+      <View style={{ flexDirection: 'row', padding: 16, gap: 8 }}>
+        <Button
+          onPress={() => setFilterMode('all')}
+          title="All Sessions"
+          color={filterMode === 'all' ? 'blue' : 'gray'}
+        />
+        <Button
+          onPress={() => setFilterMode('mine')}
+          title="My Sessions"
+          color={filterMode === 'mine' ? 'blue' : 'gray'}
+        />
+      </View>
+
+      {/* Session List */}
+      <ScrollView>
+        <Text style={{ fontSize: 18, fontWeight: 'bold', color: textColor, padding: 16 }}>
+          {filterMode === 'all' ? 'All Team Sessions' : 'Sessions I Created'}
+        </Text>
+        <Text style={{ color: textColor, paddingHorizontal: 16, marginBottom: 16 }}>
+          {sessions.length} upcoming session(s)
+        </Text>
+
+        {sessions.map((session) => (
+          <View
+            key={session.id}
+            style={{
+              margin: 8,
+              padding: 16,
+              borderRadius: 8,
+              backgroundColor: textColor === '#000' ? '#f5f5f5' : '#2a2a2a',
+            }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: '600', color: textColor }}>
+              {session.title}
+            </Text>
+            <Text style={{ color: textColor, opacity: 0.7 }}>
+              📅 {session.startAt.toDate().toLocaleDateString()} at{' '}
+              {session.startAt.toDate().toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+              })}
+            </Text>
+            {session.location && (
+              <Text style={{ color: textColor, opacity: 0.7 }}>
+                📍 {session.location}
+              </Text>
+            )}
+            {session.coachNote && (
+              <Text style={{ color: textColor, marginTop: 8, fontStyle: 'italic' }}>
+                Note: {session.coachNote}
+              </Text>
+            )}
+          </View>
+        ))}
+
+        {sessions.length === 0 && (
+          <Text style={{ textAlign: 'center', color: textColor, opacity: 0.5, marginTop: 40 }}>
+            {filterMode === 'all'
+              ? 'No upcoming sessions for this team'
+              : 'You haven\'t created any upcoming sessions'}
+          </Text>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+export default CoachTeamManagement;
+```
+
+### Example 4: Multi-Team Athlete Dashboard
+
+Using useUpcomingSessionsForTeams with calendar navigation:
+
+```typescript
+import { useUpcomingSessionsForTeams, useFocusDateBySessionId } from '@/hooks/useTeamSessions';
+import { useThemeColor } from '@/hooks/useThemeColor';
+import { useState, useRef } from 'react';
+
+function AthleteHomeDashboard({ athleteTeamIds }) {
+  const [focusSessionId, setFocusSessionId] = useState<string | null>(null);
+  const calendarRef = useRef(null);
+
+  const backgroundColor = useThemeColor({}, 'background');
+  const textColor = useThemeColor({}, 'text');
+  const accentColor = useThemeColor({}, 'tint');
+
+  // Get upcoming sessions across all athlete's teams
+  const { sessions, loading, error } = useUpcomingSessionsForTeams({
+    teamIds: athleteTeamIds,
+    dateFrom: new Date(),
+    dateTo: addDays(new Date(), 14), // Next 2 weeks
+  });
+
+  // Navigate calendar when session is tapped
+  useFocusDateBySessionId(focusSessionId, (dateString) => {
+    console.log(`Navigating to ${dateString}`);
+    // Scroll calendar to session date
+    calendarRef.current?.scrollToDate(dateString);
+    // Could also navigate to day view
+    // navigation.navigate('DayView', { date: dateString });
+  });
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor }}>
+        <ActivityIndicator size="large" color={accentColor} />
+        <Text style={{ color: textColor, marginTop: 16 }}>Loading your schedule...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={{ flex: 1, backgroundColor, padding: 16 }}>
+        <Text style={{ color: 'red', fontSize: 16 }}>
+          Failed to load sessions. Please check your connection.
+        </Text>
+      </View>
+    );
+  }
+
+  // Group sessions by date
+  const sessionsByDate = sessions.reduce((acc, session) => {
+    const dateKey = session.startAt.toDate().toDateString();
+    if (!acc[dateKey]) acc[dateKey] = [];
+    acc[dateKey].push(session);
+    return acc;
+  }, {} as Record<string, typeof sessions>);
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor }}>
+      <View style={{ padding: 16 }}>
+        {/* Header */}
+        <Text style={{ fontSize: 28, fontWeight: 'bold', color: textColor }}>
+          My Schedule
+        </Text>
+        <Text style={{ fontSize: 16, color: accentColor, marginTop: 4, marginBottom: 24 }}>
+          {sessions.length} session(s) in the next 2 weeks
+        </Text>
+
+        {/* Sessions grouped by date */}
+        {Object.entries(sessionsByDate).map(([dateString, daySessions]) => {
+          const date = new Date(dateString);
+          const isToday = date.toDateString() === new Date().toDateString();
+          const isTomorrow = date.toDateString() === addDays(new Date(), 1).toDateString();
+
+          return (
+            <View key={dateString} style={{ marginBottom: 24 }}>
+              {/* Date Header */}
+              <Text style={{
+                fontSize: 18,
+                fontWeight: '600',
+                color: textColor,
+                marginBottom: 12,
+              }}>
+                {isToday ? '🔥 Today' : isTomorrow ? '📅 Tomorrow' : ''} {' '}
+                {date.toLocaleDateString('default', {
+                  weekday: 'long',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </Text>
+
+              {/* Sessions for this date */}
+              {daySessions.map((session) => (
+                <TouchableOpacity
+                  key={session.id}
+                  onPress={() => setFocusSessionId(session.id)}
+                  style={{
+                    backgroundColor: textColor === '#000' ? '#f5f5f5' : '#2a2a2a',
+                    padding: 16,
+                    borderRadius: 12,
+                    marginBottom: 12,
+                    borderLeftWidth: 4,
+                    borderLeftColor: accentColor,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 16, fontWeight: '600', color: textColor }}>
+                        {session.title}
+                      </Text>
+                      <Text style={{ fontSize: 14, color: textColor, opacity: 0.7, marginTop: 4 }}>
+                        🏆 {session.teamName}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 14, fontWeight: '500', color: accentColor }}>
+                      {session.startAt.toDate().toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </Text>
+                  </View>
+
+                  {session.location && (
+                    <Text style={{ fontSize: 14, color: textColor, opacity: 0.7, marginTop: 8 }}>
+                      📍 {session.location}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          );
+        })}
+
+        {/* Empty State */}
+        {sessions.length === 0 && (
+          <View style={{ alignItems: 'center', marginTop: 60 }}>
+            <Text style={{ fontSize: 48, marginBottom: 16 }}>📭</Text>
+            <Text style={{ fontSize: 18, color: textColor, opacity: 0.5, textAlign: 'center' }}>
+              No upcoming sessions
+            </Text>
+            <Text style={{ fontSize: 14, color: textColor, opacity: 0.4, textAlign: 'center', marginTop: 8 }}>
+              Check back later for your training schedule
+            </Text>
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+// Helper function
+function addDays(date: Date, days: number): Date {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+export default AthleteHomeDashboard;
+```
+
+### Example 5: Persistent Auth Flow
 
 Using useStorageState for authentication:
 
@@ -1490,13 +2125,13 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 
 **Decision Matrix**:
 
-| Scenario | Hook to Use | Reason |
-|----------|-------------|--------|
-| Multi-team athlete calendar view | `useAthleteCalendar` | Optimized for athlete use, simple API |
-| Multi-team with loading states | `useUpcomingSessionsForTeams` | Provides loading/error states, detailed logging |
-| Single team management | `useTeamSessionsFeed` | Flexible filtering, coach-focused |
-| Filter by creator | `useTeamSessionsFeed` | Only hook with creator filter |
-| Calendar date navigation | `useFocusDateBySessionId` | Designed for this specific use case |
+| Scenario                         | Hook to Use                   | Reason                                          |
+| -------------------------------- | ----------------------------- | ----------------------------------------------- |
+| Multi-team athlete calendar view | `useAthleteCalendar`          | Optimized for athlete use, simple API           |
+| Multi-team with loading states   | `useUpcomingSessionsForTeams` | Provides loading/error states, detailed logging |
+| Single team management           | `useTeamSessionsFeed`         | Flexible filtering, coach-focused               |
+| Filter by creator                | `useTeamSessionsFeed`         | Only hook with creator filter                   |
+| Calendar date navigation         | `useFocusDateBySessionId`     | Designed for this specific use case             |
 
 ---
 
@@ -1603,6 +2238,71 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 2. Check dependencies in `useEffect`
 3. Force re-mount component to reset listener
 4. Verify Firestore rules allow real-time access
+
+#### Team Sessions Not Loading (useTeamSessionsFeed)
+
+**Possible Causes**:
+
+- No sessions match the filters
+- Firestore permissions issue
+- Invalid team ID or date range
+- Network connectivity issues
+
+**Solutions**:
+
+1. Check `error` state from hook return:
+   ```typescript
+   const { sessions, loading, error } = useTeamSessionsFeed({ ... });
+   if (error) console.error('Firestore error:', error);
+   ```
+2. Verify team ID exists in Firestore
+3. Check Firestore security rules allow read access
+4. Test with broader date range or fewer filters
+5. Check browser/app console for Firestore errors
+
+#### useUpcomingSessionsForTeams Returns Empty Array
+
+**Possible Causes**:
+
+- No upcoming sessions for those teams
+- Date range excludes all sessions
+- Team IDs array is empty
+- Chunking issue with large team arrays
+
+**Solutions**:
+
+1. Check console logs (hook has extensive logging with emojis):
+   ```
+   🔄 [useUpcomingSessionsForTeams] Effect triggered
+   🔢 Created 3 chunks for Firestore 'in' query
+   📨 Listener callback - Received 5 docs for chunk
+   ```
+2. Verify team IDs array is not empty: `console.log('Teams:', teamIds)`
+3. Test with known team that has sessions
+4. Check date filters (defaults to today onwards)
+5. Verify `dateFrom` is not in the far future
+
+#### useFocusDateBySessionId Not Calling Callback
+
+**Possible Causes**:
+
+- Session ID doesn't exist
+- Session has no startAt field
+- Component unmounted before fetch completed
+- focusEventId is null or undefined
+
+**Solutions**:
+
+1. Verify session ID is valid
+2. Check session document has `startAt` field
+3. Ensure callback is stable (use `useCallback` if needed)
+4. Log focusEventId to verify it's being passed correctly:
+   ```typescript
+   console.log("Focusing on session:", focusEventId);
+   useFocusDateBySessionId(focusEventId, (ymd) => {
+     console.log("Resolved to date:", ymd);
+   });
+   ```
 
 #### Team Sessions Not Loading (useTeamSessionsFeed)
 
@@ -1777,10 +2477,18 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 - Large date ranges
 - Missing Firestore indexes
 - Multiple simultaneous listeners (useUpcomingSessionsForTeams with many teams)
+- Multiple simultaneous listeners (useUpcomingSessionsForTeams with many teams)
 
 **Solutions**:
 
 1. Limit date ranges to 30-90 days maximum
+2. Consider pagination for 50+ teams
+3. Create composite Firestore indexes:
+   - Index on `teamId` + `startAt` (ascending)
+   - Index on `createdBy` + `startAt` (ascending)
+4. Use `useAthleteCalendar` for multi-team athlete views (optimized)
+5. Use `useTeamSessionsFeed` for single-team coach views
+6. Monitor chunk count in console for `useUpcomingSessionsForTeams`
 2. Consider pagination for 50+ teams
 3. Create composite Firestore indexes:
    - Index on `teamId` + `startAt` (ascending)
@@ -1883,7 +2591,23 @@ useAthleteCalendar
 useTeamSessionsFeed
 ├── Firebase Firestore (real-time database)
 ├── listenToCollection (optimized listener)
+├── React.useState, React.useEffect, React.useMemo
+└── onSnapshot (real-time listener)
+
+useTeamSessionsFeed
+├── Firebase Firestore (real-time database)
+├── listenToCollection (optimized listener)
 └── React.useState, React.useEffect
+
+useUpcomingSessionsForTeams
+├── Firebase Firestore (real-time database)
+├── listenToCollection (optimized listener)
+├── Map (for deduplication)
+└── React.useState, React.useEffect, React.useMemo
+
+useFocusDateBySessionId
+├── Firebase Firestore (getDocument)
+└── React.useEffect
 
 useUpcomingSessionsForTeams
 ├── Firebase Firestore (real-time database)
@@ -2024,6 +2748,16 @@ To improve these hooks:
 - ✅ Added deep linking and calendar navigation examples
 - ✅ Enhanced performance notes for multi-team queries
 
+### 2025-11-17
+
+- ✅ Documented all 10 hooks comprehensively
+- ✅ Added `useTeamSessionsFeed`, `useUpcomingSessionsForTeams`, `useFocusDateBySessionId` documentation
+- ✅ Added comparison table: `useAthleteCalendar` vs `useTeamSessionsFeed`
+- ✅ Expanded troubleshooting for all session hooks
+- ✅ Updated hook dependencies with new session hooks
+- ✅ Added deep linking and calendar navigation examples
+- ✅ Enhanced performance notes for multi-team queries
+
 ### 2025-01-29
 
 - ✅ Added comprehensive JSDoc to all hooks
@@ -2041,6 +2775,8 @@ To improve these hooks:
 
 ---
 
+**Documentation Version**: 3.0  
+**Last Updated**: November 17, 2025  
 **Documentation Version**: 3.0  
 **Last Updated**: November 17, 2025  
 **Maintained By**: TrackPeloton Development Team
