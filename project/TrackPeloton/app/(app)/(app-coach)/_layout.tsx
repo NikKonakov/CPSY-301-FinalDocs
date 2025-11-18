@@ -101,6 +101,7 @@ function CoachTabLayout() {
           tabBarIcon: ({ color }) => (
             <FontAwesome size={28} name="line-chart" color={color} />
           ),
+          headerShown: true,
         }}
       />
       <Tabs.Screen

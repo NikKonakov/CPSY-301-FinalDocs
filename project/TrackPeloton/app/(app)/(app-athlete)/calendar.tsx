@@ -1,4 +1,4 @@
- import {
+import {
   firstDayOfMonth,
   lastDayOfMonth,
   parseYmd,
@@ -6,21 +6,21 @@
   toLocalYmd,
 } from "@/_utils/timeUtils";
 
+import { useSession } from "@/context/authContext";
+import {
+  getTeamSessionsForTeamsInMonth,
+  getTeamSessionsForTeamsOnDay,
+  getTeamsForMember,
+} from "@/firebase/firestoreFunctions";
 import styles from "@/styles/calendar.styles";
+import type { FirebaseAthleteUser, FirebaseAuthUser } from "@/types/authTypes";
 import { DaySession, MonthDotMap } from "@/types/calendarTypes";
+import type { FirebaseReturnedDocument } from "@/types/dbTypes";
+import type { Team } from "@/types/teamsTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import {
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Calendar as MyCalendar } from "react-native-calendars";
-import { getTeamSessionsForTeamsInMonth, getTeamSessionsForTeamsOnDay, getTeamsForMember } from "@/firebase/firestoreFunctions";
-import type { FirebaseAthleteUser, FirebaseAuthUser } from "@/types/authTypes";
-import type { Team } from "@/types/teamsTypes";
-import type { FirebaseReturnedDocument } from "@/types/dbTypes";
-import { useSession } from "@/context/authContext";
 
 // Load all teams for a given athlete
 export async function loadAthleteTeams(
@@ -39,7 +39,9 @@ export async function buildMonthDots(
   const end = lastDayOfMonth(yyyyMmDd);
 
   const teamIds = teams.map((t) => t.id);
-  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || "#468189"])); // Array -> Object
+  const teamColor = Object.fromEntries(
+    teams.map((t) => [t.id, t.color || "#468189"])
+  ); // Array -> Object
 
   // fetch all team session docs for these teams within the month range
   const rows = await getTeamSessionsForTeamsInMonth(teamIds, start, end);
@@ -80,13 +82,13 @@ export async function loadDaySessions(
   const s = startOfDayYmd(yyyyMmDd);
   const e = new Date(startOfDayYmd(yyyyMmDd).getTime() + 86400000); // start of next day for exclusive end boundary
 
-  const teamIds = teams.map(t => t.id);
-  const teamById = Object.fromEntries(teams.map(t => [t.id, t]));
+  const teamIds = teams.map((t) => t.id);
+  const teamById = Object.fromEntries(teams.map((t) => [t.id, t]));
 
   // fetch all team session docs for these teams on the day
   const rows = await getTeamSessionsForTeamsOnDay(teamIds, s, e);
 
-  const out: DaySession[] = rows.map(row => ({
+  const out: DaySession[] = rows.map((row) => ({
     id: row.id,
     title: row.title,
     teamId: row.teamId,
@@ -103,32 +105,34 @@ export async function loadDaySessions(
   return out;
 }
 
-
 export default function AthleteCalendarScreen() {
   const TODAY = toLocalYmd(new Date());
-  
-  const { userData } = useSession() as { userData: FirebaseAuthUser[] | FirebaseAuthUser | undefined };
+
+  const { userData } = useSession() as {
+    userData: FirebaseAuthUser[] | FirebaseAuthUser | undefined;
+  };
   const sessionUserBase = Array.isArray(userData) ? userData[0] : userData;
-  const sessionUser = (sessionUserBase?.role === "athlete"
-    ? (sessionUserBase as FirebaseAthleteUser & FirebaseReturnedDocument)
-    : undefined
-  );
+  const sessionUser =
+    sessionUserBase?.role === "athlete"
+      ? (sessionUserBase as FirebaseAthleteUser & FirebaseReturnedDocument)
+      : undefined;
 
   const [selectedDate, setSelectedDate] = useState(TODAY);
   const [visibleMonth, setVisibleMonth] = useState(TODAY);
-  const [markedDots, setMarkedDots] = useState<Record<string, { dots: { key: string; color: string }[] }>>(
-    {}
-  );
+  const [markedDots, setMarkedDots] = useState<
+    Record<string, { dots: { key: string; color: string }[] }>
+  >({});
   const [sessions, setSessions] = useState<DaySession[]>([]);
   const [teams, setTeams] = useState<(Team & FirebaseReturnedDocument)[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const primaryTeam = teams[0] || null;
-  const badgeLabel =
-    !teams.length ? "No team" :
-    teams.length === 1 ? (primaryTeam?.name ?? "My Team") :
-    `${primaryTeam?.name ?? "My Team"} +${teams.length - 1}`;
+  const badgeLabel = !teams.length
+    ? "No team"
+    : teams.length === 1
+      ? (primaryTeam?.name ?? "My Team")
+      : `${primaryTeam?.name ?? "My Team"} +${teams.length - 1}`;
 
   const badgeColor = primaryTeam?.color ?? "#468189";
 
@@ -159,7 +163,9 @@ export default function AthleteCalendarScreen() {
         setErr(null);
 
         // Load teams
-        const ts = await loadAthleteTeams(sessionUser as FirebaseAthleteUser & FirebaseReturnedDocument);
+        const ts = await loadAthleteTeams(
+          sessionUser as FirebaseAthleteUser & FirebaseReturnedDocument
+        );
         if (cancelled) return;
         setTeams(ts);
 
@@ -182,7 +188,7 @@ export default function AthleteCalendarScreen() {
       cancelled = true;
     };
     // dependencies: sessionUserBase changes (login/logout or role change)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionUserBase?.id, sessionUserBase?.role]);
 
   // update month dots when teams or visible month changes
@@ -221,7 +227,9 @@ export default function AthleteCalendarScreen() {
     <View style={styles.container}>
       <View className="flex-row items-center justify-between">
         <Text style={styles.screenTitle}>Calendar</Text>
-        <View style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}>
+        <View
+          style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}
+        >
           <Text style={styles.teamBadgeText}>{badgeLabel}</Text>
         </View>
       </View>
@@ -233,7 +241,10 @@ export default function AthleteCalendarScreen() {
         markingType="multi-dot"
         markedDates={{
           ...Object.fromEntries(
-            Object.entries(markedDots).map(([k, v]) => [k, { marked: true, dots: v.dots }])
+            Object.entries(markedDots).map(([k, v]) => [
+              k,
+              { marked: true, dots: v.dots },
+            ])
           ),
           [toLocalYmd(new Date())]: {
             ...((markedDots[toLocalYmd(new Date())] as any) || {}),
@@ -264,7 +275,9 @@ export default function AthleteCalendarScreen() {
             month: "long",
             day: "numeric",
           })}
-          {sessions.length ? ` • ${sessions.length} session${sessions.length > 1 ? "s" : ""}` : ""}
+          {sessions.length
+            ? ` • ${sessions.length} session${sessions.length > 1 ? "s" : ""}`
+            : ""}
         </Text>
 
         {err ? (
@@ -280,11 +293,19 @@ export default function AthleteCalendarScreen() {
             <Text>No teams assigned</Text>
           </View>
         ) : sessions.length ? (
-          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ paddingBottom: 8 }}>
+          <ScrollView
+            style={{ maxHeight: 360 }}
+            contentContainerStyle={{ paddingBottom: 8 }}
+          >
             {sessions.map((s) => (
               <View key={s.id} style={styles.dayCard}>
                 <View style={[styles.cardRow, styles.rowFix]}>
-                  <Text style={[styles.textFix, { fontWeight: "600", fontSize: 18, marginBottom: 4 }]}>
+                  <Text
+                    style={[
+                      styles.textFix,
+                      { fontWeight: "600", fontSize: 18, marginBottom: 4 },
+                    ]}
+                  >
                     {s.title}
                   </Text>
                 </View>
@@ -300,24 +321,49 @@ export default function AthleteCalendarScreen() {
                 </View>
 
                 <View style={[styles.cardRow, styles.rowFix]}>
-                  <MaterialCommunityIcons name="clock-time-four-outline" size={14} style={styles.iconFix} />
+                  <MaterialCommunityIcons
+                    name="clock-time-four-outline"
+                    size={14}
+                    style={styles.iconFix}
+                  />
                   <Text>
-                    {s.startAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} -
-                    {s.endAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                    {s.startAt.toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}{" "}
+                    -
+                    {s.endAt.toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
                   </Text>
                 </View>
 
                 {!!s.location && (
                   <View style={[styles.cardRow, styles.rowFix]}>
-                    <MaterialCommunityIcons name="map-marker" size={14} color="#031926" style={styles.iconFix} />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>{s.location}</Text>
+                    <MaterialCommunityIcons
+                      name="map-marker"
+                      size={14}
+                      color="#031926"
+                      style={styles.iconFix}
+                    />
+                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                      {s.location}
+                    </Text>
                   </View>
                 )}
 
                 {!!s.coachNote && (
                   <View style={[styles.cardRow, styles.rowFix]}>
-                    <MaterialCommunityIcons name="note-text-outline" size={14} color="#031926" style={styles.iconFix} />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>{s.coachNote}</Text>
+                    <MaterialCommunityIcons
+                      name="note-text-outline"
+                      size={14}
+                      color="#031926"
+                      style={styles.iconFix}
+                    />
+                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                      {s.coachNote}
+                    </Text>
                   </View>
                 )}
               </View>

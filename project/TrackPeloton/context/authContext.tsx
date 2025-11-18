@@ -1,3 +1,34 @@
+// ============================================================================
+// AUTHENTICATION CONTEXT
+// ============================================================================
+// Provides Google Sign-In authentication and Firestore user management.
+//
+// KEY FEATURES:
+// - Google OAuth authentication with Firebase integration
+// - Real-time Firestore user data synchronization
+// - Persistent session management with SecureStore
+// - Automatic session restoration on app restart
+// - Sentry integration for error tracking and user context
+//
+// USAGE:
+// 1. Wrap app with <SessionProvider>
+// 2. Use useSession() hook to access auth state and methods
+// 3. Call signIn() to authenticate users
+// 4. Access userData for current user profile
+//
+// ARCHITECTURE:
+// - Effect 1: Validates session and syncs initial userData
+// - Effect 2: Restores Google session on app mount
+// - Effect 3: Subscribes to real-time Firestore updates
+//
+// PERFORMANCE NOTES:
+// - Uses lazy initialization to prevent null userData access
+// - Ref-based subscription tracking prevents duplicate Firestore listeners
+// - Proper cleanup in all useEffect hooks prevents memory leaks
+//
+// See firebase/FIRESTORE_LOGGING.md for monitoring database operations.
+// ============================================================================
+
 import {
   GOOGLE_CLIENT_IOS_ID,
   GOOGLE_CLIENT_WEB_ID,
@@ -32,93 +63,118 @@ import {
   createContext,
   use,
   useEffect,
+  useRef,
   useState,
   type PropsWithChildren,
 } from "react";
 
+// Initialize Google Sign-In with configuration
 GoogleSignin.configure({
-  // Only set webClientId if provided via env to avoid runtime errors
-  webClientId: GOOGLE_CLIENT_WEB_ID, // client ID of type WEB for your server. Required to get the `idToken` on the user object, and for offline access.
-  scopes: [], // what API you want to access on behalf of the user, default is email and profile
-  offlineAccess: true, // enable offline access (requires server web ClientID for refresh tokens)
-  hostedDomain: "", // specifies a hosted domain restriction
-  forceCodeForRefreshToken: false, // [Android] related to `serverAuthCode`, read the docs link below *.
-  accountName: "", // [Android] specifies an account name on the device that should be used
-  iosClientId: GOOGLE_CLIENT_IOS_ID, // [iOS] if you want to specify the client ID of type iOS (otherwise, it is taken from GoogleService-Info.plist)
-  googleServicePlistPath: "", // [iOS] if you renamed your GoogleService-Info file, new name here, e.g. "GoogleService-Info-Staging"
-  openIdRealm: "", // [iOS] The OpenID2 realm of the home web server. This allows Google to include the user's OpenID Identifier in the OpenID Connect ID token.
-  profileImageSize: 120, // [iOS] The desired height (and width) of the profile image. Defaults to 120px
+  webClientId: GOOGLE_CLIENT_WEB_ID,
+  scopes: [],
+  offlineAccess: true,
+  hostedDomain: "",
+  forceCodeForRefreshToken: false,
+  accountName: "",
+  iosClientId: GOOGLE_CLIENT_IOS_ID,
+  googleServicePlistPath: "",
+  openIdRealm: "",
+  profileImageSize: 120,
 });
 
+/**
+ * Authentication context type definition.
+ * Provides methods and state for managing user authentication.
+ */
 type AuthContextType = {
-  signIn: () => void;
-  signOut: () => void;
+  /** Initiates Google Sign-In flow */
+  signIn: () => Promise<void>;
+  /** Signs out current user and clears session */
+  signOut: () => Promise<void>;
+  /** Serialized session string stored in SecureStore */
   session: string | null;
+  /** Current user data from Firestore (real-time synced) */
   userData: FirebaseAuthUser | null;
+  /** True while session is being loaded from storage */
   isLoading: boolean;
 };
 
 const AuthContext = createContext<AuthContextType>({
-  signIn: () => null,
-  signOut: () => null,
+  signIn: async () => {},
+  signOut: async () => {},
   session: null,
   isLoading: false,
   userData: null,
 });
 
-// This hook can be used to access the user info.
-
 /**
- * Returns the current authenticated user session from the AuthContext.
- * Throws an error if used outside of a <SessionProvider />.
+ * Hook to access authentication context.
+ * Must be used within a SessionProvider.
  *
- * @returns The user session data from AuthContext.
- * @throws Error if not wrapped in a <SessionProvider />.
- * @generated
+ * @returns Auth context with signIn, signOut, session, userData, and isLoading
+ * @throws Error if used outside SessionProvider
+ *
+ * @example
+ * const { userData, signIn, signOut, isLoading } = useSession();
+ * if (isLoading) return <LoadingSpinner />;
+ * if (!userData) return <SignInScreen onSignIn={signIn} />;
+ * return <AppContent user={userData} onSignOut={signOut} />;
  */
 export function useSession() {
-  const userData = use(AuthContext);
-  if (!userData) {
+  const context = use(AuthContext);
+  if (!context) {
     throw new Error("useSession must be wrapped in a <SessionProvider />");
   }
-  return userData;
+  return context;
 }
 
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
 /**
- * Handles Firestore sign-in persistence for authenticated users.
+ * Manages user persistence in Firestore after authentication.
  *
- * This function checks if a user with the provided email exists in the "authUsers" Firestore collection.
- * - If the user exists, updates their `lastSignedIn` timestamp and returns their user ID.
- * - If the user does not exist, creates a new user document with default values and returns the new user ID.
+ * Creates new user document or updates existing user's lastSignedIn timestamp.
+ * This ensures all authenticated users have a corresponding Firestore document.
  *
- * @param authPayload The authentication payload containing user information.
- * @returns The user ID of the existing or newly created user, or undefined if an error occurs.
- * @throws Logs errors to the console if Firestore operations fail.
- * @generated
+ * @param authPayload - Authentication payload from Google Sign-In
+ * @returns Firestore document ID of the user, or undefined on error
+ *
+ * @remarks
+ * - Queries Firestore by email (assumes email is unique)
+ * - Updates lastSignedIn timestamp on every sign-in
+ * - New users default to 'athlete' role
+ * - Errors are logged to Sentry with authentication context
  */
-async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
+async function manageFirestoreSignInPersistence(
+  authPayload: AuthPayload
+): Promise<string | undefined> {
   const email = authPayload.user?.email as string;
-  const db_collection: string = "authUsers";
+  const db_collection = "authUsers";
+
   try {
-    const user = await getDocuments<FirebaseAuthUser>(
+    const users = await getDocuments<FirebaseAuthUser>(
       db_collection,
       RNFB_DB.query(
         RNFB_DB.collection(DB, db_collection),
         RNFB_DB.where("email", "==", email)
       )
     );
-    if (user.length > 0) {
-      const returnedUser = user[0];
-      const oldUser: FirebaseAuthUser = {
-        ...returnedUser,
-        id: returnedUser.id,
+
+    if (users.length > 0) {
+      // Update existing user
+      const user = users[0];
+      const updatedUser: FirebaseAuthUser = {
+        ...user,
         lastSignedIn: RNFB_DB.Timestamp.now(),
       };
-      updateDocument(oldUser, db_collection);
-      return oldUser.id;
+      updateDocument(updatedUser, db_collection);
+      return user.id;
     } else {
-      let newUser: FirebaseAuthUser = {
-        id: "", //will be auto created by firestore
+      // Create new user
+      const newUser: FirebaseAuthUser = {
+        id: "",
         createdAt: RNFB_DB.Timestamp.now(),
         updatedAt: RNFB_DB.Timestamp.now(),
         lastSignedIn: RNFB_DB.Timestamp.now(),
@@ -129,229 +185,400 @@ async function manageFirestoreSignInPersistence(authPayload: AuthPayload) {
       return addDocument(newUser, db_collection);
     }
   } catch (e) {
-    console.error(`CTX:=> Error has occured: ${e}`);
+    console.error("[manageFirestoreSignInPersistence] Error:", e);
     Sentry.captureException(e, {
-      tags: {
-        feature: "authentication",
-        action: "sign-in-persistence",
-      },
-      extra: {
-        email: email,
-        hasUser: authPayload.user !== null,
-      },
+      tags: { feature: "authentication", action: "sign-in-persistence" },
+      extra: { email },
     });
+    return undefined;
   }
 }
 
 /**
- * Converts a User object into an AuthPayload object.
+ * Converts Google Sign-In User to internal AuthPayload format.
  *
- * @param rnUser The User object to be parsed.
- * @returns An AuthPayload object containing authentication details.
- * @generated
+ * @param rnUser - User object from react-native-google-signin
+ * @returns Standardized AuthPayload for internal use
  */
-export function parseUserToPayload(rnUser: User): AuthPayload {
-  let returnedPayload: AuthPayload = {
+function parseUserToPayload(rnUser: User): AuthPayload {
+  return {
     accessToken: rnUser.idToken,
     expiresAt: null,
     idToken: rnUser.idToken,
     user: rnUser.user,
   };
-  return returnedPayload;
 }
+
+/**
+ * Completes the full authentication flow after successful Google Sign-In.
+ *
+ * Steps:
+ * 1. Signs into Firebase with Google credentials
+ * 2. Creates or updates user document in Firestore
+ * 3. Fetches complete user profile from Firestore
+ * 4. Saves user data to secure session storage
+ * 5. Sets Sentry user context for error tracking
+ *
+ * @param payload - Authentication payload from Google Sign-In
+ * @param setSession - Function to persist session in SecureStore
+ * @throws Error if user document not found after creation
+ *
+ * @remarks
+ * This function orchestrates multiple async operations and should be called
+ * after successful Google authentication but before allowing app access.
+ */
+async function completeAuthFlow(
+  payload: AuthPayload,
+  setSession: (value: string | null) => Promise<boolean>
+): Promise<void> {
+  // 1. Sign in with Firebase
+  await signInWithCredential(
+    getAuth(),
+    GoogleAuthProvider.credential(payload.idToken)
+  );
+
+  // 2. Persist user in Firestore
+  const userId = await manageFirestoreSignInPersistence(payload);
+  if (!userId) {
+    throw new Error("Failed to persist user in Firestore");
+  }
+
+  // 3. Fetch user data
+  const firestoreUserData = await getDocument<FirebaseAuthUser>(
+    userId,
+    "authUsers"
+  );
+  if (!firestoreUserData) {
+    throw new Error("User document not found");
+  }
+
+  // 4. Save session
+  await setSession(JSON.stringify(firestoreUserData));
+
+  // 5. Set Sentry context
+  Sentry.setUser({
+    id: userId,
+    email: payload.user?.email || undefined,
+    username: payload.user?.name || undefined,
+  });
+}
+
+/**
+ * Safely extracts email from session string.
+ *
+ * @param session - Serialized session string from SecureStore
+ * @returns User email if valid session, null otherwise
+ *
+ * @remarks
+ * Handles JSON parse errors gracefully by returning null.
+ * Used to determine if Firestore subscription should be active.
+ */
+function getEmailFromSession(session: string | null): string | null {
+  if (!session) return null;
+  try {
+    const parsed = JSON.parse(session);
+    return parsed?.email || null;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// SESSION PROVIDER COMPONENT
+// ============================================================================
+// Main authentication provider component that manages user session lifecycle.
+//
+// STATE MANAGEMENT:
+// - session: Persisted string in SecureStore (contains serialized user data)
+// - userData: Real-time Firestore user document (synced via listener)
+// - userEmailRef: Tracks current subscription to prevent duplicate listeners
+//
+// EFFECT LIFECYCLE:
+// Effect 1 - Session Validation:
+//   - Runs when session changes
+//   - Validates session format (must have id and email)
+//   - Sets initial userData from session (prevents null access)
+//   - Clears invalid sessions
+//
+// Effect 2 - Session Restoration:
+//   - Runs once on mount (when no session exists)
+//   - Checks for existing Google Sign-In session
+//   - Restores authentication if user was previously signed in
+//
+// Effect 3 - Firestore Subscription:
+//   - Runs when session changes
+//   - Subscribes to real-time user data updates
+//   - Uses ref to prevent duplicate subscriptions
+//   - Properly unsubscribes on cleanup (prevents memory leaks)
+//   - Updates Sentry user context with latest data
+//
+// PERFORMANCE OPTIMIZATION:
+// - Lazy initialization prevents null userData race condition
+// - Ref-based tracking prevents duplicate Firestore listeners
+// - Proper cleanup in all effects prevents memory leaks
+// ============================================================================
 
 export function SessionProvider({ children }: PropsWithChildren) {
   const [[isLoading, session], setSession] = useStorageState("auth");
-  const [trigger, setTrigger] = useState(0);
-  const [userData, setUserData] = useState<FirebaseAuthUser | null>(null);
 
+  // Lazy initialization: Parse session immediately to prevent null userData access
+  const [userData, setUserData] = useState<FirebaseAuthUser | null>(() => {
+    // Initialize userData from session if available
+    if (!session) return null;
+    try {
+      const parsed = JSON.parse(session);
+      return parsed?.id && parsed?.email ? (parsed as FirebaseAuthUser) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Ref to track current subscription email (prevents duplicate listeners)
+  const userEmailRef = useRef<string | null>(null);
+
+  // =========================================================================
+  // EFFECT 1: Validate session format and sync initial userData
+  // =========================================================================
+  // Purpose: Ensures session is valid JSON with required fields (id, email)
+  // Timing: Runs whenever session changes
+  // Cleanup: Clears invalid sessions and resets userData
+  // Performance: Sets initial userData from session for immediate availability
+  // =========================================================================
   useEffect(() => {
-    //Simple trigger to execute useEffect out of syncronous founction.
-    //Fires one time, when the app renders firstly
-    if (trigger > 0) {
-      //Button on the sing in page.
-      const handleGoogleSignIn = async () => {
-        try {
-          // Android Flow
-          await GoogleSignin.hasPlayServices();
-          const response = await GoogleSignin.signIn();
-          if (isSuccessResponse(response)) {
-            // 1) Tokens (library gives you both)
-            const tokens = await GoogleSignin.getTokens(); // { idToken?, accessToken? }
+    if (!session) {
+      setUserData(null);
+      userEmailRef.current = null;
+      return;
+    }
 
-            //Basic profile from the response
-            const u = response.data?.user;
+    try {
+      const parsed = JSON.parse(session);
+      if (!parsed?.id || !parsed?.email) {
+        // Invalid session format, clear it
+        setSession(null);
+        setUserData(null);
+        userEmailRef.current = null;
+      } else {
+        // Set initial userData from session (will be replaced by Firestore data)
+        setUserData(parsed as FirebaseAuthUser);
+      }
+    } catch (e) {
+      console.error("[SessionProvider] Session parse error:", e);
+      Sentry.captureException(e, {
+        tags: { feature: "authentication", action: "session-parsing" },
+      });
+      setSession(null);
+      setUserData(null);
+      userEmailRef.current = null;
+    }
+  }, [session, setSession]);
 
-            // 3) Optional expiry (idToken is a JWT; you can compute exp if needed)
-            // For now, persist null to keep it simple.
-            const payload: AuthPayload = {
-              idToken: tokens?.idToken ?? response.data?.idToken ?? null,
-              accessToken: tokens?.accessToken ?? null,
-              expiresAt: null,
-              user: {
-                id: u?.id ?? null,
-                email: u?.email ?? null,
-                name: u?.name ?? null,
-                photo: u?.photo ?? null,
-              },
-            };
-            // Sign-in the user with the credential
-            //To make DB not accessible to anyone, but authorized users.
-            signInWithCredential(
-              getAuth(),
-              GoogleAuthProvider.credential(payload.idToken)
-            );
+  // =========================================================================
+  // EFFECT 2: Restore existing Google session on mount
+  // =========================================================================
+  // Purpose: Automatically restore authentication if user was previously signed in
+  // Timing: Runs once on mount (only when no session exists)
+  // Cleanup: None needed (one-time operation)
+  // Performance: Skips if session already exists or is loading
+  // =========================================================================
+  useEffect(() => {
+    if (session || isLoading) return;
 
-            const actualUserId =
-              await manageFirestoreSignInPersistence(payload);
-            // setUserData(
-            //   await getDocument<FirebaseAuthUser>(
-            //     actualUserId as string,
-            //     "authUsers"
-            //   )
-            // );
-            //Setting up session for the app
-            await setSession(
-              JSON.stringify(
-                await getDocument<FirebaseAuthUser>(
-                  actualUserId as string,
-                  "authUsers"
-                )
-              )
-            );
-          } else {
-            // user cancelled — keep storage untouched or clear explicitly if you want
-          }
-        } catch (error) {
-          console.error("RN_LOGIN_ERROR", error);
-          Sentry.captureException(error, {
-            tags: {
-              feature: "authentication",
-              action: "google-sign-in",
-            },
-            extra: {
-              errorCode: isErrorWithCode(error) ? error.code : "unknown",
-            },
-          });
-          if (isErrorWithCode(error)) {
-            switch (error.code) {
-              case statusCodes.IN_PROGRESS:
-                // operation (eg. sign in) already in progress
-                break;
-              case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
-                // Android only, play services not available or outdated
-                break;
-              default:
-              // some other error happened
-            }
-          }
+    const restoreSession = async () => {
+      if (!GoogleSignin.hasPreviousSignIn()) return;
+
+      const currentUser = GoogleSignin.getCurrentUser();
+      if (!currentUser) return;
+
+      try {
+        await completeAuthFlow(parseUserToPayload(currentUser), setSession);
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log("[SessionProvider] Session restored");
         }
-      };
-      handleGoogleSignIn();
-    } else {
-      console.warn(
-        "RN_DEV_WARN:",
-        "ctx's useEffect tried to fetch data from Google"
-      );
-      if (GoogleSignin.hasPreviousSignIn()) {
-        // Get the current signed-in user from Google Sign-In
-        const currentUser = GoogleSignin.getCurrentUser() as User;
-        const handleExistingGoogleSession = async (currentUser: User) => {
-          try {
-            // Persist user in Firestore and get their Firestore ID
-            const userId = await manageFirestoreSignInPersistence(
-              parseUserToPayload(currentUser)
-            );
-            // Fetch the user data from Firestore and save it in context
-            setUserData(
-              await getDocument<FirebaseAuthUser>(userId as string, "authUsers")
-            );
-            // Optionally, update session as well
-            await setSession(
-              JSON.stringify(
-                await getDocument<FirebaseAuthUser>(
-                  userId as string,
-                  "authUsers"
-                )
-              )
-            );
-          } catch (error) {
-            console.error("[handleExistingGoogleSession] Error:", error);
-            Sentry.captureException(error, {
-              tags: {
-                feature: "authentication",
-                action: "existing-session",
-              },
-              extra: {
-                userId: currentUser?.user?.id,
-                email: currentUser?.user?.email,
-              },
+      } catch (error) {
+        console.error("[restoreSession] Error:", error);
+        Sentry.captureException(error, {
+          tags: { feature: "authentication", action: "restore-session" },
+        });
+      }
+    };
+
+    restoreSession();
+  }, [session, isLoading, setSession]);
+
+  // =========================================================================
+  // EFFECT 3: Subscribe to Firestore changes
+  // =========================================================================
+  // Purpose: Real-time sync of user data from Firestore
+  // Timing: Runs when session changes and email is different from last subscription
+  // Cleanup: CRITICAL - Always unsubscribe to prevent memory leaks
+  // Performance: Uses ref to prevent duplicate subscriptions on same email
+  //
+  // IMPORTANT: listenToCollection returns an array, must extract first user
+  // Growing call counts in tracking indicate missing cleanup (memory leak)
+  // =========================================================================
+  useEffect(() => {
+    const email = getEmailFromSession(session);
+
+    // Only subscribe if email changed
+    if (email && email !== userEmailRef.current) {
+      userEmailRef.current = email;
+
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log("[SessionProvider] Subscribing to user:", email);
+      }
+
+      const unsubscribe = listenToCollection(
+        (users: FirebaseAuthUser[]) => {
+          // ✅ CRITICAL: listenToCollection returns an array
+          // Must extract first user to prevent "Cannot read property 'id' of array" errors
+          if (users && users.length > 0) {
+            setUserData(users[0]);
+            // Set Sentry context when user data is available
+            Sentry.setUser({
+              id: users[0].id,
+              email: users[0].email,
+              username: users[0].name,
             });
+          } else {
+            setUserData(null);
+            Sentry.setUser(null);
           }
+        },
+        "authUsers",
+        RNFB_DB.query(
+          RNFB_DB.collection(DB, "authUsers"),
+          RNFB_DB.where("email", "==", email)
+        ),
+        IS_TEST_LOGGING_ENABLED
+      );
+
+      // ✅ CLEANUP: Always return unsubscribe function to prevent memory leaks
+      // Without this, listenToCollection count grows indefinitely in tracking
+      return () => {
+        if (IS_TEST_LOGGING_ENABLED) {
+          console.log("[SessionProvider] Unsubscribing from user:", email);
+        }
+        if (unsubscribe) unsubscribe();
+      };
+    } else if (!email && userEmailRef.current) {
+      // Email was cleared, clean up
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log("[SessionProvider] Email cleared, resetting user data");
+      }
+      userEmailRef.current = null;
+      setUserData(null);
+      Sentry.setUser(null);
+    }
+  }, [session]);
+
+  // =========================================================================
+  // AUTHENTICATION HANDLERS
+  // =========================================================================
+
+  /**
+   * Handles Google Sign-In flow with comprehensive error handling.
+   *
+   * Steps:
+   * 1. Checks Play Services availability (Android)
+   * 2. Initiates Google Sign-In UI
+   * 3. Retrieves authentication tokens
+   * 4. Completes auth flow (Firebase + Firestore + Session)
+   *
+   * @throws Error on sign-in failure
+   * @remarks All errors are logged to Sentry with authentication context
+   */
+  const handleSignIn = async () => {
+    try {
+      await GoogleSignin.hasPlayServices();
+      const response = await GoogleSignin.signIn();
+
+      if (isSuccessResponse(response)) {
+        const tokens = await GoogleSignin.getTokens();
+        const u = response.data?.user;
+
+        const payload: AuthPayload = {
+          idToken: tokens?.idToken ?? response.data?.idToken ?? null,
+          accessToken: tokens?.accessToken ?? null,
+          expiresAt: null,
+          user: {
+            id: u?.id ?? null,
+            email: u?.email ?? null,
+            name: u?.name ?? null,
+            photo: u?.photo ?? null,
+          },
         };
 
-        if (currentUser) {
-          handleExistingGoogleSession(currentUser);
-        }
-        // console.log("CTX:=> DID SIGN IN");
+        await completeAuthFlow(payload, setSession);
       }
-    }
-  }, [trigger]);
+    } catch (error) {
+      console.error("[handleSignIn] Error:", error);
+      Sentry.captureException(error, {
+        tags: { feature: "authentication", action: "google-sign-in" },
+        extra: {
+          errorCode: isErrorWithCode(error) ? error.code : "unknown",
+        },
+      });
 
-  //Subscribe for changes in authorization
-  //Fires only after session is updated
-
-  //TODO: Fix subscription to userData changes
-  React.useEffect(() => {
-    console.log("[SessionProvider] useEffect fired for userData subscription");
-    const email = userData?.email as string;
-    if (email) {
-      const fetchAndSubscribe = async () => {
-        try {
-          if (IS_TEST_LOGGING_ENABLED) {
-            console.log(
-              `[ctx.tsx:fetchAndSubscribe] Subscribed to changes for user ${email}`
-            );
-            console.log(
-              `[ctx.tsx:fetchAndSubscribe] Current userData: ${JSON.stringify(userData)}`
-            );
-          }
-          const unsubscribe = listenToCollection(
-            setUserData,
-            "authUsers",
-            RNFB_DB.query(
-              RNFB_DB.collection(DB, "authUsers"),
-              RNFB_DB.where("email", "==", email)
-            ),
-            IS_TEST_LOGGING_ENABLED
-          );
-
-          return unsubscribe;
-        } catch (e) {
-          console.error(`[ctx.tsx:fetchAndSubscribe] Error occurred: ${e}`);
-          Sentry.captureException(e);
+      // Handle specific error codes
+      if (isErrorWithCode(error)) {
+        switch (error.code) {
+          case statusCodes.IN_PROGRESS:
+            console.warn("Sign-in already in progress");
+            break;
+          case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
+            console.warn("Play Services not available");
+            break;
         }
-      };
-
-      const unsubscribePromise = fetchAndSubscribe();
-
-      // Cleanup function
-      return () => {
-        unsubscribePromise.then((unsubscribe) => unsubscribe && unsubscribe());
-      };
+      }
+      throw error;
     }
-  }, [userData]);
+  };
+
+  /**
+   * Handles sign-out flow with complete cleanup.
+   *
+   * Steps:
+   * 1. Signs out from Google
+   * 2. Clears session from SecureStore
+   * 3. Resets local userData state
+   * 4. Clears email ref (stops Firestore subscription)
+   * 5. Clears Sentry user context
+   *
+   * @remarks
+   * Proper cleanup ensures no stale data remains after sign-out.
+   * Email ref reset triggers Effect 3 cleanup (unsubscribes from Firestore).
+   */
+  const handleSignOut = async () => {
+    try {
+      await GoogleSignin.signOut();
+      await setSession(null);
+      setUserData(null);
+      userEmailRef.current = null;
+      Sentry.setUser(null);
+
+      if (IS_TEST_LOGGING_ENABLED) {
+        console.log("[handleSignOut] User signed out");
+      }
+    } catch (error) {
+      console.error("[handleSignOut] Error:", error);
+      Sentry.captureException(error, {
+        tags: { feature: "authentication", action: "sign-out" },
+      });
+
+      // Force cleanup even on error
+      await setSession(null);
+      setUserData(null);
+      userEmailRef.current = null;
+      Sentry.setUser(null);
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
-        signIn: () => {
-          setTrigger(trigger + 1);
-        },
-        signOut: async () => {
-          await GoogleSignin.signOut();
-          await setSession(null);
-          setUserData(null);
-        },
+        signIn: handleSignIn,
+        signOut: handleSignOut,
         session,
         isLoading,
         userData,
