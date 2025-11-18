@@ -80,7 +80,7 @@ import { collection, query, where } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   SafeAreaView,
   ScrollView,
@@ -337,7 +337,7 @@ export default function HomeScreen() {
           {/* Personalized greeting */}
           <GreetingRow name={googleUserData.user.name} greeting={greeting} />
           {/* Collapsible Sessions Section */}
-          <Accordion type="multiple">
+          <Accordion type="multiple" collapsable defaultValue="sessionsFilters">
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>
                 <Text className="text-lg font-medium">
@@ -403,15 +403,15 @@ export default function HomeScreen() {
             </AccordionItem>
             // Weekly Goals Section (Placeholder)
             <AccordionItem value="weekyGoal">
-                  <AccordionTrigger>
-                    <Text className="text-lg font-medium">Weekly Goals</Text>
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    {/* Weekly Goal Component */}
-                    <View>
-                      <WeeklyGoalScreen  />
-                    </View>
-                  </AccordionContent>
+              <AccordionTrigger>
+                <Text className="text-lg font-medium">Weekly Goals</Text>
+              </AccordionTrigger>
+              <AccordionContent>
+                {/* Weekly Goal Component */}
+                <View>
+                  <WeeklyGoalScreen />
+                </View>
+              </AccordionContent>
             </AccordionItem>
           </Accordion>
         </View>
