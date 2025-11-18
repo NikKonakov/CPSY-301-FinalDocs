@@ -11,6 +11,7 @@ import {
 import { useDisplayUser } from "@/firebase/hooks/useDisplayUser";
 import { useSession } from "@/context/authContext";
 import { UserHeader } from "@/components/UserHeader";
+import { useState } from "react";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -21,14 +22,14 @@ import { cn } from "@/lib/utils";
 
 export default function UserProfileScreen() {
   const { user, loading, error, refresh } = useDisplayUser();
-  const [notifications, setNotifications] = React.useState(true);
+  const [notifications, setNotifications] = useState(true);
   const { signOut } = useSession();
-  const [signingOut, setSigningOut] = React.useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // ------- Edit Name ------- //
-  const [isEditingName, setIsEditingName] = React.useState(false);
-  const [nameInput, setNameInput] = React.useState("");
-  const [savingName, setSavingName] = React.useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [savingName, setSavingName] = useState(false);
 
   // ------- Theme ------- //
   const { theme, toggleTheme } = useTheme();
