@@ -184,6 +184,7 @@ const Livetracking = () => {
   }, [sessionStartTime]);
 
   // ========== NEW: Read athlete's live data from Firebase ==========
+  // Harry Chu - 2025-11-15
   // This effect listens to Firebase for the selected athlete's live data
   // When an athlete is selected, it queries the document directly: liveData/{athleteId}
   // Then verifies the id field inside the document matches the athleteId
@@ -662,8 +663,7 @@ const Livetracking = () => {
 
       // Standard Bluetooth SIG Service UUIDs
       const HEART_RATE_SERVICE = "0000180D-0000-1000-8000-00805F9B34FB";
-      const CYCLING_SPEED_CADENCE_SERVICE =
-        "00001816-0000-1000-8000-00805F9B34FB";
+      const CYCLING_SPEED_CADENCE_SERVICE = "00001816-0000-1000-8000-00805F9B34FB";
       const CYCLING_POWER_SERVICE = "00001818-0000-1000-8000-00805F9B34FB";
 
       // Standard Bluetooth SIG Characteristic UUIDs
