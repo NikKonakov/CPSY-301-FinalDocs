@@ -37,12 +37,13 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { getTeamsForMember } from "@/firebase/firestoreFunctions";
+import { useSession } from "@/context/authContext";
 import { useUpcomingSessionsForTeams } from "@/hooks/useTeamSessions";
+import { getMyTeamIds } from "@/lib/team";
+import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
 import { FontAwesome6 } from "@expo/vector-icons";
-import { FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
-import { User } from "@sentry/react-native";
+import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
+import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -67,9 +68,10 @@ import {
  */
 
 function mapFS(
-  doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
+  doc: FirebaseTeamSessionDoc
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const d: any = doc.data();
+  console.log("Mapping Firestore doc:", doc);
+  const d = doc;
   const start = d?.startAt?.toDate?.() as Date | undefined;
   const end = d?.endAt?.toDate?.() as Date | undefined;
 
@@ -84,7 +86,7 @@ function mapFS(
     permissionLevel: 1,
     isTracking: false,
     teamName: d?.teamName,
-    teamColor: d?.teamColor ?? d?.color,
+    teamColor: d?.teamColor,
     meta: { eventId: d?.id },
     showActions: false,
   };
@@ -101,90 +103,34 @@ function mapFS(
  * - now: Current time for tracking window calculation
  */
 export default function HomeScreen() {
-  // TODO: Implement sign-out functionality in UI
-
-  /** Current user profile from Google Sign-In */
-  const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
-
+  /**
+   * Current user profile from Google Sign-In
+   * */
+  const [googleUserData] = useState<User>(
+    GoogleSignin.getCurrentUser() as User
+  );
+  /**
+   * Authentificated User Data
+   */
+  const { userData } = useSession();
   const uid = userData?.id;
-
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
-    (async () => {
-      if (!uid) {
-        console.warn("❌ [ATHLETE HOME] No user ID found for current user");
-        return;
-      }
-      console.log("🔍 [ATHLETE HOME] Fetching teams for user:", uid);
-      const teams = await getTeamsForMember(uid as string);
-      console.log("✅ [ATHLETE HOME] Teams found:", teams.length);
-      console.log(
-        "📋 [ATHLETE HOME] Team details:",
-        JSON.stringify(teams, null, 2)
-      );
-      const ids = teams.map((t) => t.id);
-      console.log("🆔 [ATHLETE HOME] Team IDs to query:", ids);
-      setTeamIds(ids);
-
-      // Diagnostic check: Query teamSessions collection directly
-      console.log(
-        "🔍 [ATHLETE HOME] === DIAGNOSTIC: Checking teamSessions collection ==="
-      );
-      try {
-        const firestore = await import("@react-native-firebase/firestore").then(
-          (m) => m.default
+    const fetchData = async () => {
+      if (uid) {
+        const ids = await getMyTeamIds(uid);
+        setTeamIds(ids);
+      } else {
+        Sentry.captureMessage(
+          "[ATHLETE HOME] UID is null, cannot fetch team IDs"
         );
-        const snapshot = await firestore()
-          .collection("teamSessions")
-          .limit(5)
-          .get();
-        console.log(
-          "📊 [ATHLETE HOME] teamSessions collection total docs (limited to 5):",
-          snapshot.size
-        );
-
-        if (snapshot.size > 0) {
-          snapshot.forEach((doc) => {
-            const data = doc.data();
-            console.log("📄 [ATHLETE HOME] Sample teamSession doc:", {
-              id: doc.id,
-              teamId: data.teamId,
-              title: data.title,
-              startAt: data.startAt?.toDate?.()?.toISOString() || "N/A",
-              teamName: data.teamName,
-            });
-          });
-        } else {
-          console.warn("⚠️ [ATHLETE HOME] teamSessions collection is EMPTY!");
-        }
-      } catch (diagError) {
-        console.error("❌ [ATHLETE HOME] Diagnostic error:", diagError);
+        setTeamIds([]);
       }
-      console.log("🔍 [ATHLETE HOME] === END DIAGNOSTIC ===");
-    })();
+    };
+    fetchData();
   }, [uid]);
 
   const { sessions, loading, error } = useUpcomingSessionsForTeams({ teamIds });
-
-  // Debug logging for sessions
-  useEffect(() => {
-    console.log(
-      "📊 [ATHLETE HOME] Hook state - Loading:",
-      loading,
-      "Error:",
-      error
-    );
-    console.log("📊 [ATHLETE HOME] Team IDs being used:", teamIds);
-    console.log("📊 [ATHLETE HOME] Sessions received:", sessions?.length || 0);
-    if (sessions?.length) {
-      console.log(
-        "📋 [ATHLETE HOME] Session details:",
-        JSON.stringify(sessions, null, 2)
-      );
-    } else {
-      console.log("⚠️ [ATHLETE HOME] No sessions returned from hook");
-    }
-  }, [sessions, loading, error]);
 
   const cards = useMemo<SessionCardProps[]>(
     () => (sessions || []).map(mapFS),
@@ -314,7 +260,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           {/* Personalized greeting */}
-          <GreetingRow name={userData.user.name} greeting={greeting} />
+          <GreetingRow name={googleUserData.user.name} greeting={greeting} />
           {/* Collapsible Sessions Section */}
           <Accordion type="multiple">
             <AccordionItem value="sessionsFilters">

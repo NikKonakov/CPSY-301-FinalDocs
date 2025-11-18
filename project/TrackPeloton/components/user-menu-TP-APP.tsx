@@ -19,7 +19,7 @@ import { FirebaseAuthUser } from "@/types/authTypes";
 import { FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import type { TriggerRef } from "@rn-primitives/popover";
-import { router, usePathname, useSegments } from "expo-router";
+import { router, useSegments } from "expo-router";
 import { LogOutIcon, PlusIcon, SettingsIcon } from "lucide-react-native";
 import * as React from "react";
 import { View } from "react-native";
@@ -39,15 +39,14 @@ export function UserMenu() {
       return MOCK_USER; // Fallback to mock user if parsing fails
     }
   });
-  if (IS_TEST_LOGGING_ENABLED) {
-    console.log("[UserMenu] Session user:", sessionUser);
-    console.log("[UserMenu] Google user:", user);
-  }
+  // if (IS_TEST_LOGGING_ENABLED) {
+  //   console.log("[UserMenu] Session user:", sessionUser);
+  // }
 
-  const pathname = usePathname();
-  if (IS_TEST_LOGGING_ENABLED) {
-    console.log("[UserMenu] Current Path is:", pathname);
-  }
+  // const pathname = usePathname();
+  // if (IS_TEST_LOGGING_ENABLED) {
+  //   console.log("[UserMenu] Current Path is:", pathname);
+  // }
   const segments = useSegments() as string[];
   if (IS_TEST_LOGGING_ENABLED) {
     console.log("[UserMenu] Current Segments are:", segments);

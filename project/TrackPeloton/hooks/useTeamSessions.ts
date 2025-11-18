@@ -57,8 +57,6 @@
  * @module hooks/useTeamSessions
  */
 
-import { useSession } from "@/context/authContext";
-import { FirebaseAuthUser } from "@/types/authTypes";
 import {
   FirebaseReturnedDocument,
   FirebaseTeamSessionDoc,
@@ -167,12 +165,18 @@ export function useTeamSessionsFeed(params: UseFeedParams) {
       DB_COLLECTION_TEAMSESSIONS
     );
 
-    if (teamId) qx = query(qx, where("teamId", "==", teamId));
-    if (createdBy) qx = query(qx, where("createdBy", "==", createdBy));
-    if (dateFrom)
+    if (teamId) {
+      qx = query(qx, where("teamId", "==", teamId));
+    }
+    if (createdBy) {
+      qx = query(qx, where("createdBy", "==", createdBy));
+    }
+    if (dateFrom) {
       qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
-    if (dateTo)
+    }
+    if (dateTo) {
       qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
+    }
 
     qx = query(qx, orderBy("startAt", "asc"));
 
@@ -298,8 +302,6 @@ type UseUpcomingForTeamsParams = {
   dateFrom?: Date | null;
   /** End date for session range (optional upper bound) */
   dateTo?: Date | null;
-  /** Optional athlete ID - when provided, shows athlete's sessions even if caller is a coach */
-  athleteId?: string | null;
 };
 
 /**
@@ -309,12 +311,6 @@ type UseUpcomingForTeamsParams = {
  * of 10 (Firestore's 'in' query limit). Sets up separate listeners for each chunk,
  * merges results, deduplicates by session ID, and maintains chronological order.
  *
- * **Role-Based Querying (Automatic):**
- * - **Coach (own sessions)**: Queries by `createdBy` field (shows only sessions they created)
- * - **Coach (viewing athlete)**: When `athleteId` provided, switches to athlete mode for that athlete
- * - **Athlete**: Queries by `teamId in [...]` (shows all team sessions)
- * - User role and ID are automatically detected from useSession hook
- *
  * **Advanced Features:**
  * - Automatic chunking for >10 teams (Firestore 'in' query limitation)
  * - Merges results from multiple listeners into single array
@@ -322,8 +318,6 @@ type UseUpcomingForTeamsParams = {
  * - Maintains chronological order (earliest first)
  * - Real-time updates from all chunks
  * - Defaults to today onwards if no dateFrom provided
- * - Automatic role detection from auth context
- * - Coach override: Can view athlete's sessions by providing athleteId
  *
  * **Performance Characteristics:**
  * - Creates one listener per 10 teams (max)
@@ -333,25 +327,21 @@ type UseUpcomingForTeamsParams = {
  * - Memory efficient: uses Map for deduplication
  *
  * **Query Behavior:**
- * - **Athlete mode**: Filters by `teamId in [chunk]` + date range
- * - **Coach mode (default)**: Filters by `createdBy == userId` + date range (ignores teamIds)
- * - **Coach viewing athlete**: Filters by `teamId in [chunk]` (same as athlete mode)
+ * - Filters by `teamId in [chunk]` + date range
  * - Orders by `startAt` ascending within each chunk
  * - Merges and re-sorts all chunks client-side
- * - Only resubscribes when teamIds, dates, or athleteId changes
+ * - Only resubscribes when teamIds or dates change
  *
  * **Important Notes:**
  * - All listeners cleaned up on unmount
  * - Loading state remains true until all chunks return data
- * - Empty teamIds array returns empty results for athletes
+ * - Empty teamIds array returns empty results
  * - Extensive logging enabled for debugging (emojis for visual clarity)
- * - Coach can impersonate athlete view by passing athleteId
  *
  * @param params - Query parameters
  * @param params.teamIds - Array of team IDs to query (can be >10, will chunk automatically)
  * @param params.dateFrom - Start date for range (defaults to today at midnight)
  * @param params.dateTo - Optional end date for range (no upper bound if omitted)
- * @param params.athleteId - Optional athlete ID for coaches to view specific athlete's sessions
  *
  * @returns Hook state object
  * @returns sessions - Array of all sessions from all teams, sorted by startAt
@@ -359,10 +349,10 @@ type UseUpcomingForTeamsParams = {
  * @returns error - Error object if any listener fails (null otherwise)
  *
  * @example
- * // Athlete: Get upcoming sessions for all their teams
- * function AthleteDashboard({ athleteTeamIds }) {
+ * // Get upcoming sessions for user's teams
+ * function Dashboard({ userTeamIds }) {
  *   const { sessions, loading } = useUpcomingSessionsForTeams({
- *     teamIds: athleteTeamIds,
+ *     teamIds: userTeamIds,
  *     dateFrom: new Date(),
  *   });
  *
@@ -379,30 +369,7 @@ type UseUpcomingForTeamsParams = {
  * }
  *
  * @example
- * // Coach: Automatically shows only sessions they created
- * function CoachDashboard() {
- *   const { sessions, loading } = useUpcomingSessionsForTeams({
- *     teamIds: [], // Ignored for coaches viewing own sessions
- *     dateFrom: new Date(),
- *   });
- *
- *   return <SessionList sessions={sessions} loading={loading} />;
- * }
- *
- * @example
- * // Coach viewing specific athlete's sessions
- * function CoachViewingAthlete({ athleteId, athleteTeamIds }) {
- *   const { sessions, loading } = useUpcomingSessionsForTeams({
- *     teamIds: athleteTeamIds,
- *     dateFrom: new Date(),
- *     athleteId: athleteId, // Switches to athlete mode for this specific athlete
- *   });
- *
- *   return <AthleteSessionList sessions={sessions} loading={loading} />;
- * }
- *
- * @example
- * // Handle 25 teams (athlete mode - will create 3 chunks: 10 + 10 + 5)
+ * // Handle 25 teams (will create 3 chunks: 10 + 10 + 5)
  * const { sessions } = useUpcomingSessionsForTeams({
  *   teamIds: allTeamIds,
  *   dateFrom: new Date(2025, 0, 1),
@@ -410,17 +377,7 @@ type UseUpcomingForTeamsParams = {
  * });
  */
 export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
-  const { teamIds, dateFrom: pFrom, dateTo, athleteId } = params;
-
-  // Get user info from auth context
-  const sessionData = useSession();
-  const sessionUser = sessionData?.userData as FirebaseAuthUser | null;
-  const userRole = sessionUser?.role || "athlete";
-  const userId = sessionUser?.id;
-
-  // Determine query mode: if athleteId is provided, use athlete mode (even for coaches)
-  const isViewingAthlete = !!athleteId;
-  const queryMode = isViewingAthlete ? "athlete" : userRole;
+  const { teamIds, dateFrom: pFrom, dateTo } = params;
 
   const [sessions, setSessions] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -433,13 +390,6 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
 
   React.useEffect(() => {
     console.log("🔄 [useUpcomingSessionsForTeams] Effect triggered");
-    console.log("🔄 [useUpcomingSessionsForTeams] User Role:", userRole);
-    console.log("🔄 [useUpcomingSessionsForTeams] User ID:", userId);
-    console.log(
-      "🔄 [useUpcomingSessionsForTeams] Athlete ID (viewing):",
-      athleteId
-    );
-    console.log("🔄 [useUpcomingSessionsForTeams] Query Mode:", queryMode);
     console.log("🔄 [useUpcomingSessionsForTeams] Team IDs:", teamIds);
 
     // eslint-disable-next-line @typescript-eslint/array-type
@@ -467,6 +417,15 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
         setLoading(true);
         setError(null);
 
+        if (!teamIds?.length) {
+          console.log(
+            "⚠️ [useUpcomingSessionsForTeams] No team IDs provided, returning empty array"
+          );
+          setSessions([]);
+          setLoading(false);
+          return;
+        }
+
         const startOfToday = new Date();
         startOfToday.setHours(0, 0, 0, 0);
         const dateFrom = pFrom ?? startOfToday;
@@ -478,17 +437,30 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
           dateTo?.toISOString() || "none"
         );
 
-        // Coach mode: Query by createdBy (only when NOT viewing an athlete)
-        if (queryMode === "coach" && userId) {
-          console.log(
-            "👨‍🏫 [useUpcomingSessionsForTeams] Coach mode - querying by createdBy:",
-            userId
-          );
+        // Chunk team IDs for Firestore 'in' query limit
+        const chunks: string[][] = [];
+        for (let i = 0; i < teamIds.length; i += 10)
+          chunks.push(teamIds.slice(i, i + 10));
+
+        console.log(
+          "🔢 [useUpcomingSessionsForTeams] Created",
+          chunks.length,
+          "chunks for Firestore 'in' query"
+        );
+
+        for (const ids of chunks) {
+          console.log("🔍 [useUpcomingSessionsForTeams] Querying chunk:", ids);
+          console.log("📋 [useUpcomingSessionsForTeams] Query details:", {
+            collection: "teamSessions",
+            teamIds: ids,
+            dateFrom: dateFrom.toISOString(),
+            dateTo: dateTo?.toISOString() || "none",
+          });
 
           let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(
             DB_COLLECTION_TEAMSESSIONS
           );
-          qx = query(qx, where("createdBy", "==", userId));
+          qx = query(qx, where("teamId", "in", ids));
           qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
           if (dateTo)
             qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
@@ -497,10 +469,16 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
           const u = listenToCollection(
             (docs: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]) => {
               console.log(
-                "📨 [useUpcomingSessionsForTeams] Coach listener - Received",
+                "📨 [useUpcomingSessionsForTeams] Listener callback - Received",
                 docs.length,
-                "docs"
+                "docs for chunk:",
+                ids
               );
+              if (docs.length === 0) {
+                console.warn(
+                  "⚠️ [useUpcomingSessionsForTeams] No documents matched the query for this chunk"
+                );
+              }
               docs.forEach((d) => {
                 console.log(
                   "➕ [useUpcomingSessionsForTeams] Adding session:",
@@ -521,109 +499,12 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
             qx
           );
           unsubs.push(u);
-          console.log("✅ [useUpcomingSessionsForTeams] Coach listener set up");
         }
-        // Athlete mode: Query by teamId with chunking (both athletes and coaches viewing athletes)
-        else if (queryMode === "athlete") {
-          if (!teamIds?.length) {
-            console.log(
-              "⚠️ [useUpcomingSessionsForTeams] No team IDs provided, returning empty array"
-            );
-            setSessions([]);
-            setLoading(false);
-            return;
-          }
-
-          console.log(
-            isViewingAthlete
-              ? "👁️ [useUpcomingSessionsForTeams] Coach viewing athlete - querying by teamIds:"
-              : "🏃 [useUpcomingSessionsForTeams] Athlete mode - querying by teamIds:",
-            teamIds
-          );
-
-          const chunks: string[][] = [];
-          for (let i = 0; i < teamIds.length; i += 10)
-            chunks.push(teamIds.slice(i, i + 10));
-
-          console.log(
-            "🔢 [useUpcomingSessionsForTeams] Created",
-            chunks.length,
-            "chunks for Firestore 'in' query"
-          );
-
-          for (const ids of chunks) {
-            console.log(
-              "🔍 [useUpcomingSessionsForTeams] Querying chunk:",
-              ids
-            );
-            console.log("📋 [useUpcomingSessionsForTeams] Query details:", {
-              collection: "teamSessions",
-              teamIds: ids,
-              dateFrom: dateFrom.toISOString(),
-              dateTo: dateTo?.toISOString() || "none",
-            });
-
-            let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(
-              DB_COLLECTION_TEAMSESSIONS
-            );
-            qx = query(qx, where("teamId", "in", ids));
-            qx = query(
-              qx,
-              where("startAt", ">=", Timestamp.fromDate(dateFrom))
-            );
-            if (dateTo)
-              qx = query(
-                qx,
-                where("startAt", "<=", Timestamp.fromDate(dateTo))
-              );
-            qx = query(qx, orderBy("startAt", "asc"));
-
-            const u = listenToCollection(
-              (docs: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]) => {
-                console.log(
-                  "📨 [useUpcomingSessionsForTeams] Listener callback - Received",
-                  docs.length,
-                  "docs for chunk:",
-                  ids
-                );
-                if (docs.length === 0) {
-                  console.warn(
-                    "⚠️ [useUpcomingSessionsForTeams] No documents matched the query for this chunk"
-                  );
-                }
-                docs.forEach((d) => {
-                  console.log(
-                    "➕ [useUpcomingSessionsForTeams] Adding session:",
-                    d.id,
-                    "-",
-                    d.title,
-                    "| teamId:",
-                    d.teamId,
-                    "| startAt:",
-                    d.startAt?.toDate?.()?.toISOString() || "N/A"
-                  );
-                  all.set(d.id, d);
-                });
-                wire();
-                setLoading(false);
-              },
-              "teamSessions",
-              qx
-            );
-            unsubs.push(u);
-          }
-          console.log(
-            "✅ [useUpcomingSessionsForTeams] Set up",
-            unsubs.length,
-            "listeners"
-          );
-        } else {
-          console.error(
-            "❌ [useUpcomingSessionsForTeams] Invalid query mode:",
-            queryMode
-          );
-          setLoading(false);
-        }
+        console.log(
+          "✅ [useUpcomingSessionsForTeams] Set up",
+          unsubs.length,
+          "listeners"
+        );
       } catch (e) {
         console.error("❌ [useUpcomingSessionsForTeams] Error:", e);
         setError(e);
@@ -635,7 +516,7 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
       unsubs.forEach((fn) => fn());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teamIdsString, dateFromTime, dateToTime, userRole, userId, athleteId]);
+  }, [teamIdsString, dateFromTime, dateToTime]);
 
   return { sessions, loading, error };
 }
