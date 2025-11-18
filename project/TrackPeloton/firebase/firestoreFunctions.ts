@@ -917,30 +917,44 @@ export const setDocument = async <T>(
 /**
  * Updates a Firestore document with partial data (patches existing document).
  *
- *  *
+ * Automatically tracked for performance monitoring. This function patches only the
+ * specified fields while preserving all other existing document data. An `updatedAt`
+ * timestamp is automatically added to track modification time.
+ *
  * ✅ RECOMMENDED: Use this for partial updates instead of setDocument
  *
  * @template T - The type of the document being updated, extending `FirebaseBaseDocument`
  * @param object - The updated data for the document, including its `id`
  * @param pCollection - The name of the Firestore collection containing the document
+ * @param pQuery - Firestore query constraint (default: auto-generated from pCollection)
  * @param isTest - Optional flag to enable verbose logging with before/after comparison
  * @returns A promise that resolves when the document has been updated
  *
  * @throws {Error} If document ID is missing, invalid, or document doesn't exist
  *
  * @example
- * // Update only specific fields
+ * // Basic update with collection name only
  * await updateDocument(
  *   { id: 'team123', name: 'New Team Name' },
  *   'teams'
  * );
  * // Other fields (coachId, etc.) remain unchanged
+ *
+ * @example
+ * // Update with custom query constraint
+ * const customQuery = query(collection(DB, 'teams'), where('active', '==', true));
+ * await updateDocument(
+ *   { id: 'team123', name: 'Updated Name' },
+ *   'teams',
+ *   customQuery
+ * );
  */
 export const updateDocument = async <
   T extends UpdateData<FirebaseBaseDocument>,
 >(
   object: UpdateData<T> & FirebaseBaseDocument,
   pCollection: string,
+  pQuery: FirebaseFirestoreTypes.Query<T> = query(collection(DB, pCollection)),
   isTest: boolean = false
 ) => {
   trackFunctionCall("updateDocument", {
@@ -978,7 +992,8 @@ export const updateDocument = async <
       originalFetch = await getDocument(id, pCollection, false);
     }
 
-    const docRef = doc(DB, pCollection, id);
+    // Use pQuery if provided, otherwise default to collection reference
+    const docRef = doc(pQuery);
 
     // Add updatedAt timestamp
     const dataToUpdate: any = {

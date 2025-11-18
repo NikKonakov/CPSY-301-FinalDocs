@@ -72,24 +72,22 @@ import {
 function mapFS(
   doc: FirebaseTeamSessionDoc
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  console.log("Mapping Firestore doc:", doc);
-  const d = doc;
-  const start = d?.startAt?.toDate?.() as Date | undefined;
-  const end = d?.endAt?.toDate?.() as Date | undefined;
+  const start = doc?.startAt?.toDate?.() as Date | undefined;
+  const end = doc?.endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: d?.title ?? "TBD",
+    cardTitle: doc?.title ?? "TBD",
     time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
-    location: d?.location
-      ? { locationName: String(d.location), latitude: 0, longitude: 0 }
+    location: doc?.location
+      ? { locationName: String(doc.location), latitude: 0, longitude: 0 }
       : { locationName: "", latitude: 0, longitude: 0 },
-    coachNote: d?.coachNote ?? "",
+    coachNote: doc?.coachNote ?? "",
     timeFormat: 24,
     permissionLevel: 1,
     isTracking: false,
-    teamName: d?.teamName,
-    teamColor: d?.teamColor,
-    meta: { eventId: d?.id },
+    teamName: doc?.teamName,
+    teamColor: doc?.teamColor,
+    meta: { eventId: doc?.id },
     showActions: false,
   };
 }
