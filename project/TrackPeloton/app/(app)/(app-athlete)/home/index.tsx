@@ -170,8 +170,8 @@ export default function HomeScreen() {
   /**
    * Current user profile from Google Sign-In
    * */
-  const [googleUserData] = useState<User>(
-    GoogleSignin.getCurrentUser() as User
+  const [GOOGLE_USER_DATA] = useState<User>(
+    () => GoogleSignin.getCurrentUser() as User
   );
   /**
    * Authentificated User Data
@@ -334,7 +334,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           {/* Personalized greeting */}
-          <GreetingRow name={googleUserData.user.name} greeting={greeting} />
+          <GreetingRow name={GOOGLE_USER_DATA.user.name} greeting={greeting} />
           {/* Collapsible Sessions Section */}
           <Accordion type="multiple" collapsable defaultValue="sessionsFilters">
             <AccordionItem value="sessionsFilters">
