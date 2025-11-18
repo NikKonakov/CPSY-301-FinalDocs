@@ -21,6 +21,7 @@ import { router, Stack } from "expo-router";
 import Drawer from "expo-router/drawer";
 import React from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ThemeProvider } from "@/context/themeContext";
 
 /**
  * Root Drawer Main Layout Component
@@ -124,6 +125,7 @@ const StackLayout = () => {
   }, [userRole]);
 
   return (
+    <ThemeProvider> 
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(app-coach)" options={{ headerShown: false }} />
@@ -131,5 +133,6 @@ const StackLayout = () => {
       <Stack.Screen name="athlete-manager" options={{ headerShown: false }} />
       <Stack.Screen name="user-profile" options={{ headerShown: false }} />
     </Stack>
+    </ThemeProvider>
   );
 };
