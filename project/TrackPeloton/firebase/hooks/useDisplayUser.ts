@@ -40,7 +40,7 @@ function mergeDisplayUser(
         (authDoc?.role as string) ??
         "athlete";
         const role =
-        (roleRaw.charAt(0).toUpperCase() + roleRaw.slice(1).toLowerCase()) as DisplayUser["role"];
+        roleRaw.toLowerCase() as DisplayUser["role"];
 
     return {
         id,
