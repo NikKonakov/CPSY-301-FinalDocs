@@ -79,6 +79,9 @@ const Livetracking = () => {
     timeDuration: 0,
   });
 
+  // Track if athlete's document exists in Firebase (for 2-second logging)
+  const [athleteDataExists, setAthleteDataExists] = useState(false);
+
   // ========== NEW: Ref to access current liveData in interval callbacks ==========
   // This ref stores the latest liveData value so we can access it inside
   // the setInterval callback without creating stale closures
@@ -182,36 +185,108 @@ const Livetracking = () => {
 
   // ========== NEW: Read athlete's live data from Firebase ==========
   // This effect listens to Firebase for the selected athlete's live data
-  // When an athlete is selected, it reads their data from livedata/{athleteId}
+  // When an athlete is selected, it queries the document directly: liveData/{athleteId}
+  // Then verifies the id field inside the document matches the athleteId
   // This allows coaches to see data from athletes' own devices (connectDevice/index.tsx)
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
 
     // Only listen if athlete is selected
     if (athleteId) {
-      const livedataDocRef = doc(DB, "livedata", athleteId);
+      console.log(`[ATHLETE LIVE DATA] ========== STARTING LISTENER ==========`);
+      console.log(`[ATHLETE LIVE DATA] Athlete ID: "${athleteId}" (type: ${typeof athleteId})`);
+      console.log(`[ATHLETE LIVE DATA] Querying document directly: liveData/${athleteId}`);
+      
+      // Query document directly by ID (simpler and more reliable than where query)
+      const livedataDocRef = doc(DB, "liveData", athleteId);
+      
+      console.log(`[ATHLETE LIVE DATA] Setting up onSnapshot listener for document: liveData/${athleteId}`);
       
       // Listen for real-time updates from athlete's device
       unsubscribe = onSnapshot(
         livedataDocRef,
         (docSnapshot) => {
+          const timestamp = new Date().toISOString();
+          console.log(`[ATHLETE LIVE DATA] ========== SNAPSHOT RECEIVED [${timestamp}] ==========`);
+          console.log(`[ATHLETE LIVE DATA] Document exists: ${docSnapshot.exists()}`);
+          console.log(`[ATHLETE LIVE DATA] Document ID: ${docSnapshot.id}`);
+          
           if (docSnapshot.exists()) {
             const data = docSnapshot.data();
-            // Update liveData with athlete's data from their device
-            // Only update if coach doesn't have local devices connected
-            // (Local devices take precedence)
-            if (connectedDevices.length === 0 && data) {
-              setLiveData((prev) => ({
-                ...prev,
-                heartRate: data.heartRate || 0,
-                cadence: data.cadence || 0,
-                power: data.power || 0,
-                speed: data.speed || 0,
-                // Keep local timeDuration, don't overwrite with Firebase
-              }));
+            console.log(`[ATHLETE LIVE DATA] Document data:`, data);
+            console.log(`[ATHLETE LIVE DATA] Data id field: "${data?.id}" (type: ${typeof data?.id}), Athlete ID: "${athleteId}" (type: ${typeof athleteId})`);
+            
+            // Verify the id field matches the athlete ID
+            if (data && String(data.id) === String(athleteId)) {
+              console.log(`[ATHLETE LIVE DATA] ✓ ID field matches! Setting athleteDataExists = true`);
+              setAthleteDataExists(true); // Mark that athlete's data exists
+              
+              // Start session timer if it hasn't started yet
+              if (!sessionStartTime) {
+                console.log(`[ATHLETE LIVE DATA] Starting session timer for athlete tracking`);
+                setSessionStartTime(Date.now());
+              }
+              
+              if (data) {
+                console.log(`[ATHLETE LIVE DATA] Document id field matches athlete ID: ${athleteId}`);
+                console.log(`[ATHLETE LIVE DATA] Full Firebase document structure:`, {
+                  documentId: docSnapshot.id,
+                  HR: data.HR ?? 0,
+                  Cadence: data.Cadence ?? 0,
+                  Power: data.Power ?? 0,
+                  Speed: data.Speed ?? 0,
+                  Distance: data.Distance ?? 0,
+                  Duration: data.Duration ?? 0,
+                  id: data.id ?? 0,
+                });
+                console.log(`[ATHLETE LIVE DATA] Parsed values (with defaults):`, {
+                  HR: data.HR || 0,
+                  Cadence: data.Cadence || 0,
+                  Power: data.Power || 0,
+                  Speed: data.Speed || 0,
+                  Distance: data.Distance || 0,
+                  Duration: data.Duration || 0,
+                  id: data.id || docSnapshot.id,
+                });
+              }
+              
+              // Update liveData with athlete's data from their device
+              // Always update when athlete data exists (local devices will override if connected)
+              // Note: Firebase field names are capitalized (Cadence, Power, Speed, etc.)
+              // Note: timeDuration uses local session timer, not Firebase Duration
+              if (data) {
+                console.log(`[ATHLETE LIVE DATA] Athlete ID ${athleteId} matches document id field - updating liveData and displaying on grid`);
+                setLiveData((prev) => ({
+                  ...prev,
+                  heartRate: data.HR || 0, // Firebase uses 'HR' field
+                  cadence: data.Cadence || 0, // Firebase uses 'Cadence' (capital C)
+                  power: data.Power || 0, // Firebase uses 'Power' (capital P)
+                  speed: data.Speed || 0, // Firebase uses 'Speed' (capital S)
+                  // Keep local timeDuration - don't overwrite with Firebase Duration
+                  // timeDuration is managed by local session timer that starts when session begins
+                }));
+                console.log(`[ATHLETE LIVE DATA] Data now displayed on grid:`, {
+                  heartRate: data.HR || 0,
+                  cadence: data.Cadence || 0,
+                  power: data.Power || 0,
+                  speed: data.Speed || 0,
+                  timeDuration: liveData.timeDuration, // Show current local timer value
+                });
+              }
+            } else {
+              console.log(`[ATHLETE LIVE DATA] ✗ ID field does NOT match!`);
+              console.log(`[ATHLETE LIVE DATA] Expected: "${athleteId}", Got: "${data?.id}"`);
+              setAthleteDataExists(false);
             }
           } else {
-            // Document doesn't exist yet - athlete hasn't started tracking
+            // Document doesn't exist at this path
+            setAthleteDataExists(false);
+            console.log(`[ATHLETE LIVE DATA] ✗ Document does NOT exist at: liveData/${athleteId}`);
+            console.log(`[ATHLETE LIVE DATA] Please verify in Firebase Console:`);
+            console.log(`[ATHLETE LIVE DATA] 1. Collection name is exactly "liveData" (case-sensitive)`);
+            console.log(`[ATHLETE LIVE DATA] 2. Document ID is exactly "${athleteId}" (case-sensitive)`);
+            console.log(`[ATHLETE LIVE DATA] 3. Document has an "id" field with value "${athleteId}"`);
+            
             if (connectedDevices.length === 0) {
               setLiveData({
                 heartRate: 0,
@@ -223,8 +298,17 @@ const Livetracking = () => {
             }
           }
         },
-        (error) => {
-          console.error("Error listening to athlete live data:", error);
+        (error: any) => {
+          console.error("[ATHLETE LIVE DATA] ========== ERROR IN SNAPSHOT ==========");
+          console.error("[ATHLETE LIVE DATA] Error listening to athlete live data:", error);
+          console.error("[ATHLETE LIVE DATA] Error code:", error?.code);
+          console.error("[ATHLETE LIVE DATA] Error message:", error?.message);
+          console.error("[ATHLETE LIVE DATA] Error details:", JSON.stringify(error, null, 2));
+          if (error?.code === 'permission-denied') {
+            console.error("[ATHLETE LIVE DATA] PERMISSION DENIED - Check Firebase security rules for 'liveData' collection");
+            console.error("[ATHLETE LIVE DATA] Required rule: allow read: if true; (or your auth rules)");
+          }
+          setAthleteDataExists(false);
         }
       );
     }
@@ -232,10 +316,46 @@ const Livetracking = () => {
     // Cleanup: Unsubscribe when athlete changes or component unmounts
     return () => {
       if (unsubscribe) {
+        console.log(`[ATHLETE LIVE DATA] Stopping listener for athlete: ${athleteId || 'none'}`);
         unsubscribe();
       }
+      // Reset athleteDataExists when athlete changes
+      setAthleteDataExists(false);
     };
   }, [athleteId, connectedDevices.length]);
+
+  // ========== NEW: Log athlete live data every 2 seconds ==========
+  // This effect sets up an interval that logs the current liveData every 2 seconds
+  // when an athlete is selected and their data exists in Firebase
+  useEffect(() => {
+    let logInterval: NodeJS.Timeout | null = null;
+
+    if (athleteId && athleteDataExists) {
+      // Athlete is selected and their document exists - start logging every 2 seconds
+      console.log(`[ATHLETE LIVE DATA] Starting 2-second logging for athlete ${athleteId}`);
+      
+      logInterval = setInterval(() => {
+        // Use liveDataRef to get the latest data without stale closures
+        const currentData = liveDataRef.current;
+        console.log(`[ATHLETE LIVE DATA] 2-second log for athlete ${athleteId}:`, {
+          heartRate: currentData.heartRate,
+          cadence: currentData.cadence,
+          power: currentData.power,
+          speed: currentData.speed,
+          timeDuration: currentData.timeDuration,
+          timestamp: new Date().toISOString(),
+        });
+      }, 2000); // Log every 2 seconds (2000 milliseconds)
+    }
+
+    // Cleanup: Clear interval when athlete changes or component unmounts
+    return () => {
+      if (logInterval) {
+        clearInterval(logInterval);
+        console.log(`[ATHLETE LIVE DATA] Stopped 2-second logging for athlete: ${athleteId || 'none'}`);
+      }
+    };
+  }, [athleteId, athleteDataExists]);
 
   // ========== NEW: Update Firebase per second when athlete is connected to sensors ==========
   // This effect sets up an interval that updates Firebase every second with the current
@@ -264,19 +384,21 @@ const Livetracking = () => {
             ? parseFloat(((currentData.speed * (durationSeconds / 3600))).toFixed(2))
             : 0;
 
-          // Update livedata collection in Firebase with current live metrics
-          // This creates/updates a document at: livedata/{athleteId}
+          // Update liveData collection in Firebase with current live metrics
+          // This creates/updates a document at: liveData/{athleteId}
+          // Note: Firebase field names are capitalized
           await setDocument(
             {
               id: athleteId,
-              heartRate: currentData.heartRate,
-              cadence: currentData.cadence,
-              power: currentData.power,
-              speed: currentData.speed,
-              distance,
+              HR: currentData.heartRate, // Firebase uses 'HR' field
+              Cadence: currentData.cadence, // Firebase uses 'Cadence' (capital C)
+              Power: currentData.power, // Firebase uses 'Power' (capital P)
+              Speed: currentData.speed, // Firebase uses 'Speed' (capital S)
+              Distance: distance, // Firebase uses 'Distance' (capital D)
+              Duration: currentData.timeDuration, // Firebase uses 'Duration' (capital D)
               updatedAt: new Date(),
             },
-            "livedata"
+            "liveData"
           );
 
           // Optional: Log updates when test logging is enabled
@@ -1097,17 +1219,19 @@ const Livetracking = () => {
       );
       await addDoc(summariesRef, payload);
 
-      // Save averaged metrics to livedata/{athleteId}
+      // Save averaged metrics to liveData/{athleteId}
+      // Note: Firebase field names are capitalized
       await setDocument(
         {
           id: athleteId,
-          heartRate: hrAvg,
-          cadence: cadenceAvg,
-          power: powerAvg,
-          speed: speedAvg,
-          distance,
+          HR: hrAvg, // Firebase uses 'HR' field
+          Cadence: cadenceAvg, // Firebase uses 'Cadence' (capital C)
+          Power: powerAvg, // Firebase uses 'Power' (capital P)
+          Speed: speedAvg, // Firebase uses 'Speed' (capital S)
+          Distance: distance, // Firebase uses 'Distance' (capital D)
+          Duration: durationSeconds, // Firebase uses 'Duration' (capital D)
         },
-        "livedata"
+        "liveData"
       );
 
       Alert.alert("Summary Saved", "Live tracking summary has been saved.");
@@ -1221,13 +1345,13 @@ const Livetracking = () => {
           <View style={liveTrackingStyles.dataItem}>
             <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
             <Text style={liveTrackingStyles.dataValue}>
-              {connectedDevices.length > 0 ? `${liveData.heartRate} bpm` : "--"}
+              {connectedDevices.length > 0 || athleteDataExists ? `${liveData.heartRate} bpm` : "--"}
             </Text>
           </View>
           <View style={liveTrackingStyles.dataItem}>
             <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
             <Text style={liveTrackingStyles.dataValue}>
-              {connectedDevices.length > 0
+              {connectedDevices.length > 0 || athleteDataExists
                 ? `${liveData.speed.toFixed(1)} km/h`
                 : "--"}
             </Text>
@@ -1237,13 +1361,13 @@ const Livetracking = () => {
           <View style={liveTrackingStyles.dataItem}>
             <Text style={liveTrackingStyles.dataLabel}>Power</Text>
             <Text style={liveTrackingStyles.dataValue}>
-              {connectedDevices.length > 0 ? `${liveData.power} W` : "--"}
+              {connectedDevices.length > 0 || athleteDataExists ? `${liveData.power} W` : "--"}
             </Text>
           </View>
           <View style={liveTrackingStyles.dataItem}>
             <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
             <Text style={liveTrackingStyles.dataValue}>
-              {connectedDevices.length > 0 ? `${liveData.cadence} rpm` : "--"}
+              {connectedDevices.length > 0 || athleteDataExists ? `${liveData.cadence} rpm` : "--"}
             </Text>
           </View>
         </View>
@@ -1251,7 +1375,7 @@ const Livetracking = () => {
           <View style={liveTrackingStyles.dataItem}>
             <Text style={liveTrackingStyles.dataLabel}>Time</Text>
             <Text style={liveTrackingStyles.dataValue}>
-              {connectedDevices.length > 0
+              {connectedDevices.length > 0 || athleteDataExists
                 ? formatTimeDuration(liveData.timeDuration)
                 : "--"}
             </Text>

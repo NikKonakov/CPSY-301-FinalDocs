@@ -239,7 +239,7 @@ export default function HomeScreen() {
 
     const eventId = card?.meta?.eventId;
     // sessionTitle available for future use (e.g., analytics, logging)
-    // const sessionTitle = card?.cardTitle;
+    const sessionTitle = card?.cardTitle;
 
     // Navigate to performance/tracking screen with session ID
     router.push({
