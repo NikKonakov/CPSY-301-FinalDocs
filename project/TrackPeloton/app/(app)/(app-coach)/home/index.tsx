@@ -1,20 +1,62 @@
 /**
- * @file Coach Home Dashboard
- * @description Main dashboard for coaches showing upcoming training sessions
+ * @fileoverview Coach Home Dashboard - Main screen for coaches
+ *
+ * This is the primary landing screen for coach users, displaying upcoming training sessions
+ * they have created. Uses the useTeamSessionsFeed hook for real-time Firestore updates
+ * filtered by the coach's user ID.
  *
  * Features:
- * - Real-time session updates via Firestore listeners
+ * - Real-time session updates via Firestore listeners (useTeamSessionsFeed)
+ * - Automatic filtering by coach (createdBy field)
  * - Date-based filtering (Today/This Week)
- * - Session tracking activation within 30-minute window
- * - Quick navigation to calendar and performance pages
- * - Personalized greeting with user photo
+ * - Session tracking activation within 30-minute window before session start
+ * - Quick navigation to calendar for session management
+ * - Quick navigation to performance tracking page
+ * - Personalized greeting with coach photo
+ * - Team-colored session cards with full session details
  *
- * Data Flow:
- * 1. Subscribe to Firestore "teamSessions" collection
- * 2. Filter sessions created by current coach
- * 3. Sort by start time (earliest first)
- * 4. Apply UI filters (Today/Week)
- * 5. Enable tracking for sessions within 30-minute window
+ * Data Sources:
+ * - Firestore: teamSessions collection (real-time via useTeamSessionsFeed)
+ * - Google Sign-In: User profile data (name, photo)
+ * - Auth Context: Firebase authenticated user
+ *
+ * Hook Usage:
+ * - useSession(): Get authenticated user data (coach ID)
+ * - useTeamSessionsFeed({ createdBy }): Real-time filtered session query
+ *   - Filters sessions by coach user ID (createdBy field)
+ *   - Provides loading state and error handling
+ *   - Automatically sorts by startAt (ascending)
+ *   - Real-time listener updates on session changes
+ *
+ * Navigation:
+ * - View in Calendar → /calendar?focusEvent={id} (focus on specific session)
+ * - Start Tracking → /performance?sessionId={id} (only within 30-min window)
+ * - Create Session → Available in calendar view
+ *
+ * State Flow:
+ * 1. Get authenticated coach user ID from useSession
+ * 2. Pass coach ID to useTeamSessionsFeed hook (createdBy filter)
+ * 3. Hook creates Firestore listener filtered by createdBy
+ * 4. Real-time updates trigger automatic re-renders
+ * 5. Map sessions to SessionCardProps for UI rendering
+ * 6. Apply UI filters (Today/Week) client-side
+ * 7. Enable tracking button based on 30-minute window
+ *
+ * Filtering Logic:
+ * - Firestore Filter: createdBy === coach.id (server-side)
+ * - UI Filter: Today vs This Week (client-side)
+ * - Tracking Window: ±30 minutes from session start (client-side)
+ *
+ * Performance Notes:
+ * - Single Firestore listener (filtered by createdBy)
+ * - Real-time updates only for coach's own sessions
+ * - Client-side filtering for responsive UI
+ * - Memoized card transformations to prevent unnecessary re-renders
+ *
+ * TODO: Add session creation flow from this screen
+ * TODO: Implement bulk session management (multi-select)
+ * TODO: Add session templates for quick creation
+ * TODO: Show team roster for each session
  *
  * @module app/(app)/(app-coach)/home
  */
@@ -35,28 +77,38 @@ import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, Text, View } from "react-native";
 
 /**
- * Maps Firestore document to SessionCardProps
- * Transforms raw Firestore session data into a structured format for UI consumption
+ * mapFS - Transforms Firestore document to SessionCardProps
  *
- * TODO: Move to @/_utils/firestoreMappers.ts to reduce duplication
+ * Transforms raw Firestore session data from useTeamSessionsFeed hook into a structured
+ * format for UI consumption in the coach dashboard.
  *
- * @param doc - Firestore document containing session data
+ * Key Transformations:
+ * - Converts Firestore Timestamp objects to JavaScript Date objects
+ * - Provides safe defaults for optional fields ("Untitled Session", empty location)
+ * - Sets coach permission level (3) for full session control
+ * - Handles multiple color field names (teamColor, color) for backwards compatibility
+ * - Preserves eventId in meta for navigation and session tracking
  *
- * @returns Mapped session card data with:
- *   - cardTitle: Session name/title
- *   - time: Start and end timestamps converted to Date objects
- *   - location: Location name with default lat/lng placeholders
- *   - coachNote: Optional notes from the coach
+ * TODO: Move to @/_utils/firestoreMappers.ts to reduce duplication with athlete home
+ * TODO: Add actual latitude/longitude from Firestore instead of placeholder zeros
+ *
+ * @param doc - Firestore document from teamSessions collection (via useTeamSessionsFeed)
+ *
+ * @returns SessionCardProps with metadata for UI rendering:
+ *   - cardTitle: Session name/title (default: "Untitled Session")
+ *   - time: Start and end timestamps as Date objects
+ *   - location: Location object with name and placeholder coordinates
+ *   - coachNote: Optional coaching notes for the session
  *   - timeFormat: 24-hour format (hardcoded)
- *   - permissionLevel: Access level (3 = coach)
- *   - isTracking: Initial tracking state (false)
- *   - teamName: Associated team name
- *   - teamColor: Team color code (fallback to generic color field)
- *   - meta: Contains eventId for navigation and identification
+ *   - permissionLevel: Access level 3 (coach = full control)
+ *   - isTracking: Initial tracking state (false, computed by parent)
+ *   - teamName: Name of the team this session belongs to
+ *   - teamColor: Team color for UI theming (tries teamColor then color field)
+ *   - meta.eventId: Firestore document ID for navigation and updates
  *
  * @example
- * const sessionCard = mapFS(firestoreDoc);
- * // Returns: { cardTitle: "Morning Ride", time: { startTime: Date, endTime: Date }, ... }
+ * const sessionCards = sessions.map(mapFS);
+ * // Returns: [{ cardTitle: "Morning Ride", time: { startTime: Date(...), endTime: Date(...) }, ... }]
  */
 export function mapFS(
   doc: any
@@ -86,15 +138,19 @@ export function mapFS(
 }
 
 /**
- * Coach Home Screen Component
- * Main dashboard for coaches to view and manage upcoming training sessions
+ * CoachHomeScreen - Coach dashboard component
+ *
+ * Main dashboard screen for coaches showing upcoming training sessions they've created.
+ * Uses useTeamSessionsFeed hook for real-time session updates filtered by creator.
  *
  * Features:
- * - Real-time session list updates via Firestore listeners
- * - Time-based filtering (Today/This Week)
- * - Quick-access tracking button (enabled 30 minutes before session start)
- * - Navigation to calendar for detailed session management
+ * - Real-time session updates via Firestore (useTeamSessionsFeed)
+ * - Filtered by current coach (createdBy field)
+ * - Date-based filtering (Today/This Week)
+ * - 30-minute tracking window activation
+ * - Quick navigation to calendar for session management
  * - Personalized greeting with coach photo
+ * - Session creation and editing capabilities
  *
  * State Management:
  * - googleUserData: Google Sign-In profile (name, photo)
