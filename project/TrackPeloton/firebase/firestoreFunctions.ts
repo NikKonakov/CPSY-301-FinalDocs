@@ -2499,7 +2499,7 @@ export async function deleteTeamSessionDoc(id: string) {
  * @returns {Promise<void>} A promise that resolves once the update is complete.
  *
  * @example
- * await updateAuthUserNameByEmail("uhjiwon@gmail.com", "Jiwon");
+ * await updateAuthUserNameByEmail("user@example.com", "Jiwon");
  */
 export async function updateAuthUserNameByEmail(
   email: string,
