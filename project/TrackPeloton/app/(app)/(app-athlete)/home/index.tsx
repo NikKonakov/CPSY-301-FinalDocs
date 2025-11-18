@@ -38,10 +38,12 @@ import {
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
+import { DB, getDocuments } from "@/firebase/firestoreFunctions";
 import { useUpcomingSessionsForTeams } from "@/hooks/useTeamSessions";
-import { getMyTeamIds } from "@/lib/team";
 import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
+import { TeamSession } from "@/types/sessionTypes";
 import { FontAwesome6 } from "@expo/vector-icons";
+import { collection, query, where } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
@@ -114,12 +116,22 @@ export default function HomeScreen() {
    */
   const { userData } = useSession();
   const uid = userData?.id;
+
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
     const fetchData = async () => {
       if (uid) {
-        const ids = await getMyTeamIds(uid);
-        setTeamIds(ids);
+        const ids = async () => {
+          let docs = await getDocuments(
+            "teams",
+            query<TeamSession>(
+              collection(DB, "teams"),
+              where("memberIds", "array-contains", uid)
+            )
+          );
+          return docs.map((d) => d.id);
+        };
+        setTeamIds(await ids());
       } else {
         Sentry.captureMessage(
           "[ATHLETE HOME] UID is null, cannot fetch team IDs"
@@ -130,7 +142,7 @@ export default function HomeScreen() {
     fetchData();
   }, [uid]);
 
-  const { sessions, loading, error } = useUpcomingSessionsForTeams({ teamIds });
+  const { sessions } = useUpcomingSessionsForTeams({ teamIds });
 
   const cards = useMemo<SessionCardProps[]>(
     () => (sessions || []).map(mapFS),

@@ -28,12 +28,7 @@ import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
-import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
-import {
-  collection,
-  FirebaseFirestoreTypes,
-  query,
-} from "@react-native-firebase/firestore";
+import { useTeamSessionsFeed } from "@/hooks/useTeamSessions";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
@@ -45,9 +40,9 @@ import { SafeAreaView, ScrollView, Text, View } from "react-native";
  *
  * TODO: Move to @/_utils/firestoreMappers.ts to reduce duplication
  *
- * @param {FirebaseFirestoreTypes.QueryDocumentSnapshot} doc - Firestore document snapshot containing session data
+ * @param doc - Firestore document containing session data
  *
- * @returns {SessionCardProps & { meta?: { eventId?: string }; teamName?: string }} Mapped session card data with:
+ * @returns Mapped session card data with:
  *   - cardTitle: Session name/title
  *   - time: Start and end timestamps converted to Date objects
  *   - location: Location name with default lat/lng placeholders
@@ -64,15 +59,15 @@ import { SafeAreaView, ScrollView, Text, View } from "react-native";
  * // Returns: { cardTitle: "Morning Ride", time: { startTime: Date, endTime: Date }, ... }
  */
 export function mapFS(
-  doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
+  doc: any
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const d: any = doc.data();
+  const d: any = doc;
   // Convert Firestore Timestamps to JavaScript Date objects
   const start = d?.startAt?.toDate?.() as Date | undefined;
   const end = d?.endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: d?.title,
+    cardTitle: d?.title ?? "Untitled Session",
     time: {
       startTime: start ?? new Date(), // Fallback to current time if missing
       endTime: end ?? new Date(),
@@ -86,7 +81,7 @@ export function mapFS(
     isTracking: false, // Initial state, will be computed based on time window
     teamName: d?.teamName,
     teamColor: d?.teamColor ?? d?.color, // Fallback to generic color field
-    meta: { eventId: d?.eventId }, // Preserve eventId for navigation
+    meta: { eventId: d?.id ?? d?.eventId }, // Preserve eventId for navigation
   };
 }
 
@@ -125,9 +120,6 @@ export default function HomeScreen() {
     console.log("[COACH HOME] Greeting:", greeting);
   }
 
-  // Session cards state: holds all sessions fetched from Firestore
-  const [cards, setCards] = useState<SessionCardProps[]>([]);
-
   // Time range filter: determines which sessions to display
   const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
 
@@ -142,6 +134,17 @@ export default function HomeScreen() {
       console.log("[COACH HOME] Error fetching session user data:", error);
     }
   }
+
+  // Fetch sessions created by this coach using the hook
+  const { sessions } = useTeamSessionsFeed({
+    createdBy: sessionUser?.id ?? null,
+  });
+
+  // Transform Firestore documents to SessionCardProps
+  const cards = useMemo<SessionCardProps[]>(
+    () => (sessions || []).map(mapFS),
+    [sessions]
+  );
 
   // === CURRENT TIME TRACKING ===
   // Current time state: updates every minute to recalculate tracking window availability
@@ -174,98 +177,6 @@ export default function HomeScreen() {
     const diffMin = Math.abs(start.getTime() - ref.getTime()) / (60 * 1000);
     return diffMin <= 30;
   };
-
-  /**
-   * Subscribe to Firestore for real-time session updates
-   *
-   * Effect Hook: Sets up a Firestore listener on the "teamSessions" collection
-   * - Runs when sessionUser.id becomes available
-   * - Automatically updates `cards` state when sessions are added/modified/deleted
-   * - Cleans up listener on unmount or when sessionUser.id changes
-   *
-   * Data Flow:
-   * 1. Wait for authenticated user data (sessionUser.id)
-   * 2. Create query for "teamSessions" collection
-   * 3. Attach real-time listener with inline mapper
-   * 4. Transform incoming documents via mapFS function
-   * 5. Update cards state with transformed data
-   *
-   * Dependencies: [sessionUser?.id]
-   * - Re-runs if user logs in/out or user ID changes
-   */
-  useEffect(() => {
-    // Guard: Wait for user authentication
-    if (!sessionUser?.id) {
-      if (IS_TEST_LOGGING_ENABLED) {
-        console.log("[COACH HOME] Waiting for session user data...");
-      }
-      return;
-    }
-
-    // Get start of today for filtering past sessions (currently unused but kept for future filtering)
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-
-    // Create Firestore query for all team sessions
-    // TODO: Add .where() clause to filter by coach ID for better performance
-    // Example: where('createdBy', '==', sessionUser.id)
-    const q = query(collection(DB, "teamSessions"));
-
-    // Set up real-time listener with inline document transformation
-    // The mapper function transforms raw Firestore data into SessionCardProps
-    const unsubscribe = listenToCollection<SessionCardProps>(
-      setCards,
-      "teamSessions",
-      q,
-      IS_TEST_LOGGING_ENABLED,
-      (docData, docId) => {
-        // Transform Firestore document to SessionCardProps format
-        const start = docData?.startAt?.toDate?.() as Date | undefined;
-        const end = docData?.endAt?.toDate?.() as Date | undefined;
-
-        return {
-          id: docId, // Add document ID
-          cardTitle: docData?.title ?? "Untitled Session",
-          time: {
-            startTime: start ?? new Date(),
-            endTime: end ?? new Date(),
-          },
-          location: docData?.location
-            ? {
-                locationName: String(docData.location),
-                latitude: 0,
-                longitude: 0,
-              }
-            : { locationName: "", latitude: 0, longitude: 0 },
-          coachNote: docData?.coachNote ?? "",
-          timeFormat: 24,
-          permissionLevel: 3,
-          isTracking: false,
-          teamName: docData?.teamName,
-          teamColor: docData?.teamColor ?? docData?.color,
-          meta: { eventId: docData?.eventId ?? docId },
-        } as SessionCardProps & {
-          meta?: { eventId?: string };
-          teamName?: string;
-          teamColor?: string;
-        };
-      }
-    );
-
-    if (IS_TEST_LOGGING_ENABLED) {
-      console.log("[COACH HOME] Subscribed to sessions with inline mapper");
-    }
-
-    // Cleanup function: unsubscribe from listener when component unmounts
-    return () => {
-      if (unsubscribe) {
-        unsubscribe();
-        if (IS_TEST_LOGGING_ENABLED) {
-          console.log("[COACH HOME] Unsubscribed from sessions");
-        }
-      }
-    };
-  }, [sessionUser?.id]);
 
   /**
    * Filter sessions based on selected time range (Today or This Week)

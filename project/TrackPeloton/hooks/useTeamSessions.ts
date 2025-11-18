@@ -161,24 +161,30 @@ export function useTeamSessionsFeed(params: UseFeedParams) {
     setLoading(true);
     setError(null);
 
-    let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(
+    let collection: FirebaseFirestoreTypes.Query<TeamSession> = query(
       DB_COLLECTION_TEAMSESSIONS
     );
 
     if (teamId) {
-      qx = query(qx, where("teamId", "==", teamId));
+      collection = query(collection, where("teamId", "==", teamId));
     }
     if (createdBy) {
-      qx = query(qx, where("createdBy", "==", createdBy));
+      collection = query(collection, where("createdBy", "==", createdBy));
     }
     if (dateFrom) {
-      qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
+      collection = query(
+        collection,
+        where("startAt", ">=", Timestamp.fromDate(dateFrom))
+      );
     }
     if (dateTo) {
-      qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
+      collection = query(
+        collection,
+        where("startAt", "<=", Timestamp.fromDate(dateTo))
+      );
     }
 
-    qx = query(qx, orderBy("startAt", "asc"));
+    collection = query(collection, orderBy("startAt", "asc"));
 
     const unsub = listenToCollection(
       (docs: any[]) => {
@@ -186,7 +192,7 @@ export function useTeamSessionsFeed(params: UseFeedParams) {
         setLoading(false);
       },
       "teamSessions",
-      qx
+      collection
     );
 
     return () => unsub?.();
@@ -457,14 +463,19 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
             dateTo: dateTo?.toISOString() || "none",
           });
 
-          let qx: FirebaseFirestoreTypes.Query<TeamSession> = query(
-            DB_COLLECTION_TEAMSESSIONS
+          let collection = DB_COLLECTION_TEAMSESSIONS;
+
+          collection = query(collection, where("teamId", "in", ids));
+          collection = query(
+            collection,
+            where("startAt", ">=", Timestamp.fromDate(dateFrom))
           );
-          qx = query(qx, where("teamId", "in", ids));
-          qx = query(qx, where("startAt", ">=", Timestamp.fromDate(dateFrom)));
           if (dateTo)
-            qx = query(qx, where("startAt", "<=", Timestamp.fromDate(dateTo)));
-          qx = query(qx, orderBy("startAt", "asc"));
+            collection = query(
+              collection,
+              where("startAt", "<=", Timestamp.fromDate(dateTo))
+            );
+          collection = query(collection, orderBy("startAt", "asc"));
 
           const u = listenToCollection(
             (docs: (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]) => {
@@ -496,7 +507,7 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
               setLoading(false);
             },
             "teamSessions",
-            qx
+            collection
           );
           unsubs.push(u);
         }
