@@ -62,10 +62,10 @@ function mapFS(
 }
 
 export default function HomeScreen() {
-  const { signOut: signOutFunc } = useSession();
+  useSession();
 
   // Safe mock for initial render
-  const [userData, setUserData] = useState<User>(
+  const [userData] = useState<User>(
     GoogleSignin.getCurrentUser() as User
   );
   const [greeting] = useState<string>(getRandomGreeting("admin"));
