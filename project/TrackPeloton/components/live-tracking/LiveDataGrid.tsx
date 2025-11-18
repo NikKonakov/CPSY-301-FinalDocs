@@ -12,37 +12,51 @@ interface LiveDataGridProps {
     timeDuration: number;
   };
   deviceCount: number;
+  athleteDataExists?: boolean;
 }
 
+/**
+ * LiveDataGrid Component
+ * Displays live tracking data in a grid format
+ * Shows "--" when no data is available (no connected devices and no athlete data)
+ * 
+ * @author Harry Chu - 2025-11-15
+ */
 const LiveDataGrid: React.FC<LiveDataGridProps> = ({
   liveData,
   deviceCount,
+  athleteDataExists = false,
 }) => {
+  // Show data if there are connected devices OR athlete data exists in Firebase
+  const showData = deviceCount > 0 || athleteDataExists;
+
   return (
     <View style={liveTrackingStyles.dataGrid}>
       <View style={liveTrackingStyles.dataRow}>
         <View style={liveTrackingStyles.dataItem}>
           <Text style={liveTrackingStyles.dataLabel}>Heart Rate</Text>
           <Text style={liveTrackingStyles.dataValue}>
-            {liveData.heartRate} bpm
+            {showData ? `${liveData.heartRate} bpm` : "--"}
           </Text>
         </View>
         <View style={liveTrackingStyles.dataItem}>
           <Text style={liveTrackingStyles.dataLabel}>Speed</Text>
           <Text style={liveTrackingStyles.dataValue}>
-            {liveData.speed.toFixed(1)} km/h
+            {showData ? `${liveData.speed.toFixed(1)} km/h` : "--"}
           </Text>
         </View>
       </View>
       <View style={liveTrackingStyles.dataRow}>
         <View style={liveTrackingStyles.dataItem}>
           <Text style={liveTrackingStyles.dataLabel}>Power</Text>
-          <Text style={liveTrackingStyles.dataValue}>{liveData.power} W</Text>
+          <Text style={liveTrackingStyles.dataValue}>
+            {showData ? `${liveData.power} W` : "--"}
+          </Text>
         </View>
         <View style={liveTrackingStyles.dataItem}>
           <Text style={liveTrackingStyles.dataLabel}>Cadence</Text>
           <Text style={liveTrackingStyles.dataValue}>
-            {liveData.cadence} rpm
+            {showData ? `${liveData.cadence} rpm` : "--"}
           </Text>
         </View>
       </View>
@@ -50,7 +64,7 @@ const LiveDataGrid: React.FC<LiveDataGridProps> = ({
         <View style={liveTrackingStyles.dataItem}>
           <Text style={liveTrackingStyles.dataLabel}>Time</Text>
           <Text style={liveTrackingStyles.dataValue}>
-            {formatTimeDuration(liveData.timeDuration)}
+            {showData ? formatTimeDuration(liveData.timeDuration) : "--"}
           </Text>
         </View>
         <View style={liveTrackingStyles.dataItem}>

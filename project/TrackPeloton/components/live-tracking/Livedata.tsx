@@ -32,6 +32,7 @@ interface LiveDataState {
 interface LiveDataProps {
   onAthleteSelect?: (athleteId: string | null) => void;
   onLiveDataUpdate?: (data: LiveDataState) => void;
+  onAthleteDataExistsChange?: (exists: boolean) => void;
   sessionStartTime?: number | null;
   onSessionStart?: (startTime: number) => void;
 }
@@ -39,6 +40,7 @@ interface LiveDataProps {
 const LiveData: React.FC<LiveDataProps> = ({
   onAthleteSelect,
   onLiveDataUpdate,
+  onAthleteDataExistsChange,
   sessionStartTime,
   onSessionStart,
 }) => {
@@ -66,6 +68,13 @@ const LiveData: React.FC<LiveDataProps> = ({
 
   // Track if athlete's document exists in Firebase (for 2-second logging)
   const [athleteDataExists, setAthleteDataExists] = useState(false);
+
+  // Notify parent when athleteDataExists changes
+  useEffect(() => {
+    if (onAthleteDataExistsChange) {
+      onAthleteDataExistsChange(athleteDataExists);
+    }
+  }, [athleteDataExists, onAthleteDataExistsChange]);
 
   // Ref to access current liveData in interval callbacks
   const liveDataRef = useRef(liveData);
