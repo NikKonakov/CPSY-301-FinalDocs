@@ -20,7 +20,7 @@
  */
 
 import { Tabs } from "expo-router";
-import React, { useState } from "react";
+import { useState } from "react";
 import { Platform } from "react-native";
 
 import { HapticTab } from "@/components/HapticTab";
@@ -38,7 +38,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 export default function TabbedAthleteView() {
   return (
     <GestureHandlerRootView>
-      <AtheleteTabLayout></AtheleteTabLayout>
+      <AtheleteTabLayout />
     </GestureHandlerRootView>
   );
 }

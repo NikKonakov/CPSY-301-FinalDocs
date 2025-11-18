@@ -78,7 +78,6 @@ import { TeamSession } from "@/types/sessionTypes";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { collection, query, where } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
-import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -178,32 +177,32 @@ export default function HomeScreen() {
    * Authentificated User Data
    */
   const { userData } = useSession();
-  const uid = userData?.id;
+  const USER_ID = userData?.id;
 
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
     const fetchData = async () => {
-      if (uid) {
+      if (USER_ID) {
         const ids = async () => {
           let docs = await getDocuments(
             "teams",
             query<TeamSession>(
               collection(DB, "teams"),
-              where("memberIds", "array-contains", uid)
+              where("memberIds", "array-contains", USER_ID)
             )
           );
           return docs.map((d) => d.id);
         };
+        console.log("Fetching team IDs", await ids());
+        console.log("UID:", USER_ID);
         setTeamIds(await ids());
       } else {
-        Sentry.captureMessage(
-          "[ATHLETE HOME] UID is null, cannot fetch team IDs"
-        );
+        console.log("No UID found, cannot fetch team IDs");
         setTeamIds([]);
       }
     };
     fetchData();
-  }, [uid]);
+  }, [USER_ID]);
 
   const { sessions } = useUpcomingSessionsForTeams({ teamIds });
 
@@ -401,7 +400,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </AccordionContent>
             </AccordionItem>
-            // Weekly Goals Section (Placeholder)
+            {/* Weekly Goals Section (Placeholder) */}
             <AccordionItem value="weekyGoal">
               <AccordionTrigger>
                 <Text className="text-lg font-medium">Weekly Goals</Text>
