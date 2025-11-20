@@ -20,7 +20,7 @@ import { FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import type { TriggerRef } from "@rn-primitives/popover";
 import { router, useSegments } from "expo-router";
-import { LogOutIcon, PlusIcon, SettingsIcon } from "lucide-react-native";
+import { PlusIcon, SettingsIcon } from "lucide-react-native";
 import * as React from "react";
 import { View } from "react-native";
 
@@ -97,10 +97,15 @@ export function UserMenu() {
               ) : null}
             </View>
           </View>
-          <View className="flex-row flex-wrap gap-3 py-0.5">
-            <Button
+          
+          {/* Got rid of Sign Out button -> Moved to user-profile page */}
+          
+          {sessionUser.role === "coach" && (
+            <View className="flex flex-1 gap-1">
+              <Button
               variant="outline"
               size="sm"
+              className="flex-1 border border-slate-100"
               onPress={() => {
                   popoverTriggerRef.current?.close();
                   router.push("../(app)/user-profile");
@@ -109,19 +114,6 @@ export function UserMenu() {
               <Icon as={SettingsIcon} className="size-4" />
               <Text>Manage Account</Text>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1"
-              onPress={onSignOut}
-            >
-              <Icon as={LogOutIcon} className="size-4" />
-              <Text>Sign Out</Text>
-            </Button>
-          </View>
-
-          {sessionUser.role === "coach" && (
-            <View className="flex flex-1 gap-1">
               <Button
                 variant="outline"
                 size="sm"

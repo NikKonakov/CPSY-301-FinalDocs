@@ -1,9 +1,9 @@
-import * as React from "react";
-import { GoogleSignin, User as GoogleUser } from "@react-native-google-signin/google-signin";
 import { useSession } from "@/context/authContext";
-import type { FirebaseAuthUser } from "@/types/authTypes";
 import { DB, getDocument, getTeamsByCoachOrMemberIds } from "@/firebase/firestoreFunctions";
+import type { FirebaseAuthUser } from "@/types/authTypes";
 import { FirebaseReturnedDocument } from "@/types/dbTypes";
+import { GoogleSignin, User as GoogleUser } from "@react-native-google-signin/google-signin";
+import * as React from "react";
 
 export type DisplayUser = {
   id: string;
@@ -12,6 +12,9 @@ export type DisplayUser = {
   role: "coach" | "athlete" | "admin";
   photoUrl?: string | null;
   teamName?: string; // for athlete users
+  preferences?: {
+    notifications?: boolean;
+  };
 };
 
 type AuthUsersDoc = {

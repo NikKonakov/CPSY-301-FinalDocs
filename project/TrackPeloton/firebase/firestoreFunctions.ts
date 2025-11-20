@@ -3,6 +3,8 @@ import { AthleteListItem } from "@/types/athleteTypes";
 import { Team, TeamSession } from "@/types/teamsTypes";
 import firestore, {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -2541,4 +2543,50 @@ export async function updateAuthUserNameByEmail(
     "data=",
     after.data()
   );
+}
+
+/**
+ * Update user's notification preference.
+ * This toggles whether the user wants to receive push notifications.
+ *
+ * @param userId - The Firestore authUsers document ID
+ * @param value - true to enable, false to disable notifications
+ */
+export async function updateNotificationPreference(userId: string, value: boolean) {
+  const ref = doc(DB, "authUsers", userId);
+  await updateDoc(ref, {
+    "preferences.notifications": value,
+    updatedAt: Timestamp.now(),
+  });
+}
+
+/**
+ * Register FCM token to the user document.
+ * If token already exists, Firestore will ignore duplicates.
+ *
+ * @param userId - The Firestore authUsers document ID
+ * @param token - FCM device token
+ */
+export async function registerDeviceToken(userId: string, token: string) {
+  const ref = doc(DB, "authUsers", userId);
+
+  await updateDoc(ref, {
+    fcmTokens: arrayUnion(token),
+    updatedAt: Timestamp.now(),
+  });
+}
+
+/**
+ * Remove a specific device token from the user's saved tokens.
+ *
+ * @param userId - The Firestore authUsers document ID
+ * @param token - FCM device token to remove
+ */
+export async function removeDeviceToken(userId: string, token: string) {
+  const ref = doc(DB, "authUsers", userId);
+
+  await updateDoc(ref, {
+    fcmTokens: arrayRemove(token),
+    updatedAt: Timestamp.now(),
+  });
 }

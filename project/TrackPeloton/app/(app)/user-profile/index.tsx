@@ -1,28 +1,36 @@
-import * as React from "react";
-import {
-  ScrollView,
-  View,
-  Switch,
-  Alert,
-  ActivityIndicator,
-  Modal,
-  TextInput,
-} from "react-native";
-import { useDisplayUser } from "@/firebase/hooks/useDisplayUser";
-import { useSession } from "@/context/authContext";
-import { UserHeader } from "@/components/UserHeader";
-import { useState } from "react";
-import { Text } from "@/components/ui/text";
+import { clearStoredExpoPushToken, getStoredExpoPushToken, registerForPushNotificationsAsync } from "@/_utils/notifications";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { PencilIcon, ShieldIcon, LogOutIcon } from "lucide-react-native";
-import { updateAuthUserNameByEmail } from "@/firebase/firestoreFunctions";
+import { Text } from "@/components/ui/text";
+import { UserHeader } from "@/components/UserHeader";
+import { useSession } from "@/context/authContext";
 import { useTheme } from "@/context/themeContext";
+import {
+  registerDeviceToken,
+  removeDeviceToken,
+  updateAuthUserNameByEmail,
+  updateNotificationPreference,
+} from "@/firebase/firestoreFunctions";
+import { useDisplayUser } from "@/firebase/hooks/useDisplayUser";
 import { cn } from "@/lib/utils";
+import { LogOutIcon, PencilIcon, ShieldIcon } from "lucide-react-native";
+import * as React from "react";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  ScrollView,
+  Switch,
+  TextInput,
+  View,
+} from "react-native";
+
+// TODO: Add dark mode in other pages
+// TODO: Add privacy settings page
 
 export default function UserProfileScreen() {
   const { user, loading, error, refresh } = useDisplayUser();
-  const [notifications, setNotifications] = useState(true);
   const { signOut } = useSession();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -36,12 +44,50 @@ export default function UserProfileScreen() {
   const isDark = theme === "dark";
   const darkMode = isDark;
 
+  // ------- Notifications ------- //
+  const [notifications, setNotifications] = useState(true);
+
+  useEffect(() => {
+    if (user?.preferences?.notifications !== undefined) {
+      setNotifications(user.preferences.notifications);
+    }
+  }, [user?.preferences?.notifications]);
+
   // Pre-fill name input when user data is loaded
-  React.useEffect(() => {
+  useEffect(() => {
     if (user?.name) {
       setNameInput(user.name);
     }
   }, [user?.name]);
+
+async function handleNotificationToggle(nextValue: boolean) {
+  if (!user || !user.id) {
+    Alert.alert("Error", "User data is not loaded yet.");
+    return;
+  }
+
+  try {
+    setNotifications(nextValue);
+    await updateNotificationPreference(user.id, nextValue);
+
+    if (nextValue) {
+      // ON: request permission + get Expo token + register in Firestore
+      const token = await registerForPushNotificationsAsync();
+      await registerDeviceToken(user.id, token);
+    } else {
+      // OFF: read locally stored token and remove from Firestore
+      const token = await getStoredExpoPushToken();
+      if (token) {
+        await removeDeviceToken(user.id, token);
+      }
+      await clearStoredExpoPushToken();
+    }
+  } catch (e) {
+    setNotifications((prev) => !nextValue);
+    const msg = e instanceof Error ? e.message : "Unknown error";
+    Alert.alert("Error", msg);
+  }
+}
 
   async function handleSignOut() {
     Alert.alert(
@@ -290,10 +336,7 @@ export default function UserProfileScreen() {
           <SettingRow
             label="Notifications"
             value={notifications}
-            onValueChange={(v) => {
-              setNotifications(v);
-              // TODO: apply notification settings
-            }}
+            onValueChange={handleNotificationToggle}
           />
         </View>
 
