@@ -1,8 +1,8 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Text } from "@/components/ui/text";
-import { View } from "react-native";
 import { useTheme } from "@/context/themeContext";
 import { cn } from "@/lib/utils";
+import { View } from "react-native";
 
 export function UserHeader({
   name,
@@ -100,6 +100,7 @@ export function UserHeader({
                   ? "bg-neutral-800 border-white/10"
                   : "bg-white/70 border-black/10"
               )}
+              style={{ alignSelf: "flex-start"}}
             >
               <Text
                 className={cn(
