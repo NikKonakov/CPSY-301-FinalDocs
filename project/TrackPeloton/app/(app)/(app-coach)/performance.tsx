@@ -19,16 +19,23 @@
  */
 
 import { formatTimeDuration } from "@/_utils/bleDataParsers";
+import AthleteSelector from "@/components/AthleteSelector";
+import { getDocument } from "@/firebase/firestoreFunctions";
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
+import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { GoogleMaps, useLocationPermissions } from "expo-maps";
 import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 export default function Performance() {
   // === URL PARAMETERS ===
   const params = useLocalSearchParams();
+  // Normalize params - useLocalSearchParams can return arrays or strings
+  const sessionId = Array.isArray(params.sessionId)
+    ? params.sessionId[0]
+    : params.sessionId;
 
   // === STATE ===
   /** Current date for display */
@@ -44,6 +51,10 @@ export default function Performance() {
 
   /** Map error state */
   const [mapError] = useState<string | null>(null);
+
+  /** Team ID from session - used to filter athletes */
+  const [teamId, setTeamId] = useState<string | null>(null);
+  const [loadingSession, setLoadingSession] = useState(false);
 
   /**
    * MOCK HISTORICAL DATA - TODO: Replace with Firestore query
@@ -76,6 +87,43 @@ export default function Performance() {
     latitudeDelta: 0.05, // Zoom level
     longitudeDelta: 0.05,
   };
+
+  // === FETCH SESSION TO GET TEAM ID ===
+  /**
+   * Fetches session document to get teamId for filtering athletes
+   */
+  useEffect(() => {
+    const fetchSession = async () => {
+      if (!sessionId) {
+        console.log("[Performance] No sessionId provided, skipping fetch");
+        return;
+      }
+
+      try {
+        setLoadingSession(true);
+        console.log("[Performance] Fetching session:", sessionId);
+        const session = await getDocument<FirebaseTeamSessionDoc>(
+          sessionId,
+          "teamSessions"
+        );
+
+        if (session?.teamId) {
+          console.log("[Performance] Found teamId:", session.teamId);
+          setTeamId(session.teamId);
+        } else {
+          console.warn("[Performance] Session has no teamId");
+          setTeamId(null);
+        }
+      } catch (error) {
+        console.error("[Performance] Failed to fetch session:", error);
+        setTeamId(null);
+      } finally {
+        setLoadingSession(false);
+      }
+    };
+
+    fetchSession();
+  }, [sessionId]);
 
   return (
     <>
@@ -111,9 +159,28 @@ export default function Performance() {
       </View>
 
       {/* Stats Grid */}
-      <Text className="text-xl font-bold mb-4 text-gray-900">
-        Session Stats
-      </Text>
+      <View className="mb-4">
+        <Text className="text-xl font-bold mb-4 text-gray-900">
+          Session Stats
+        </Text>
+        
+        {/* Athlete Selection Dropdown */}
+        <AthleteSelector
+          teamId={teamId}
+          onAthleteSelect={(athleteId) => {
+            // TODO: Fetch session data for selected athlete
+            console.log("Selected athlete ID:", athleteId);
+          }}
+          placeholder={
+            loadingSession
+              ? "Loading session..."
+              : teamId
+                ? "Select athlete from team"
+                : "Select athlete to view session"
+          }
+        />
+      </View>
+      
       <ScrollView>
         <View className="flex-row flex-wrap justify-between mb-6">
           {/* Power & Distance */}
