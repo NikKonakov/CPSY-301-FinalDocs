@@ -61,14 +61,6 @@ export function UserMenu() {
     }
   }
 
-  async function onSignOut() {
-    popoverTriggerRef.current?.close();
-    if (IS_TEST_LOGGING_ENABLED) {
-      console.log("[UserMenu] Signing out user:", user.user.email);
-    }
-    signOut();
-  }
-
   return (
     <Popover>
       <PopoverTrigger asChild ref={popoverTriggerRef}>
@@ -108,7 +100,7 @@ export function UserMenu() {
               className="flex-1 border border-slate-100"
               onPress={() => {
                   popoverTriggerRef.current?.close();
-                  router.push("../(app)/user-profile");
+                  router.push("/(app)/user-profile");
               }}
             >
               <Icon as={SettingsIcon} className="size-4" />
