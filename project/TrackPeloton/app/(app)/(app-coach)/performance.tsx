@@ -8,7 +8,7 @@
  * - Formatted time duration and session details
  *
  * Current State: Uses MOCK DATA
- * TODO: Integrate with Firestore to fetch real session data using sessionId parameter
+ * TODO: Integrate with Firestore to fetch real session data using sessionId parameter 
  * TODO: Load actual route coordinates from session document
  * TODO: Add loading and error states for data fetching
  * TODO: Display actual athlete performance data instead of hardcoded values
@@ -20,13 +20,14 @@
 
 import { formatTimeDuration } from "@/_utils/bleDataParsers";
 import AthleteSelector from "@/components/AthleteSelector";
+import AthleteLiveData, { type LiveDataMetrics } from "@/components/AthleteLiveData";
 import { getDocument } from "@/firebase/firestoreFunctions";
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { GoogleMaps, useLocationPermissions } from "expo-maps";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 export default function Performance() {
@@ -56,20 +57,22 @@ export default function Performance() {
   const [teamId, setTeamId] = useState<string | null>(null);
   const [loadingSession, setLoadingSession] = useState(false);
 
+  /** Selected athlete ID */
+  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
+
   /**
-   * MOCK HISTORICAL DATA - TODO: Replace with Firestore query
-   * Should fetch from teamSessions collection using sessionId
+   * Historical session data
    */
-  const [historicalData] = useState({
-    heartRate: 138, // Average heart rate (bpm)
-    cadence: 85, // Average cadence (rpm)
-    power: 189, // Average power (watts)
-    speed: 14, // Average speed (km/h)
-    timeDuration: 5040, // Total time in seconds
-    distance: 6, // Distance in kilometers
-    startTime: "08:05 AM",
-    endTime: "09:19 AM",
-    pausedTime: "10m",
+  const [historicalData, setHistoricalData] = useState({
+    heartRate: 0, // Average heart rate (bpm)
+    cadence: 0, // Average cadence (rpm)
+    power: 0, // Average power (watts)
+    speed: 0, // Average speed (km/h)
+    timeDuration: 0, // Total time in seconds
+    distance: 0, // Distance in kilometers
+    startTime: "--",
+    endTime: "--",
+    pausedTime: "--",
   });
 
   // === MAP SETUP ===
@@ -125,6 +128,102 @@ export default function Performance() {
     fetchSession();
   }, [sessionId]);
 
+  /**
+   * Formats time from Date object or Timestamp to "HH:MM AM/PM" format
+   */
+  const formatTime = (date: Date | any | null): string => {
+    if (!date) return "--";
+    
+    // Handle Firestore Timestamp
+    if (date?.toDate) {
+      return date.toDate().toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    }
+    
+    // Handle Date object
+    if (date instanceof Date) {
+      return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    }
+    
+    return "--";
+  };
+
+  /**
+   * Handles athlete selection from AthleteSelector
+   * When athlete is selected, AthleteLiveData will fetch their live data
+   */
+  const handleAthleteSelect = useCallback((athleteId: string | null) => {
+    setSelectedAthleteId(athleteId);
+    console.log("[Performance] Selected athlete ID:", athleteId);
+    
+    // Reset historical data when athlete changes
+    setHistoricalData({
+      heartRate: 0,
+      cadence: 0,
+      power: 0,
+      speed: 0,
+      timeDuration: 0,
+      distance: 0,
+      startTime: "--",
+      endTime: "--",
+      pausedTime: "--",
+    });
+  }, []);
+
+  /**
+   * Handles live data updates from AthleteLiveData component
+   * Updates the grid with real-time data from Firebase
+   */
+  const handleLiveDataUpdate = useCallback((data: LiveDataMetrics | null) => {
+    if (data) {
+      console.log("[Performance] Live data received, updating grid:", data);
+      
+      // Update historical data for grid display
+      setHistoricalData({
+        heartRate: data.heartRate,
+        cadence: data.cadence,
+        power: data.power,
+        speed: data.speed,
+        timeDuration: data.timeDuration,
+        distance: data.distance,
+        startTime: "--",
+        endTime: "--",
+        pausedTime: "--",
+      });
+    } else {
+      // Reset to defaults when no data
+      setHistoricalData({
+        heartRate: 0,
+        cadence: 0,
+        power: 0,
+        speed: 0,
+        timeDuration: 0,
+        distance: 0,
+        startTime: "--",
+        endTime: "--",
+        pausedTime: "--",
+      });
+    }
+  }, []);
+
+  /**
+   * Memoized placeholder text for AthleteSelector
+   */
+  const athleteSelectorPlaceholder = useMemo(() => {
+    return loadingSession
+      ? "Loading session..."
+      : teamId
+        ? "Select athlete from team"
+        : "Select athlete to view session";
+  }, [loadingSession, teamId]);
+
   return (
     <>
       {/* Map Container */}
@@ -167,17 +266,17 @@ export default function Performance() {
         {/* Athlete Selection Dropdown */}
         <AthleteSelector
           teamId={teamId}
-          onAthleteSelect={(athleteId) => {
-            // TODO: Fetch session data for selected athlete
-            console.log("Selected athlete ID:", athleteId);
-          }}
-          placeholder={
-            loadingSession
-              ? "Loading session..."
-              : teamId
-                ? "Select athlete from team"
-                : "Select athlete to view session"
-          }
+          onAthleteSelect={handleAthleteSelect}
+          placeholder={athleteSelectorPlaceholder}
+        />
+
+        {/* Live Data Component - Fetches and displays live data from Firebase */}
+        <AthleteLiveData
+          athleteId={selectedAthleteId}
+          onDataUpdate={handleLiveDataUpdate}
+          showLoading={false}
+          containerClassName="mt-4"
+          showEmptyState={false}
         />
       </View>
       
@@ -192,7 +291,13 @@ export default function Performance() {
               <View>
                 <Text className="text-xs text-gray-600">Avg Power</Text>
                 <Text className="text-xl font-bold text-gray-900">
-                  {historicalData.power} <Text className="text-sm">w</Text>
+                  {historicalData.power > 0 ? (
+                    <>
+                      {historicalData.power} <Text className="text-sm">w</Text>
+                    </>
+                  ) : (
+                    "--"
+                  )}
                 </Text>
               </View>
             </View>
@@ -203,7 +308,13 @@ export default function Performance() {
               <View>
                 <Text className="text-xs text-gray-600">Distance</Text>
                 <Text className="text-xl font-bold text-gray-900">
-                  {historicalData.distance} <Text className="text-sm">km</Text>
+                  {historicalData.distance > 0 ? (
+                    <>
+                      {historicalData.distance} <Text className="text-sm">km</Text>
+                    </>
+                  ) : (
+                    "--"
+                  )}
                 </Text>
               </View>
             </View>
@@ -212,7 +323,9 @@ export default function Performance() {
           <View className="w-[48%] bg-purple-50 p-4 rounded-xl mb-3 shadow-sm border border-purple-100">
             <Text className="text-xs text-gray-600 mb-1">Elapsed Time</Text>
             <Text className="text-2xl font-bold text-gray-900 mb-3">
-              {formatTimeDuration(historicalData.timeDuration)}
+              {historicalData.timeDuration > 0
+                ? formatTimeDuration(historicalData.timeDuration)
+                : "--"}
             </Text>
             <Text className="text-xs text-gray-600 mb-1">Paused Time</Text>
             <Text className="text-xl font-bold text-gray-900">
@@ -237,7 +350,13 @@ export default function Performance() {
             </View>
             <Text className="text-xs text-gray-600">Avg Heart Rate</Text>
             <Text className="text-2xl font-bold text-gray-900">
-              {historicalData.heartRate} <Text className="text-sm">bpm</Text>
+              {historicalData.heartRate > 0 ? (
+                <>
+                  {historicalData.heartRate} <Text className="text-sm">bpm</Text>
+                </>
+              ) : (
+                "--"
+              )}
             </Text>
           </View>
           {/* Speed */}
@@ -247,8 +366,14 @@ export default function Performance() {
             </View>
             <Text className="text-xs text-gray-600">Avg Speed</Text>
             <Text className="text-2xl font-bold text-gray-900">
-              {historicalData.speed.toFixed(1)}{" "}
-              <Text className="text-sm">km/h</Text>
+              {historicalData.speed > 0 ? (
+                <>
+                  {historicalData.speed.toFixed(1)}{" "}
+                  <Text className="text-sm">km/h</Text>
+                </>
+              ) : (
+                "--"
+              )}
             </Text>
           </View>
           {/* Cadence */}
@@ -260,7 +385,13 @@ export default function Performance() {
               <View>
                 <Text className="text-xs text-gray-600">Avg Cadence</Text>
                 <Text className="text-2xl font-bold text-gray-900">
-                  {historicalData.cadence} <Text className="text-sm">rpm</Text>
+                  {historicalData.cadence > 0 ? (
+                    <>
+                      {historicalData.cadence} <Text className="text-sm">rpm</Text>
+                    </>
+                  ) : (
+                    "--"
+                  )}
                 </Text>
               </View>
             </View>

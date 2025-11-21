@@ -179,12 +179,6 @@ export default function AthleteSelector({
             setOpen={setAthleteOpen}
             placeholder={placeholder}
           />
-          {/* Debug info - remove in production */}
-          {__DEV__ && (
-            <Text className="text-xs text-gray-400 mt-1">
-              Debug: {athletes.length} athletes loaded, Modal open: {athleteOpen ? "Yes" : "No"}
-            </Text>
-          )}
         </>
       )}
     </View>
