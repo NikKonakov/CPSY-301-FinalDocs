@@ -18,8 +18,8 @@ import "../global.css";
 
 import { SENTRY_DSN } from "@/constants/constants";
 import { SessionProvider, useSession } from "@/context/authContext";
-import * as Sentry from "@sentry/react-native";
 import { ThemeProvider } from "@/context/themeContext";
+import * as Sentry from "@sentry/react-native";
 
 /**
  * Sentry Configuration
@@ -84,7 +84,6 @@ function RootLayoutNavigator() {
   const { session, isLoading } = useSession();
 
   return (
-    <ThemeProvider>
     <Stack>
       {/* Protected Routes - Authenticated Users Only */}
       <Stack.Protected guard={session !== null && !isLoading}>
@@ -97,6 +96,5 @@ function RootLayoutNavigator() {
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
-    </ThemeProvider>
   );
 }

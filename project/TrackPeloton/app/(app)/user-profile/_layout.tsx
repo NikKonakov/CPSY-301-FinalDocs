@@ -1,5 +1,5 @@
+import { useTheme } from "@/context/themeContext";
 import { Stack } from "expo-router";
-import { ThemeProvider, useTheme } from "@/context/themeContext";
 
 function ThemedStack() {
   const { theme } = useTheme();
@@ -23,9 +23,5 @@ function ThemedStack() {
 }
 
 export default function Layout() {
-  return (
-    <ThemeProvider>
-      <ThemedStack />
-    </ThemeProvider>
-  );
+  return <ThemedStack />;
 }

@@ -190,6 +190,7 @@ export default function HomeScreen() {
             name={userData.user.name}
             photo={userData.user.photo}
             greeting={greeting}
+            isDark={false}
           />
           <SessionFilters
             value={filter}
