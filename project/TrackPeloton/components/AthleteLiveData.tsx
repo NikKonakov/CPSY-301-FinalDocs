@@ -34,6 +34,8 @@ interface AthleteLiveDataProps {
   containerClassName?: string;
   /** Show empty state message */
   showEmptyState?: boolean;
+  /** Pause data fetching when true */
+  paused?: boolean;
 }
 
 /**
@@ -52,6 +54,7 @@ export default function AthleteLiveData({
   showLoading = true,
   containerClassName = "mb-4",
   showEmptyState = true,
+  paused = false,
 }: AthleteLiveDataProps) {
   const [liveData, setLiveData] = useState<LiveDataMetrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,6 +69,12 @@ export default function AthleteLiveData({
    * Reads data from liveData collection where document ID = athleteId
    */
   const fetchLiveData = React.useCallback(async () => {
+    // Stop if paused
+    if (paused) {
+      console.log(`[AthleteLiveData] ⏸️ Fetching paused - skipping fetch`);
+      return;
+    }
+    
     if (!athleteId) {
       return;
     }
@@ -113,7 +122,7 @@ export default function AthleteLiveData({
       setLoading(false);
       onDataUpdate?.(null);
     }
-  }, [athleteId, onDataUpdate]);
+  }, [athleteId, onDataUpdate, paused]);
 
   /**
    * Sets up polling every 2 seconds when athlete is selected
@@ -136,6 +145,16 @@ export default function AthleteLiveData({
       return;
     }
 
+    // If paused, don't start polling
+    if (paused) {
+      console.log(`[AthleteLiveData] ⏸️ Polling paused - not starting interval`);
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      return;
+    }
+
     console.log(`[AthleteLiveData] Setting up 2-second polling for athlete: ${athleteId}`);
     setLoading(true);
     setError(null);
@@ -145,6 +164,11 @@ export default function AthleteLiveData({
 
     // Set up interval to fetch every 2 seconds (2000 milliseconds)
     intervalRef.current = setInterval(() => {
+      // Check if paused before fetching
+      if (paused) {
+        console.log(`[AthleteLiveData] ⏸️ Interval triggered but paused - skipping fetch`);
+        return;
+      }
       console.log(`[AthleteLiveData] 2-second interval triggered, fetching data...`);
       fetchLiveData();
     }, 2000); // Exactly 2 seconds
@@ -161,7 +185,7 @@ export default function AthleteLiveData({
         intervalRef.current = null;
       }
     };
-  }, [athleteId, fetchLiveData]);
+  }, [athleteId, fetchLiveData, paused]);
 
   // Loading state
   if (loading && showLoading) {
