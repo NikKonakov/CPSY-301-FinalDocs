@@ -3,6 +3,8 @@ import { AthleteListItem } from "@/types/athleteTypes";
 import { Team, TeamSession } from "@/types/teamsTypes";
 import firestore, {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -2485,4 +2487,106 @@ export async function deleteTeamSessionDoc(id: string) {
     });
     throw error;
   }
+}
+
+/**
+ * Updates the `name` (and `displayName`) field for a user in `authUsers`,
+ * resolving the document by email rather than by id.
+ *
+ * This is useful when the app historically created authUsers documents
+ * with random IDs, while the auth provider user id (e.g. Google) is different.
+ *
+ * @param {string} email - The email address of the user to update.
+ * @param {string} name - The new name to set.
+ * @returns {Promise<void>} A promise that resolves once the update is complete.
+ *
+ * @example
+ * await updateAuthUserNameByEmail("user@example.com", "Jiwon");
+ */
+export async function updateAuthUserNameByEmail(
+  email: string,
+  name: string
+): Promise<void> {
+  const trimmed = (name ?? "").trim();
+  if (!trimmed) throw new Error("Name cannot be empty");
+  if (!email) throw new Error("Email is required to update auth user");
+
+  const colRef = DB.collection("authUsers");
+  const qSnap = await colRef.where("email", "==", email).limit(1).get();
+
+  if (qSnap.empty) {
+    throw new Error(`No authUsers document found for email: ${email}`);
+  }
+
+  const docSnap = qSnap.docs[0];
+  const ref = docSnap.ref;
+
+  const payload = {
+    name: trimmed,
+    displayName: trimmed,
+    updatedAt: Timestamp.now(),
+  };
+
+  console.log(
+    "[updateAuthUserNameByEmail] Updating doc:",
+    ref.path,
+    "with",
+    payload
+  );
+
+  await ref.set(payload, { merge: true });
+
+  const after = await ref.get();
+  console.log(
+    "[updateAuthUserNameByEmail] After update exists=",
+    after.exists,
+    "data=",
+    after.data()
+  );
+}
+
+/**
+ * Update user's notification preference.
+ * This toggles whether the user wants to receive push notifications.
+ *
+ * @param userId - The Firestore authUsers document ID
+ * @param value - true to enable, false to disable notifications
+ */
+export async function updateNotificationPreference(userId: string, value: boolean) {
+  const ref = doc(DB, "authUsers", userId);
+  await updateDoc(ref, {
+    "preferences.notifications": value,
+    updatedAt: Timestamp.now(),
+  });
+}
+
+/**
+ * Register FCM token to the user document.
+ * If token already exists, Firestore will ignore duplicates.
+ *
+ * @param userId - The Firestore authUsers document ID
+ * @param token - FCM device token
+ */
+export async function registerDeviceToken(userId: string, token: string) {
+  const ref = doc(DB, "authUsers", userId);
+
+  await updateDoc(ref, {
+    fcmTokens: arrayUnion(token),
+    updatedAt: Timestamp.now(),
+  });
+}
+
+/**
+ * Remove a specific device token from the user's saved tokens.
+ *
+ * @param userId - The Firestore authUsers document ID
+ * @param token - FCM device token to remove
+ */
+export async function removeDeviceToken(userId: string, token: string) {
+  const ref = doc(DB, "authUsers", userId);
+
+  await updateDoc(ref, {
+    fcmTokens: arrayRemove(token),
+    updatedAt: Timestamp.now(),
+  });
 }

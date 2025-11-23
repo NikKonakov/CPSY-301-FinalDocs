@@ -18,6 +18,7 @@ import "../global.css";
 
 import { SENTRY_DSN } from "@/constants/constants";
 import { SessionProvider, useSession } from "@/context/authContext";
+import { ThemeProvider } from "@/context/themeContext";
 import * as Sentry from "@sentry/react-native";
 
 /**
@@ -59,11 +60,13 @@ export default Sentry.wrap(function RootLayout() {
   }
 
   return (
+    <ThemeProvider>
     <SessionProvider>
       <PortalHost />
       <RootLayoutNavigator />
       <StatusBar style="auto" />
     </SessionProvider>
+    </ThemeProvider>
   );
 });
 

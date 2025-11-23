@@ -129,6 +129,7 @@ const StackLayout = () => {
       <Stack.Screen name="(app-coach)" options={{ headerShown: false }} />
       <Stack.Screen name="(app-athlete)" options={{ headerShown: false }} />
       <Stack.Screen name="athlete-manager" options={{ headerShown: false }} />
+      <Stack.Screen name="user-profile" options={{ headerShown: false }} />
     </Stack>
   );
 };
