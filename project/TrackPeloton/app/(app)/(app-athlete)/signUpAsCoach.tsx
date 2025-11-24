@@ -16,7 +16,6 @@ import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -184,219 +183,145 @@ export default function SignUpAsCoach() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.card}>
-        {/* Whistle Icon */}
-        <Icon name="whistle" size={64} color="#468189" style={styles.icon} />
+    <ScrollView
+      className="flex-grow bg-gray-50 p-5"
+      contentContainerStyle={{
+        justifyContent: "center",
+        alignItems: "center",
+      }}>
 
-        <Text style={styles.title}>Sign Up as a Coach</Text>
-        <Text style={styles.subtitle}>
+      <View className="bg-white w-[90%] rounded-2xl p-6 items-center shadow-lg">
+        {/* Whistle Icon */}
+        <Icon name="whistle" size={64} color="#468189" className="mb-2" />
+
+        <Text className="text-2xl font-bold text-black mb-1">
+          Sign Up as a Coach
+        </Text>
+
+        <Text className="text-sm text-gray-500 text-center mb-5">
           Help athletes reach their goals by joining TrackPeloton as a certified
           coach.
         </Text>
 
         {/* Photo Upload */}
         <TouchableOpacity
-          style={styles.photoButton}
+          className="mb-5"
           onPress={pickImage}
-          disabled={isLoading}
-        >
+          disabled={isLoading}>
+
           {form.photoUri ? (
-            <Image source={{ uri: form.photoUri }} style={styles.photo} />
+            <Image
+              source={{ uri: form.photoUri }}
+              className="w-[120px] h-[120px] rounded-full"
+            />
           ) : (
-            <View style={styles.photoPlaceholder}>
+            <View className="w-[120px] h-[120px] rounded-full bg-gray-100 justify-center items-center border-2 border-dashed border-[#468189]">
               <Icon name="camera-plus" size={32} color="#468189" />
-              <Text style={styles.photoText}>Add Photo</Text>
+              <Text className="mt-2 text-[#468189] text-sm font-semibold">
+                Add Photo
+              </Text>
             </View>
           )}
         </TouchableOpacity>
 
         {/* Full Name Input */}
         <TextInput
-          style={[styles.input, errors.name && styles.inputError]}
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
+            errors.name ? "border-red-500" : "border-transparent"
+          }`}
           placeholder="Full Name *"
           value={form.name}
           onChangeText={(v) => handleChange("name", v)}
           placeholderTextColor="#888"
-          editable={!isLoading}
-        />
-        {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+          editable={!isLoading}/>
+
+        {errors.name && (
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.name}
+          </Text>
+        )}
 
         {/* Email Input */}
         <TextInput
-          style={[styles.input, errors.email && styles.inputError]}
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
+            errors.email ? "border-red-500" : "border-transparent"
+          }`}
           placeholder="Email *"
           value={form.email}
           onChangeText={(v) => handleChange("email", v)}
           keyboardType="email-address"
           autoCapitalize="none"
           placeholderTextColor="#888"
-          editable={!isLoading}
-        />
-        {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+          editable={!isLoading}/>
+
+        {errors.email && (
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.email}
+          </Text>
+        )}
 
         {/* Phone Number Input */}
         <TextInput
-          style={[styles.input, errors.phoneNumber && styles.inputError]}
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
+            errors.phoneNumber ? "border-red-500" : "border-transparent"
+          }`}
           placeholder="Phone Number *"
           value={form.phoneNumber}
           onChangeText={(v) => handleChange("phoneNumber", v)}
           keyboardType="phone-pad"
           placeholderTextColor="#888"
-          editable={!isLoading}
-        />
+          editable={!isLoading}/>
+
         {errors.phoneNumber && (
-          <Text style={styles.errorText}>{errors.phoneNumber}</Text>
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.phoneNumber}
+          </Text>
         )}
 
         {/* Bio Input */}
         <TextInput
-          style={[styles.input, styles.textArea, errors.bio && styles.inputError]}
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full h-24 border ${
+            errors.bio ? "border-red-500" : "border-transparent"
+          }`}
+          style={{ textAlignVertical: "top" }}
           placeholder="Short Bio (minimum 50 characters) *"
           value={form.bio}
           onChangeText={(v) => handleChange("bio", v)}
           multiline
           numberOfLines={4}
           placeholderTextColor="#888"
-          editable={!isLoading}
-        />
-        {errors.bio && <Text style={styles.errorText}>{errors.bio}</Text>}
-        <Text style={styles.charCount}>{form.bio.length} characters</Text>
+          editable={!isLoading}/>
+
+        {errors.bio && (
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.bio}
+          </Text>
+        )}
+        <Text className="self-end text-xs text-gray-500 mb-2">
+          {form.bio.length} characters
+        </Text>
 
         {/* Submit Button */}
         <TouchableOpacity
-          style={[styles.button, isLoading && styles.buttonDisabled]}
+          className={`rounded-xl py-3.5 px-10 mt-2 min-w-[200px] shadow ${
+            isLoading ? "bg-gray-400" : "bg-[#468189]"
+          }`}
           onPress={handleSubmit}
-          disabled={isLoading}
-        >
+          disabled={isLoading}>
+
           {isLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>Submit Application</Text>
+            <Text className="text-white text-base font-semibold text-center">
+              Submit Application
+            </Text>
           )}
         </TouchableOpacity>
 
-        <Text style={styles.requiredNote}>* Required fields</Text>
+        <Text className="mt-3 text-xs text-gray-500 italic">
+          * Required fields
+        </Text>
       </View>
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: "#F8F9FA",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    width: "90%",
-    borderRadius: 16,
-    padding: 25,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  icon: {
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#000",
-    marginBottom: 5,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#777",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-  photoButton: {
-    marginBottom: 20,
-  },
-  photoPlaceholder: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: "#F1F3F4",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: "#468189",
-    borderStyle: "dashed",
-  },
-  photo: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-  },
-  photoText: {
-    marginTop: 8,
-    color: "#468189",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  input: {
-    backgroundColor: "#F1F3F4",
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 4,
-    fontSize: 16,
-    color: "#000",
-    width: "100%",
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  inputError: {
-    borderColor: "#E74C3C",
-  },
-  textArea: {
-    height: 100,
-    textAlignVertical: "top",
-  },
-  errorText: {
-    color: "#E74C3C",
-    fontSize: 12,
-    alignSelf: "flex-start",
-    marginBottom: 8,
-    marginLeft: 4,
-  },
-  charCount: {
-    alignSelf: "flex-end",
-    fontSize: 12,
-    color: "#888",
-    marginBottom: 8,
-  },
-  button: {
-    backgroundColor: "#468189",
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 40,
-    marginTop: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 5,
-    elevation: 3,
-    minWidth: 200,
-  },
-  buttonDisabled: {
-    backgroundColor: "#A0A0A0",
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  requiredNote: {
-    marginTop: 12,
-    fontSize: 12,
-    color: "#888",
-    fontStyle: "italic",
-  },
-});
