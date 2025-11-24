@@ -18,11 +18,9 @@
  */
 
 import { Tabs } from "expo-router";
-import { Platform } from "react-native";
 
 import { HapticTab } from "@/components/HapticTab";
-import TabBarBackground from "@/components/ui/TabBarBackground";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { useTheme } from "@/context/themeContext";
 import { FontAwesome } from "@expo/vector-icons";
 import { PortalHost } from "@rn-primitives/portal";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -49,27 +47,31 @@ export default function RootTabbedCoachLayout() {
  * @returns {JSX.Element} Tabs navigator
  */
 function CoachTabLayout() {
-  const colorScheme = useColorScheme();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
-  // Theme-aware tab colors
-  const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c";
-  const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c";
+  // ====== Theme Colors ======
+  const LIGHT_BG = "#ffffff";
+  const DARK_BG = "#000000";
 
+  const activeColor = isDark ? "#ffffff" : "#468189";
+  const inactiveColor = isDark ? "#9ca3af" : "#94a3b8";
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inActiveColor,
         headerShown: false,
         tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: "absolute",
-          },
-          default: {},
-        }),
+
+        // Bar background style
+        tabBarStyle: {
+          backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+          borderTopWidth: 0,
+          height: 65,
+        },
+
+        // Icon colors
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
       }}
     >
       <Tabs.Screen
@@ -80,7 +82,7 @@ function CoachTabLayout() {
             <FontAwesome
               size={28}
               name="home"
-              color={focused ? activeColor : inActiveColor}
+              color={focused ? activeColor : inactiveColor}
             />
           ),
         }}
@@ -89,8 +91,12 @@ function CoachTabLayout() {
         name="calendar"
         options={{
           title: "Calendar",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="calendar" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="calendar"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
         }}
       />
@@ -98,8 +104,12 @@ function CoachTabLayout() {
         name="performance"
         options={{
           title: "My Performance",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="line-chart" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="line-chart"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
           headerShown: true,
         }}
@@ -108,8 +118,12 @@ function CoachTabLayout() {
         name="chat"
         options={{
           title: "Chat",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="comments-o" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="comments-o"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
         }}
       />
