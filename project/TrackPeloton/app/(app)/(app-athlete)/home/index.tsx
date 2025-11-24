@@ -88,7 +88,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import WeeklyGoalScreen from "../../../../components/weekly-goal/weeklyGoal";
+import WeeklyGoalScreen from "../../../../components/weekly-goal/WeeklyGoalUi";
 
 /**
  * mapFS - Transforms Firestore document to SessionCardProps
@@ -401,8 +401,8 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </AccordionContent>
             </AccordionItem>
-            // Weekly Goals Section (Placeholder)
-            <AccordionItem value="weekyGoal">
+            {/* Weekly Goals Section */}
+            <AccordionItem value="weeklyGoal">
               <AccordionTrigger>
                 <Text className="text-lg font-medium">Weekly Goals</Text>
               </AccordionTrigger>
