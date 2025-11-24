@@ -20,67 +20,9 @@ import { useState, useCallback, useMemo } from "react";
 import { Alert } from "react-native";
 // Goal Types
 export type GoalType = "distance" | "duration" | "sessions" | "custom";
+import { COLORS, PRESET_GOALS, INITIAL_GOALS } from "@/mock/weeklyGoalData";
+import type { WeeklyGoal, PresetGoal} from "@/types/goalTypes";
 
-export interface WeeklyGoal {
-  id: string;
-  type: GoalType;
-  title: string;
-  target: number;
-  current: number;
-  unit: string;
-  icon: any;
-  color: string;
-  completed: boolean;
-}
-
-// Colors
-export const COLORS = {
-  primary: "#468189",
-  orange: "#E67E22",
-  purple: "#9B59B6",
-  blue: "#3498DB",
-  green: "#27AE60",
-  red: "#E74C3C",
-  grayBorder: "#E0E0E0",
-  grayBackground: "#F8F9FA",
-  grayLight: "#F1F3F4",
-  grayMedium: "#ccc",
-  grayText: "#666",
-  grayTextLight: "#999",
-  grayTextLighter: "#ccc",
-  inputBg: "#F1F3F4",
-};
-
-// Preset goals
-export const PRESET_GOALS = [
-  {
-    title: "Running Distance",
-    target: 20,
-    unit: "km",
-    type: "distance" as GoalType,
-    icon: "run",
-    color: COLORS.primary,
-    label: "Running",
-  },
-  {
-    title: "Workout Sessions",
-    target: 5,
-    unit: "sessions",
-    type: "sessions" as GoalType,
-    icon: "dumbbell",
-    color: COLORS.orange,
-    label: "Workouts",
-  },
-  {
-    title: "Training Time",
-    target: 10,
-    unit: "hours",
-    type: "duration" as GoalType,
-    icon: "clock-outline",
-    color: COLORS.purple,
-    label: "Duration",
-  },
-];
 
 // Calculate week range
 export const getCurrentWeekRange = () => {
@@ -96,16 +38,6 @@ export const getCurrentWeekRange = () => {
 
   return `${fmt(start)} - ${fmt(end)}`;
 };
-
-export interface PresetGoal {
-  title: string;
-  target: number;
-  unit: string;
-  type: GoalType;
-  icon: string;
-  color: string;
-  label?: string;
-}
 
 /**
  * Main weekly goal logic

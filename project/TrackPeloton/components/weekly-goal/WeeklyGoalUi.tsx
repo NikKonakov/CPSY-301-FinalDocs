@@ -1,5 +1,27 @@
+/**
+ * WeeklyGoalUi - Renders the full Weekly Goals user interface.
+ *
+ * This component displays:
+ * - Weekly header with date range
+ * - Weekly statistics summary (total goals, completed, avg progress)
+ * - Quick-add preset goals
+ * - List of all goals with progress bars and controls
+ * - Add New Goal modal
+ * - Edit Goal modal
+ *
+ * Uses logic/state from useWeeklyGoalLogic() to manage:
+ * - Goal creation, editing, deletion
+ * - Progress updates
+ * - Modal visibility
+ * - Stat calculation
+ *
+ * UI-only: contains no business logic.
+ *
+ * @component
+ */
+
 import React from "react";
-import type { WeeklyGoal } from "./weeklyGoal";
+import type {WeeklyGoal} from "@/types/goalTypes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   View,
@@ -11,13 +33,11 @@ import {
 } from "react-native";
 
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-
+import { PRESET_GOALS, COLORS } from "@/mock/weeklyGoalData";
 import {
   useWeeklyGoalLogic,
   getCurrentWeekRange,
-  PRESET_GOALS,
-  COLORS,
-} from "./weeklyGoal";
+} from "@/components/weekly-goal/weeklyGoal";
 
 export default function WeeklyGoalUi() {
 

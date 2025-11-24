@@ -89,7 +89,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import WeeklyGoalScreen from "../../../../components/weekly-goal/WeeklyGoalUi";
+import WeeklyGoalScreen from "@/components/weekly-goal/WeeklyGoalUi";
 
 /**
  * mapFS - Transforms Firestore document to SessionCardProps
