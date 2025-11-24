@@ -71,6 +71,7 @@ import {
 } from "@/components/ui/accordionAthlete";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
+import { useTheme } from "@/context/themeContext";
 import { DB, getDocuments } from "@/firebase/firestoreFunctions";
 import { useUpcomingSessionsForTeams } from "@/hooks/useTeamSessions";
 import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
@@ -178,6 +179,11 @@ export default function HomeScreen() {
    */
   const { userData } = useSession();
   const uid = userData?.id;
+
+  // Dark Mode
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
 
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
@@ -330,16 +336,19 @@ export default function HomeScreen() {
    *    - Empty state if no sessions
    */
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.topContainer}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#ffffff" }}>
+      <ScrollView contentContainerStyle={styles.scrollContainer}
+        style={{ backgroundColor: isDark ? "#000000" : "#ffffff" }}
+      >
+        <View style={[styles.topContainer, { backgroundColor: isDark ? "#000000" : "#ffffff" }]}>
           {/* Personalized greeting */}
-          <GreetingRow name={googleUserData.user.name} greeting={greeting} />
+          <GreetingRow name={googleUserData.user.name} greeting={greeting} isDark={isDark} />
+
           {/* Collapsible Sessions Section */}
           <Accordion type="multiple">
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>
-                <Text className="text-lg font-medium">
+                <Text style={{ color: isDark ? "#f9fafb" : "#111827" }} className="text-lg font-medium">
                   Upcoming Sessions ({filteredCards.length})
                 </Text>
               </AccordionTrigger>
@@ -367,7 +376,7 @@ export default function HomeScreen() {
                   ) : (
                     /* Empty State - No sessions found */
                     <View className="flex flex-row items-center justify-center gap-2">
-                      <Text className="text-md text-slate-900 text-center">
+                      <Text style={{ color: isDark ? "#e5e7eb" : "#111827" }} className="text-md text-center">
                         {filter === "TODAY"
                           ? "No sessions for Today"
                           : "No sessions in the next 7 days"}
@@ -375,7 +384,7 @@ export default function HomeScreen() {
                       <FontAwesome6
                         name="beer-mug-empty"
                         size={14}
-                        color="black"
+                        color={isDark ? "white" : "black"}
                       />
                     </View>
                   )}
@@ -384,7 +393,7 @@ export default function HomeScreen() {
             </AccordionItem>
             <AccordionItem value="bluetoothButton">
               <AccordionTrigger>
-                <Text className="text-lg font-medium">Bluetooth Data</Text>
+                <Text style={{ color: isDark ? "#f9fafb" : "#111827" }} className="text-lg font-medium">Bluetooth Data</Text>
               </AccordionTrigger>
               <AccordionContent>
                 <TouchableOpacity

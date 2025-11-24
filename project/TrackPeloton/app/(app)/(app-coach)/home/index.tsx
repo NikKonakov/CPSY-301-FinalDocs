@@ -70,6 +70,7 @@ import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
 import SessionFilters from "@/components/SessionFilters";
 import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
 import { useSession } from "@/context/authContext";
+import { useTheme } from "@/context/themeContext";
 import { useTeamSessionsFeed } from "@/hooks/useTeamSessions";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import { router } from "expo-router";
@@ -164,6 +165,10 @@ export function mapFS(
  */
 export default function HomeScreen() {
   // === STATE INITIALIZATION ===
+
+  // === THEME ===
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   // User data from Google Sign-In for display purposes (name, photo)
   const [googleUserData] = useState<User>(
@@ -378,9 +383,13 @@ export default function HomeScreen() {
 
   // === RENDER ===
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.topContainer}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#ffffff",}}>
+      <ScrollView contentContainerStyle={styles.scrollContainer}
+      style={{ backgroundColor: isDark ? "#000000" : "#ffffff" }}
+      >
+        <View style={[styles.topContainer,
+        { backgroundColor: isDark ? "#000000" : "#ffffff" },
+        ]}>
           {/* 
             Personalized greeting header
             - Displays coach name and profile photo from Google Sign-In
@@ -390,6 +399,7 @@ export default function HomeScreen() {
             name={googleUserData.user.name}
             photo={googleUserData.user.photo}
             greeting={greeting}
+            isDark={isDark}
           />
 
           {/* 
@@ -402,6 +412,7 @@ export default function HomeScreen() {
             value={filter}
             onChange={setFilter}
             count={filteredCards.length}
+            isDark={isDark}
           />
 
           {/* 
@@ -421,8 +432,17 @@ export default function HomeScreen() {
           ) : (
             // Empty state: No sessions match current filter
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>No sessions found</Text>
-              <Text style={styles.emptyDesc}>
+              <Text style={[ 
+                  styles.emptyTitle,
+                  { color: isDark ? "#f9fafb" : "#111827" },
+                ]}
+              >No sessions found</Text>
+              <Text
+                  style={[
+                    styles.emptyDesc,
+                    { color: isDark ? "#9ca3af" : "#4b5563" },
+                  ]}
+                >
                 Create a session from the Calendar.
               </Text>
             </View>
