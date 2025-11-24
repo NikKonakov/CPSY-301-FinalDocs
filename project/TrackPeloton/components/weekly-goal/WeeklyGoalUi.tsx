@@ -1,5 +1,5 @@
 import React from "react";
-import type { WeeklyGoal } from "@/components/weekly-goal/WeeklyGoal";
+import type { WeeklyGoal } from "./weeklyGoal";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   View,
@@ -17,7 +17,7 @@ import {
   getCurrentWeekRange,
   PRESET_GOALS,
   COLORS,
-} from "./WeeklyGoal";
+} from "./weeklyGoal";
 
 export default function WeeklyGoalUi() {
 
