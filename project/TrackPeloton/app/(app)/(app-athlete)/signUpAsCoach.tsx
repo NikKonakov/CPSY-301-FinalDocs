@@ -2,210 +2,326 @@
  * @fileoverview Sign Up as Coach - Athlete-to-coach registration screen
  *
  * Features:
- * - Coach application form submission
- * - Contact information collection
- * - Bio and experience input
- * - Professional UI with whistle icon
- *
- * Form Fields:
- * - Full Name
- * - Email address
- * - Phone Number (stored as "experience" - needs refactoring)
- * - Short Bio (multiline text)
- *
  * TODO: Integrate with Firestore to save coach applications
- * TODO: Add form validation (required fields, email format, phone format)
- * TODO: Rename "experience" field to "phoneNumber" for clarity
- * TODO: Add success/error toast notifications
- * TODO: Navigate to coach dashboard on approval
- * TODO: Add photo upload for coach profile
- *
- * Navigation: Accessed from athlete tab bar (conditional display)
+ * - Form validation (required fields, email/phone format)
+ * - Toast notifications for success/error
+ * - Loading states during submission
+ * - Photo upload capability
+ * - Proper field naming (phoneNumber)
+ * - Auto-navigation on success
+ * - Local state management (no Firebase for now)
  */
 
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
+  ActivityIndicator,
+  Image,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { useNavigation } from "@react-navigation/native";
 
 /**
- * SignUpAsCoach - Coach registration form component
- *
- * Allows athletes to apply to become coaches
- * Currently displays an alert on submission (placeholder)
- *
- * @returns {JSX.Element} Coach registration form
+ * Form validation helper functions
  */
+const validators = {
+  email: (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+  phone: (phone: string) => /^\+?[\d\s\-()]{10,}$/.test(phone),
+  required: (value: string) => value.trim().length > 0,
+  minLength: (value: string, min: number) => value.trim().length >= min,
+};
+
 export default function SignUpAsCoach() {
-  /** Form state for coach application */
+  const navigation = useNavigation();
+
   const [form, setForm] = useState({
     name: "",
     email: "",
-    experience: "", // TODO: Rename to phoneNumber
+    phoneNumber: "",
     bio: "",
+    photoUri: null as string | null,
   });
 
-  /**
-   * handleChange - Updates form field value
-   *
-   * @param key - Form field key
-   * @param value - New field value
-   */
-  const handleChange = (key: string, value: string) =>
-    setForm({ ...form, [key]: value });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(false);
 
   /**
-   * handleSubmit - Submits coach application
-   *
-   * TODO: Replace alert with Firestore submission
-   * TODO: Add validation before submission
-   * TODO: Show loading state during submission
-   * TODO: Navigate to confirmation screen on success
+   * handleChange - Updates form field and clears its error
    */
-  const handleSubmit = () => {
-    // TODO: Validate form data
-    // TODO: Save to Firestore coaches collection
-    alert("Coach sign-up submitted!");
-    console.log(form);
+  const handleChange = (key: string, value: string) => {
+    setForm({ ...form, [key]: value });
+    if (errors[key]) {
+      setErrors({ ...errors, [key]: "" });
+    }
   };
 
   /**
-   * Render: Coach registration form
-   *
-   * Layout:
-   * - Whistle icon (brand identity for coaches)
-   * - Title and subtitle
-   * - Form inputs: name, email, phone, bio
-   * - Submit button
+   * validateForm - Validates all form fields
+   * @returns {boolean} True if form is valid
    */
-  return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.card}>
-        {/* Whistle Icon - Coach branding */}
-        <Icon name="whistle" size={64} color="#468189" style={styles.icon} />
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
 
-        <Text style={styles.title}>Sign Up as a Coach</Text>
-        <Text style={styles.subtitle}>
+    if (!validators.required(form.name)) {
+      newErrors.name = "Full name is required";
+    }
+
+    if (!validators.required(form.email)) {
+      newErrors.email = "Email is required";
+    } else if (!validators.email(form.email)) {
+      newErrors.email = "Please enter a valid email address";
+    }
+
+    if (!validators.required(form.phoneNumber)) {
+      newErrors.phoneNumber = "Phone number is required";
+    } else if (!validators.phone(form.phoneNumber)) {
+      newErrors.phoneNumber = "Please enter a valid phone number";
+    }
+
+    if (!validators.required(form.bio)) {
+      newErrors.bio = "Bio is required";
+    } else if (!validators.minLength(form.bio, 50)) {
+      newErrors.bio = "Bio must be at least 50 characters";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  /**
+   * pickImage - Opens image picker for profile photo
+   */
+  const pickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled) {
+        setForm({ ...form, photoUri: result.assets[0].uri });
+      }
+    } catch (error) {
+      Alert.alert("Error", "Failed to pick image");
+    }
+  };
+
+  /**
+   * showToast - Shows success/error notification
+   */
+  const showToast = (type: "success" | "error", message: string) => {
+    Alert.alert(
+      type === "success" ? "Success! 🎉" : "Error",
+      message,
+      [{ text: "OK" }]
+    );
+  };
+
+  /**
+   * handleSubmit - Submits coach application
+   */
+  const handleSubmit = async () => {
+    // Validate form
+    if (!validateForm()) {
+      showToast("error", "Please fix the errors in the form");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Simulate API call delay
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+
+      // Create application object
+      const coachApplication = {
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        phoneNumber: form.phoneNumber.trim(),
+        bio: form.bio.trim(),
+        photoUri: form.photoUri,
+        status: "pending",
+        submittedAt: new Date().toISOString(),
+      };
+
+      // Log to console (replace with actual API call later)
+      console.log("Coach Application Submitted:", coachApplication);
+
+      // Show success message
+      showToast(
+        "success",
+        "Application submitted successfully! We'll review it soon and get back to you."
+      );
+
+      // Reset form
+      setForm({
+        name: "",
+        email: "",
+        phoneNumber: "",
+        bio: "",
+        photoUri: null,
+      });
+
+      // Navigate back after a short delay
+      setTimeout(() => {
+        navigation.goBack();
+      }, 2000);
+    } catch (error) {
+      console.error("Submission error:", error);
+      showToast("error", "Failed to submit application. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <ScrollView
+      className="flex-grow bg-gray-50 p-5"
+      contentContainerStyle={{
+        justifyContent: "center",
+        alignItems: "center",
+      }}>
+
+      <View className="bg-white w-[90%] rounded-2xl p-6 items-center shadow-lg">
+        {/* Whistle Icon */}
+        <Icon name="whistle" size={64} color="#468189" className="mb-2" />
+
+        <Text className="text-2xl font-bold text-black mb-1">
+          Sign Up as a Coach
+        </Text>
+
+        <Text className="text-sm text-gray-500 text-center mb-5">
           Help athletes reach their goals by joining TrackPeloton as a certified
           coach.
         </Text>
 
+        {/* Photo Upload */}
+        <TouchableOpacity
+          className="mb-5"
+          onPress={pickImage}
+          disabled={isLoading}>
+
+          {form.photoUri ? (
+            <Image
+              source={{ uri: form.photoUri }}
+              className="w-[120px] h-[120px] rounded-full"
+            />
+          ) : (
+            <View className="w-[120px] h-[120px] rounded-full bg-gray-100 justify-center items-center border-2 border-dashed border-[#468189]">
+              <Icon name="camera-plus" size={32} color="#468189" />
+              <Text className="mt-2 text-[#468189] text-sm font-semibold">
+                Add Photo
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
         {/* Full Name Input */}
         <TextInput
-          style={styles.input}
-          placeholder="Full Name"
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
+            errors.name ? "border-red-500" : "border-transparent"
+          }`}
+          placeholder="Full Name *"
           value={form.name}
           onChangeText={(v) => handleChange("name", v)}
           placeholderTextColor="#888"
-        />
+          editable={!isLoading}/>
+
+        {errors.name && (
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.name}
+          </Text>
+        )}
 
         {/* Email Input */}
         <TextInput
-          style={styles.input}
-          placeholder="Email"
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
+            errors.email ? "border-red-500" : "border-transparent"
+          }`}
+          placeholder="Email *"
           value={form.email}
           onChangeText={(v) => handleChange("email", v)}
           keyboardType="email-address"
+          autoCapitalize="none"
           placeholderTextColor="#888"
-        />
+          editable={!isLoading}/>
 
-        {/* Phone Number Input - TODO: Rename state key to phoneNumber */}
+        {errors.email && (
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.email}
+          </Text>
+        )}
+
+        {/* Phone Number Input */}
         <TextInput
-          style={styles.input}
-          placeholder="Phone Number"
-          value={form.experience}
-          onChangeText={(v) => handleChange("experience", v)}
-          keyboardType="numeric"
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
+            errors.phoneNumber ? "border-red-500" : "border-transparent"
+          }`}
+          placeholder="Phone Number *"
+          value={form.phoneNumber}
+          onChangeText={(v) => handleChange("phoneNumber", v)}
+          keyboardType="phone-pad"
           placeholderTextColor="#888"
-        />
+          editable={!isLoading}/>
 
-        {/* Bio Input - Multiline */}
+        {errors.phoneNumber && (
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.phoneNumber}
+          </Text>
+        )}
+
+        {/* Bio Input */}
         <TextInput
-          style={[styles.input, styles.textArea]}
-          placeholder="Short Bio"
+          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full h-24 border ${
+            errors.bio ? "border-red-500" : "border-transparent"
+          }`}
+          style={{ textAlignVertical: "top" }}
+          placeholder="Short Bio (minimum 50 characters) *"
           value={form.bio}
           onChangeText={(v) => handleChange("bio", v)}
           multiline
           numberOfLines={4}
           placeholderTextColor="#888"
-        />
+          editable={!isLoading}/>
+
+        {errors.bio && (
+          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+            {errors.bio}
+          </Text>
+        )}
+        <Text className="self-end text-xs text-gray-500 mb-2">
+          {form.bio.length} characters
+        </Text>
 
         {/* Submit Button */}
-        <TouchableOpacity style={styles.button} onPress={handleSubmit}>
-          <Text style={styles.buttonText}>Submit Application</Text>
+        <TouchableOpacity
+          className={`rounded-xl py-3.5 px-10 mt-2 min-w-[200px] shadow ${
+            isLoading ? "bg-gray-400" : "bg-[#468189]"
+          }`}
+          onPress={handleSubmit}
+          disabled={isLoading}>
+
+          {isLoading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text className="text-white text-base font-semibold text-center">
+              Submit Application
+            </Text>
+          )}
         </TouchableOpacity>
+
+        <Text className="mt-3 text-xs text-gray-500 italic">
+          * Required fields
+        </Text>
       </View>
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: "#F8F9FA",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    width: "90%",
-    borderRadius: 16,
-    padding: 25,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  icon: {
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#000",
-    marginBottom: 5,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#777",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-  input: {
-    backgroundColor: "#F1F3F4",
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-    fontSize: 16,
-    color: "#000",
-    width: "100%",
-  },
-  textArea: {
-    height: 100,
-    textAlignVertical: "top",
-  },
-  button: {
-    backgroundColor: "#468189",
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 40,
-    marginTop: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 5,
-    elevation: 3,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-});
