@@ -160,15 +160,67 @@ export const useBluetooth = () => {
   }, []);
 
   /**
+   * Checks if a device is a Wahoo speed or cadence sensor.
+   * Filters scan results to only show Wahoo speed/cadence sensors.
+   *
+   * @param {any} device - The BLE device to check
+   * @returns {boolean} True if device is a Wahoo speed or cadence sensor
+   *
+   * @remarks
+   * - Matches common Wahoo speed/cadence sensor names
+   * - Case-insensitive matching
+   * - Includes combo speed/cadence sensors
+   */
+  const isWahooSpeedCadenceSensor = (device: any): boolean => {
+    if (!device || !device.name) return false;
+
+    const deviceName = device.name.toLowerCase();
+
+    // Common Wahoo speed/cadence sensor name patterns
+    const wahooSpeedCadencePatterns = [
+      "wahoo speed",
+      "wahoo cadence",
+      "wahoo rpm",
+      "wahoo blue sc", // Speed/Cadence combo
+      "wahoo sc", // Speed/Cadence combo
+      "wahoo speed sensor",
+      "wahoo cadence sensor",
+      "wahoo rpm cadence",
+      "wahoo rpm speed",
+    ];
+
+    // Check if device name contains "wahoo" and speed/cadence keywords
+    const hasWahoo = deviceName.includes("wahoo");
+    const hasSpeedCadence =
+      deviceName.includes("speed") ||
+      deviceName.includes("cadence") ||
+      deviceName.includes("rpm") ||
+      deviceName.includes("sc");
+
+    // Must be Wahoo brand AND speed/cadence related
+    if (hasWahoo && hasSpeedCadence) {
+      return true;
+    }
+
+    // Also check against known patterns
+    return wahooSpeedCadencePatterns.some((pattern) =>
+      deviceName.includes(pattern)
+    );
+  };
+
+  /**
    * Initiates BLE device scanning or stops it if already scanning.
    * Discovered devices with names will be added to the devices array.
+   * FILTERED: Only shows Wahoo speed and cadence sensors in scan results.
    *
    * @remarks
    * - Toggles scanning state automatically
    * - Clears previous device list on new scan
    * - Only adds devices that have a name property
+   * - Filters to only show Wahoo speed/cadence sensors
    * - Prevents duplicate devices in the list
    * - Logs scan activity to Sentry
+   * - Note: Once connected, all sensor types (HR, power, speed, cadence) are still monitored
    */
   const scanForDevices = () => {
     if (isScanning) {
@@ -181,7 +233,7 @@ export const useBluetooth = () => {
 
     Sentry.addBreadcrumb({
       category: "bluetooth",
-      message: "Started scanning for devices",
+      message: "Started scanning for Wahoo speed/cadence sensors",
       level: "info",
     });
 
@@ -197,7 +249,8 @@ export const useBluetooth = () => {
           return;
         }
 
-        if (device && device.name) {
+        // Filter: Only add Wahoo speed/cadence sensors to the device list
+        if (device && device.name && isWahooSpeedCadenceSensor(device)) {
           setDevices((prevDevices: any[]) => {
             const exists = prevDevices.some((d) => d.id === device.id);
             if (!exists) {

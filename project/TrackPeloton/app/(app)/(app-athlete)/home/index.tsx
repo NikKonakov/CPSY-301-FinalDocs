@@ -81,7 +81,7 @@ import { collection, query, where } from "@react-native-firebase/firestore";
 import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
 import * as Sentry from "@sentry/react-native";
 import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   SafeAreaView,
   ScrollView,
@@ -89,6 +89,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import WeeklyGoalScreen from "@/components/weekly-goal/WeeklyGoalUi";
 
 /**
  * mapFS - Transforms Firestore document to SessionCardProps
@@ -345,7 +346,7 @@ export default function HomeScreen() {
           <GreetingRow name={googleUserData.user.name} greeting={greeting} isDark={isDark} />
 
           {/* Collapsible Sessions Section */}
-          <Accordion type="multiple">
+          <Accordion type="multiple" collapsable defaultValue="sessionsFilters">
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>
                 <Text style={{ color: isDark ? "#f9fafb" : "#111827" }} className="text-lg font-medium">
@@ -407,6 +408,18 @@ export default function HomeScreen() {
                     Connect Your Device
                   </Text>
                 </TouchableOpacity>
+              </AccordionContent>
+            </AccordionItem>
+            {/* Weekly Goals Section */}
+            <AccordionItem value="weeklyGoal">
+              <AccordionTrigger>
+                <Text className="text-lg font-medium">Weekly Goals</Text>
+              </AccordionTrigger>
+              <AccordionContent>
+                {/* Weekly Goal Component */}
+                <View>
+                  <WeeklyGoalScreen />
+                </View>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
