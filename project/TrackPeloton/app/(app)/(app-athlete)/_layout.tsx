@@ -21,12 +21,10 @@
 
 import { Tabs } from "expo-router";
 import { useState } from "react";
-import { Platform } from "react-native";
 
 import { HapticTab } from "@/components/HapticTab";
-import TabBarBackground from "@/components/ui/TabBarBackground";
 import { useSession } from "@/context/authContext";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { useTheme } from "@/context/themeContext";
 import { FirebaseAuthUser } from "@/types/authTypes";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -58,25 +56,29 @@ function AtheleteTabLayout() {
     JSON.parse(session as string) as FirebaseAuthUser
   );
 
-  // Theme-aware tab colors
-  const colorScheme = useColorScheme();
-  const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c"; // Yellow/Teal
-  const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c"; // Translucent
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
+  const LIGHT_BG = "#ffffff";
+  const DARK_BG = "#000000";
+
+  const activeColor = isDark ? "#ffffff" : "#468189";
+  const inactiveColor = isDark ? "#9ca3af" : "#94a3b8";
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inActiveColor,
         headerShown: false,
-        tabBarButton: HapticTab, // Haptic feedback on tab press
-        tabBarBackground: TabBarBackground, // Custom blurred background
-        tabBarStyle: Platform.select({
-          ios: {
-            position: "absolute", // iOS: transparent for blur effect
-          },
-          default: {}, // Android: solid background
-        }),
+        tabBarButton: HapticTab,
+
+        tabBarStyle: {
+          backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+          borderTopWidth: 0,
+          height: 65,
+        },
+
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
       }}
     >
       {/* Home Tab - Athlete dashboard with upcoming sessions */}
@@ -88,69 +90,74 @@ function AtheleteTabLayout() {
             <FontAwesome
               size={28}
               name="home"
-              color={focused ? activeColor : inActiveColor}
+              color={focused ? activeColor : inactiveColor}
             />
           ),
         }}
       />
 
-      {/* Calendar Tab - View scheduled sessions */}
       <Tabs.Screen
         name="calendar"
         options={{
           title: "Calendar",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="calendar" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="calendar"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
         }}
       />
 
-      {/* Performance Tab - Historical session data */}
       <Tabs.Screen
         name="performance"
         options={{
           title: "Performance",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="line-chart" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="line-chart"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
         }}
       />
 
-      {/* Chat Tab - Messaging with coaches */}
       <Tabs.Screen
         name="chat"
         options={{
           title: "Chat",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="comments-o" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="comments-o"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
         }}
       />
 
-      {/* 
-        Sign Up Tab - Become a coach
-        Conditionally displayed: Only shows for athletes (not already coaches)
-        Uses both tabBarStyle (visual hiding) and href (navigation hiding)
-      */}
       <Tabs.Screen
         name="signUpAsCoach"
         options={{
           title: "Sign Up",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="user-plus" color={color} />
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="user-plus"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
           tabBarStyle: {
-            display: firebaseUser.role === "coach" ? "none" : "flex", // Hide tab if coach
+            display: firebaseUser.role === "coach" ? "none" : "flex",
+            backgroundColor: isDark ? DARK_BG : LIGHT_BG,
           },
-          href: firebaseUser.role === "coach" ? null : undefined, // Prevent navigation if coach
+          href: firebaseUser.role === "coach" ? null : undefined,
         }}
       />
-      <Tabs.Screen
-        name="connectDevice"
-        options={{
-          href: null,
-        }}
-      />
+
+      <Tabs.Screen name="connectDevice" options={{ href: null }} />
     </Tabs>
   );
 }
