@@ -44,6 +44,7 @@ import {
   View,
 } from "react-native";
 import { Calendar as MyCalendar } from "react-native-calendars";
+import { useTheme } from "@/context/themeContext"; 
 
 import {
   createTeamSessionDoc,
@@ -118,6 +119,8 @@ function TeamChips({
   loading?: boolean;
   error?: string | null;
 }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   return (
     <View style={{ marginTop: 10 }}>
       <View
@@ -129,15 +132,20 @@ function TeamChips({
           <MaterialCommunityIcons
             name="account-group"
             size={18}
-            color="#031926"
+            color={isDark ? "#e5e7eb" : "#031926"}
             style={{ marginRight: 4 }}
           />
-          <Text style={styles.label}>Select Team</Text>
+          <Text style={[styles.label, isDark && { color: "#e5e7eb" }]}>
+            Select Team
+          </Text>
+
         </View>
         {loading ? (
-          <Text style={{ color: "#888" }}>Loading…</Text>
+          <Text style={{ color: isDark ? "#9ca3af" : "#888" }}>Loading…</Text>
         ) : error ? (
-          <Text style={{ color: "#c00" }}>Failed: {error}</Text>
+          <Text style={{ color: isDark ? "#fecaca" : "#c00" }}>
+            Failed: {error}
+          </Text>
         ) : null}
       </View>
 
@@ -158,6 +166,18 @@ function TeamChips({
                   styles.repeatToggle,
                   active ? styles.repeatToggleOn : styles.repeatToggleOff,
                   { flexDirection: "row", alignItems: "center" },
+                  isDark &&
+                  (active
+                    ? {
+                        // active chip in dark mode
+                        backgroundColor: "#1f2937",
+                        borderColor: "#4b5563",
+                      }
+                    : {
+                        // inactive chip in dark mode
+                        backgroundColor: "#020617",
+                        borderColor: "#4b5563",
+                      }),
                 ]}
               >
                 <View
@@ -166,15 +186,16 @@ function TeamChips({
                     height: 8,
                     borderRadius: 4,
                     marginRight: 6,
-                    backgroundColor: t.color ?? "#468189",
+                    backgroundColor: t.color ?? (isDark ? "#93c5fd" : "#468189"),
                   }}
                 />
                 <Text
-                  style={
+                  style={[
                     active
                       ? styles.repeatToggleTextOn
-                      : styles.repeatToggleTextOff
-                  }
+                      : styles.repeatToggleTextOff,
+                    isDark && { color: active ? "#e5e7eb" : "#cbd5f5" },
+                  ]}
                 >
                   {t.name}
                 </Text>
@@ -183,7 +204,14 @@ function TeamChips({
           })}
           {teams.length === 0 && !loading && !error && (
             <View style={[styles.repeatToggle, styles.repeatToggleOff]}>
-              <Text style={styles.repeatToggleTextOff}>No teams</Text>
+              <Text
+                style={[
+                  styles.repeatToggleTextOff,
+                  isDark && { color: "#cbd5f5" },
+                ]}
+              >
+                No teams
+              </Text>
             </View>
           )}
         </View>
@@ -222,6 +250,9 @@ export default function CalendarScreen() {
   // Current session user
   const sessionUser = useSession().userData as FirebaseAuthUser;
   const createdBy = sessionUser?.id;
+
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   // === TEAM STATE ===
   /** List of teams this coach manages */
@@ -586,17 +617,31 @@ export default function CalendarScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        isDark && { backgroundColor: "#020617" },
+      ]}
+    >
       {/* Header */}
       <View style={styles.topRow}>
-        <Text style={styles.screenTitle}>Calendar</Text>
+        <Text
+          style={[styles.screenTitle, isDark && { color: "#f9fafb" }]}
+        >
+          Calendar
+        </Text>
         <TouchableOpacity onPress={openAdd} style={styles.addBtn}>
-          <Text style={styles.addBtnText}>Add Session</Text>
+          <Text
+          style={[styles.addBtnText, isDark && { color: "#f9fafb" }]}
+        >
+          Add Session
+        </Text>
         </TouchableOpacity>
       </View>
 
       <MyCalendar
-        key={monthKey(visibleMonth)}
+        style={{ backgroundColor: isDark ? "#020617" : "#ffffff" }}
+        key={`${monthKey(visibleMonth)}-${theme}`}
         current={visibleMonth}
         onDayPress={onDayPress}
         onMonthChange={onMonthChange}
@@ -605,29 +650,32 @@ export default function CalendarScreen() {
           [toLocalYmd(new Date())]: {
             ...(marked[toLocalYmd(new Date())] || {}),
             selected: true,
-            selectedColor: "#468189",
+            selectedColor: isDark ? "#0f172a" : "#468189",
+            // today text should stay white in both modes
             selectedTextColor: "#ffffff",
           },
           [selectedDate]: {
             ...(marked[selectedDate] || {}),
             selected: true,
-            selectedColor: "#a9cacf",
-            selectedTextColor: "#031926",
+            selectedColor: isDark ? "#1e293b" : "#a9cacf",
+            selectedTextColor: isDark ? "#e5e7eb" : "#031926",
           },
         }}
         markingType="multi-dot"
         enableSwipeMonths
         theme={{
-          arrowColor: "#468189",
-          monthTextColor: "#031926",
+          backgroundColor: isDark ? "#020617" : "#ffffff",
+          calendarBackground: isDark ? "#020617" : "#ffffff",
+          arrowColor: isDark ? "#e5e7eb" : "#468189",
+          monthTextColor: isDark ? "#e5e7eb" : "#031926",
           textDayFontWeight: "500",
-          textDayStyle: { color: "#031926" },
+          textDayStyle: { color: isDark ? "#e5e7eb" : "#031926" },
         }}
       />
 
       {/* Daily session list */}
       <View style={{ marginTop: 12 }}>
-        <Text style={styles.dayHeader}>
+        <Text style={[styles.dayHeader, isDark && { color: "#e5e7eb" }]}>
           {parseYmd(selectedDate).toLocaleDateString(undefined, {
             year: "numeric",
             month: "long",
@@ -644,11 +692,18 @@ export default function CalendarScreen() {
             contentContainerStyle={{ paddingBottom: 8 }}
           >
             {sessions.map((s) => (
-              <View key={s.id} style={styles.dayCard}>
+                <View
+                  key={s.id}
+                  style={[
+                    styles.dayCard,
+                    isDark && { backgroundColor: "#020617", borderColor: "#1f2937" },
+                  ]}
+                >
                 <View style={[styles.cardRow, styles.rowFix]}>
                   <Text
                     style={[
                       styles.textFix,
+                      isDark && { color: "#e5e7eb" },
                       { fontWeight: "600", fontSize: 18, marginBottom: 4 },
                     ]}
                   >
@@ -660,19 +715,24 @@ export default function CalendarScreen() {
                   <MaterialCommunityIcons
                     name="account-group"
                     size={14}
-                    color={s.teamColor ?? "#031926"}
+                    color={s.teamColor ?? (isDark ? "#bfdbfe" : "#031926")}
                     style={styles.iconFix}
                   />
-                  <Text style={styles.textFix}>{s.teamName ?? "No Team"}</Text>
+                  <Text
+                    style={[styles.textFix, isDark && { color: "#e5e7eb" }]}
+                  >
+                    {s.teamName ?? "No Team"}
+                  </Text>
                 </View>
 
                 <View style={[styles.cardRow, styles.rowFix]}>
                   <MaterialCommunityIcons
                     name="clock-time-four-outline"
                     size={14}
+                    color={isDark ? "#e5e7eb" : "#031926"}
                     style={styles.iconFix}
                   />
-                  <Text>
+                  <Text style={isDark ? { color: "#e5e7eb" } : undefined}>
                     {s.startAt.toLocaleTimeString([], {
                       hour: "numeric",
                       minute: "2-digit",
@@ -691,10 +751,16 @@ export default function CalendarScreen() {
                     <MaterialCommunityIcons
                       name="map-marker"
                       size={14}
-                      color="#031926"
+                      color={isDark ? "#e5e7eb" : "#031926"}
                       style={styles.iconFix}
                     />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                    <Text
+                      style={[
+                        styles.textFix,
+                        styles.textPadRight40,
+                        isDark && { color: "#e5e7eb" },
+                      ]}
+                    >
                       {s.location}
                     </Text>
                   </View>
@@ -705,10 +771,16 @@ export default function CalendarScreen() {
                     <MaterialCommunityIcons
                       name="note-text-outline"
                       size={14}
-                      color="#031926"
+                      color={isDark ? "#e5e7eb" : "#031926"}
                       style={styles.iconFix}
                     />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                    <Text
+                      style={[
+                        styles.textFix,
+                        styles.textPadRight40,
+                        isDark && { color: "#e5e7eb" },
+                      ]}
+                    >
                       {s.coachNote}
                     </Text>
                   </View>
@@ -736,22 +808,30 @@ export default function CalendarScreen() {
             ))}
           </ScrollView>
         ) : (
-          <View style={styles.dayCard}>
-            <Text style={{ color: "#031926" }}>No sessions</Text>
+          <View style={[
+            styles.dayCard,
+            isDark && { backgroundColor: "#020617", borderColor: "#1f2937" },
+          ]}>
+            <Text style={{ color: isDark ? "#e5e7eb" : "#031926" }}>No sessions</Text>
           </View>
         )}
       </View>
 
       {/* add/edit modal */}
       <Modal visible={open} animationType="slide">
-        <View style={styles.sheet}>
+          <View
+            style={[
+              styles.sheet,
+              isDark && { backgroundColor: "#020617" },
+            ]}
+          >
           {/* header */}
           <View style={styles.sheetHeader}>
             <TouchableOpacity onPress={() => setOpen(false)}>
-              <Text style={styles.cancel}>Cancel</Text>
+              <Text style={[styles.cancel, isDark && { color: "#e5e7eb" }]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={saveSession}>
-              <Text style={styles.save}>Save</Text>
+              <Text style={[styles.save, isDark && { color: "#e5e7eb" }]}>Save</Text>
             </TouchableOpacity>
           </View>
 
@@ -759,10 +839,11 @@ export default function CalendarScreen() {
           <View style={{ paddingHorizontal: 12, marginBottom: 10 }}>
             <TextInput
               placeholder="ADD TITLE"
-              placeholderTextColor="#B9B9B9"
+              placeholderTextColor={isDark ? "#6b7280" : "#B9B9B9"}
               value={title}
               onChangeText={setTitle}
               style={{
+                color: isDark ? "#f9fafb" : "#000000",
                 fontSize: 20,
                 fontWeight: "700",
                 paddingVertical: 8,
@@ -775,25 +856,32 @@ export default function CalendarScreen() {
 
           {/* inline calendar */}
           <MyCalendar
+            style={isDark ? { backgroundColor: "#020617" } : undefined}
+            key={`${draftDate}-${theme}`}
             current={draftDate}
             onDayPress={(d: CalendarDate) => setDraftDate(d.dateString)}
             markedDates={{
               [toLocalYmd(new Date())]: {
                 selected: true,
-                selectedColor: "#468189",
+                selectedColor: isDark ? "#0f172a" : "#468189",
                 selectedTextColor: "#ffffff",
               },
               [draftDate]: {
                 selected: true,
-                selectedColor: "#a9cacf",
-                selectedTextColor: "#031926",
+                selectedColor: isDark ? "#1e293b" : "#a9cacf",
+                selectedTextColor: isDark ? "#e5e7eb" : "#031926",
               },
             }}
-            enableSwipeMonths
             theme={{
-              selectedDayBackgroundColor: "#468189",
+              backgroundColor: isDark ? "#020617" : "#ffffff",
+              calendarBackground: isDark ? "#020617" : "#ffffff",
+              selectedDayBackgroundColor: isDark ? "#0f172a" : "#468189",
               selectedDayTextColor: "#ffffff",
-              arrowColor: "#468189",
+              arrowColor: isDark ? "#e5e7eb" : "#468189",
+              textDayStyle: { color: isDark ? "#e5e7eb" : "#031926" },
+              dayTextColor: isDark ? "#e5e7eb" : "#031926",
+              textDisabledColor: isDark ? "#4b5563" : "#9ca3af",
+              monthTextColor: isDark ? "#e5e7eb" : "#031926",
             }}
           />
 
@@ -809,10 +897,10 @@ export default function CalendarScreen() {
               <MaterialCommunityIcons
                 name="calendar-month-outline"
                 size={20}
-                color="#031926"
+                color={isDark ? "#e5e7eb" : "#031926"}
                 style={{ marginRight: 6 }}
               />
-              <Text style={styles.lineLeft}>
+              <Text style={[styles.lineLeft, isDark && { color: "#e5e7eb" }]}>
                 {weekdayName(parseYmd(draftDate))},{" "}
                 {parseYmd(draftDate).toLocaleDateString(undefined, {
                   month: "short",
@@ -822,11 +910,23 @@ export default function CalendarScreen() {
             </View>
 
             <View style={{ flexDirection: "row", marginBottom: 4 }}>
-              <Text style={[styles.timeHalf, { marginLeft: 4 }]}>
+              <Text
+                style={[
+                  styles.timeHalf,
+                  { marginLeft: 4 },
+                  isDark && { color: "#e5e7eb" },
+                ]}
+              >
                 Start Time
               </Text>
               <View style={{ width: 12 }} />
-              <Text style={[styles.timeHalf, { marginLeft: 30 }]}>
+                            <Text
+                style={[
+                  styles.timeHalf,
+                  { marginLeft: 4 },
+                  isDark && { color: "#e5e7eb" },
+                ]}
+              >
                 End Time
               </Text>
             </View>
@@ -835,21 +935,33 @@ export default function CalendarScreen() {
             <View style={styles.inputRow}>
               <TouchableOpacity
                 onPress={() => openTimePicker("start")}
-                style={[styles.input]}
+                style={[
+                  styles.input,
+                  isDark && {
+                    backgroundColor: "#020617",
+                    borderColor: "#4b5563",
+                  },
+                ]}
               >
-                <Text>
+                <Text style={isDark ? { color: "#e5e7eb" } : undefined}>
                   {startTime.toLocaleTimeString([], {
                     hour: "numeric",
                     minute: "2-digit",
                   })}
                 </Text>
               </TouchableOpacity>
-              <Text style={styles.timeDash}> — </Text>
+              <Text style={isDark ? { color: "#e5e7eb" } : undefined}> — </Text>
               <TouchableOpacity
                 onPress={() => openTimePicker("end")}
-                style={[styles.input]}
+                style={[
+                  styles.input,
+                  isDark && {
+                    backgroundColor: "#020617",
+                    borderColor: "#4b5563",
+                  },
+                ]}
               >
-                <Text>
+                <Text style={isDark ? { color: "#e5e7eb" } : undefined}>
                   {endTime.toLocaleTimeString([], {
                     hour: "numeric",
                     minute: "2-digit",
@@ -857,18 +969,37 @@ export default function CalendarScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-            <Text style={{ textAlign: "right", marginTop: 4, marginRight: 4 }}>
+            <Text
+              style={{
+                textAlign: "right",
+                marginTop: 4,
+                marginRight: 4,
+                color: isDark ? "#e5e7eb" : undefined,
+              }}
+            >
               Duration: {diffMinutes(startTime, endTime)} mins
             </Text>
 
             {/* teams */}
             {loadingTeams && (
-              <Text style={{ color: "#888", marginTop: 6, marginLeft: 12 }}>
+              <Text
+                style={{
+                  color: isDark ? "#9ca3af" : "#888",
+                  marginTop: 6,
+                  marginLeft: 12,
+                }}
+              >
                 Loading teams…
               </Text>
             )}
             {teamLoadError && (
-              <Text style={{ color: "#c00", marginTop: 6, marginLeft: 12 }}>
+              <Text
+                style={{
+                  color: isDark ? "#fecaca" : "#c00",
+                  marginTop: 6,
+                  marginLeft: 12,
+                }}
+              >
                 Failed to load teams: {teamLoadError}
               </Text>
             )}
@@ -884,7 +1015,7 @@ export default function CalendarScreen() {
             {/* location */}
             <View style={[styles.inputRow, { marginTop: 15 }]}>
               <View
-                style={{
+                style={{                
                   width: 110,
                   flexDirection: "row",
                   alignItems: "center",
@@ -893,16 +1024,24 @@ export default function CalendarScreen() {
                 <MaterialCommunityIcons
                   name="map-marker"
                   size={18}
-                  color="#031926"
+                  color={isDark ? "#e5e7eb" : "#031926"}
                   style={{ marginRight: 3 }}
                 />
-                <Text style={{ color: "#031926" }}>Add location</Text>
+                <Text style={{ color: isDark ? "#e5e7eb" : "#031926" }}>Add location</Text>
               </View>
               <TextInput
                 placeholder="Add a location"
+                placeholderTextColor={isDark ? "#6b7280" : "#B9B9B9"}
                 value={location}
                 onChangeText={setLocation}
-                style={styles.input}
+                 style={[
+                  styles.input,
+                  isDark && {
+                    backgroundColor: "#020617",
+                    borderColor: "#4b5563",
+                    color: "#e5e7eb",
+                  },
+                ]}
               />
             </View>
 
@@ -918,20 +1057,31 @@ export default function CalendarScreen() {
                 <MaterialCommunityIcons
                   name="note-text-outline"
                   size={18}
-                  color="#031926"
+                  color={isDark ? "#e5e7eb" : "#031926"}
                   style={{ marginRight: 4 }}
                 />
-                <Text style={{ color: "#031926" }}>Add note</Text>
+                <Text style={{ color: isDark ? "#e5e7eb" : "#031926" }}>
+                  Add note
+                </Text>
               </View>
 
               <TextInput
                 placeholder="Add notes"
+                placeholderTextColor={isDark ? "#6b7280" : "#B9B9B9"}
                 value={notes}
                 onChangeText={setNotes}
-                style={[styles.input, { height: 80, textAlignVertical: "top" }]}
+                style={[
+                  styles.input,
+                  { height: 80, textAlignVertical: "top" },
+                  isDark && {
+                    backgroundColor: "#020617",
+                    borderColor: "#4b5563",
+                    color: "#e5e7eb",
+                  },
+                ]}
                 multiline
               />
-            </View>
+            </View> 
           </View>
         </View>
       </Modal>
