@@ -13,6 +13,7 @@ import * as React from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
+import { useTheme } from "@/context/themeContext";
 
 type Option = SelectPrimitive.Option;
 
@@ -29,18 +30,32 @@ function SelectValue({
     className?: string;
   }) {
   const { value } = SelectPrimitive.useRootContext();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
+  // When no value, use a muted color. Otherwise, solid text color.
+  const textColor = !value
+    ? isDark
+      ? "#9ca3af" // muted in dark
+      : "#6b7280" // muted in light
+    : isDark
+      ? "#e5e7eb" // slate-200-ish
+      : "#020617"; // slate-950-ish
+
   return (
     <SelectPrimitive.Value
       ref={ref}
       className={cn(
-        "text-foreground line-clamp-1 flex flex-row items-center gap-2 text-sm",
-        !value && "text-muted-foreground",
+        "line-clamp-1 flex flex-row items-center gap-2 text-sm",
         className
       )}
+      // Style wins over any class-based color
+      style={{ color: textColor }}
       {...props}
     />
   );
 }
+
 
 function SelectTrigger({
   ref,
@@ -91,13 +106,21 @@ function SelectContent({
     className?: string;
     portalHost?: string;
   }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
     <SelectPrimitive.Portal hostName={portalHost}>
       <FullWindowOverlay>
         <SelectPrimitive.Overlay
           style={Platform.select({ native: StyleSheet.absoluteFill })}
         >
-          <TextClassContext.Provider value="text-popover-foreground">
+          <TextClassContext.Provider
+            value={cn(
+              "text-popover-foreground",
+              isDark ? "text-slate-100" : "text-slate-900"
+            )}
+          >
             <NativeOnlyAnimatedView
               className="z-50"
               entering={FadeIn}
@@ -171,6 +194,9 @@ function SelectItem({
   children,
   ...props
 }: SelectPrimitive.ItemProps & React.RefAttributes<SelectPrimitive.ItemRef>) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
     <SelectPrimitive.Item
       className={cn(
@@ -188,7 +214,12 @@ function SelectItem({
           <Icon as={Check} className="text-muted-foreground size-4 shrink-0" />
         </SelectPrimitive.ItemIndicator>
       </View>
-      <SelectPrimitive.ItemText className="text-foreground group-active:text-accent-foreground select-none text-sm" />
+      <SelectPrimitive.ItemText
+        className="select-none text-sm group-active:text-accent-foreground"
+        style={{
+          color: isDark ? "#e5e7eb" : "#020617",
+        }}
+      />
     </SelectPrimitive.Item>
   );
 }

@@ -776,15 +776,15 @@ export default function Messenger() {
                         : " Your Coaches"}
                     </SelectLabel>
                     {userQueryResults.map((user) => (
-                      <SelectItem
-                        key={user.id}
-                        label={user.name || user.email}
-                        value={user.id}
-                        className={isDark ? "text-slate-100" : "text-slate-900"}
-                      >
+                    <SelectItem
+                      key={user.id}
+                      label={user.name || user.email}
+                      value={user.id}
+                      className={isDark ? "bg-neutral-900" : "bg-white"}
+                    >
                         {user.name || user.email}
-                      </SelectItem>
-                    ))}
+                    </SelectItem>
+                  ))}
                   </SelectGroup>
                   {existingTeams.length > 0 && (
                     <SelectGroup>
