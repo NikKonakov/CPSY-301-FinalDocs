@@ -26,6 +26,7 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "@react-navigation/native";
+import { useTheme } from "@/context/themeContext";
 
 /**
  * Form validation helper functions
@@ -50,6 +51,11 @@ export default function SignUpAsCoach() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
+  const placeholderColor = isDark ? "#9CA3AF" : "#888";
 
   /**
    * handleChange - Updates form field and clears its error
@@ -184,21 +190,41 @@ export default function SignUpAsCoach() {
 
   return (
     <ScrollView
-      className="flex-grow bg-gray-50 p-5"
+      className={`flex-grow p-5 ${
+        isDark ? "bg-slate-950" : "bg-gray-50"
+      }`}
       contentContainerStyle={{
         justifyContent: "center",
         alignItems: "center",
-      }}>
-
-      <View className="bg-white w-[90%] rounded-2xl p-6 items-center shadow-lg">
+        paddingTop: 48,
+      }}
+    >
+      <View
+        className={`w-[90%] rounded-2xl p-6 items-center shadow-lg ${
+          isDark ? "bg-slate-900" : "bg-white"
+        }`}
+      >
         {/* Whistle Icon */}
-        <Icon name="whistle" size={64} color="#468189" className="mb-2" />
+        <Icon
+          name="whistle"
+          size={64}
+          color="#468189"
+          className="mb-2"
+        />
 
-        <Text className="text-2xl font-bold text-black mb-1">
+        <Text
+          className={`text-2xl font-bold mb-1 ${
+            isDark ? "text-slate-50" : "text-black"
+          }`}
+        >
           Sign Up as a Coach
         </Text>
 
-        <Text className="text-sm text-gray-500 text-center mb-5">
+        <Text
+          className={`text-sm text-center mb-5 ${
+            isDark ? "text-slate-300" : "text-gray-500"
+          }`}
+        >
           Help athletes reach their goals by joining TrackPeloton as a certified
           coach.
         </Text>
@@ -207,15 +233,21 @@ export default function SignUpAsCoach() {
         <TouchableOpacity
           className="mb-5"
           onPress={pickImage}
-          disabled={isLoading}>
-
+          disabled={isLoading}
+        >
           {form.photoUri ? (
             <Image
               source={{ uri: form.photoUri }}
               className="w-[120px] h-[120px] rounded-full"
             />
           ) : (
-            <View className="w-[120px] h-[120px] rounded-full bg-gray-100 justify-center items-center border-2 border-dashed border-[#468189]">
+            <View
+              className={`w-[120px] h-[120px] rounded-full justify-center items-center border-2 border-dashed ${
+                isDark
+                  ? "bg-slate-800 border-[#468189]"
+                  : "bg-gray-100 border-[#468189]"
+              }`}
+            >
               <Icon name="camera-plus" size={32} color="#468189" />
               <Text className="mt-2 text-[#468189] text-sm font-semibold">
                 Add Photo
@@ -226,14 +258,16 @@ export default function SignUpAsCoach() {
 
         {/* Full Name Input */}
         <TextInput
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
-            errors.name ? "border-red-500" : "border-transparent"
-          }`}
+          className={`rounded-xl p-3 mb-1 text-base w-full border ${
+            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
+            : "bg-gray-100 text-black border-transparent"
+          } ${errors.name ? "border-red-500" : ""}`}
           placeholder="Full Name *"
           value={form.name}
           onChangeText={(v) => handleChange("name", v)}
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
+          placeholderTextColor={placeholderColor}
+          editable={!isLoading}
+        />
 
         {errors.name && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
@@ -243,16 +277,18 @@ export default function SignUpAsCoach() {
 
         {/* Email Input */}
         <TextInput
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
-            errors.email ? "border-red-500" : "border-transparent"
-          }`}
+          className={`rounded-xl p-3 mb-1 text-base w-full border ${
+            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
+            : "bg-gray-100 text-black border-transparent"
+          } ${errors.email ? "border-red-500" : ""}`}
           placeholder="Email *"
           value={form.email}
           onChangeText={(v) => handleChange("email", v)}
           keyboardType="email-address"
           autoCapitalize="none"
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
+          placeholderTextColor={placeholderColor}
+          editable={!isLoading}
+        />
 
         {errors.email && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
@@ -262,15 +298,17 @@ export default function SignUpAsCoach() {
 
         {/* Phone Number Input */}
         <TextInput
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
-            errors.phoneNumber ? "border-red-500" : "border-transparent"
-          }`}
+          className={`rounded-xl p-3 mb-1 text-base w-full border ${
+            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
+            : "bg-gray-100 text-black border-transparent"
+          } ${errors.phoneNumber ? "border-red-500" : ""}`}
           placeholder="Phone Number *"
           value={form.phoneNumber}
           onChangeText={(v) => handleChange("phoneNumber", v)}
           keyboardType="phone-pad"
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
+          placeholderTextColor={placeholderColor}
+          editable={!isLoading}
+        />
 
         {errors.phoneNumber && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
@@ -280,24 +318,30 @@ export default function SignUpAsCoach() {
 
         {/* Bio Input */}
         <TextInput
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full h-24 border ${
-            errors.bio ? "border-red-500" : "border-transparent"
-          }`}
+          className={`rounded-xl p-3 mb-1 text-base w-full h-24 border ${
+            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
+            : "bg-gray-100 text-black border-transparent"
+          } ${errors.bio ? "border-red-500" : ""}`}
           style={{ textAlignVertical: "top" }}
           placeholder="Short Bio (minimum 50 characters) *"
           value={form.bio}
           onChangeText={(v) => handleChange("bio", v)}
           multiline
           numberOfLines={4}
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
+          placeholderTextColor={placeholderColor}
+          editable={!isLoading}
+        />
 
         {errors.bio && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
             {errors.bio}
           </Text>
         )}
-        <Text className="self-end text-xs text-gray-500 mb-2">
+        <Text
+          className={`self-end text-xs mb-2 ${
+            isDark ? "text-slate-400" : "text-gray-500"
+          }`}
+        >
           {form.bio.length} characters
         </Text>
 
@@ -307,8 +351,8 @@ export default function SignUpAsCoach() {
             isLoading ? "bg-gray-400" : "bg-[#468189]"
           }`}
           onPress={handleSubmit}
-          disabled={isLoading}>
-
+          disabled={isLoading}
+        >
           {isLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
@@ -318,7 +362,11 @@ export default function SignUpAsCoach() {
           )}
         </TouchableOpacity>
 
-        <Text className="mt-3 text-xs text-gray-500 italic">
+        <Text
+          className={`mt-3 text-xs italic ${
+            isDark ? "text-slate-400" : "text-gray-500"
+          }`}
+        >
           * Required fields
         </Text>
       </View>
