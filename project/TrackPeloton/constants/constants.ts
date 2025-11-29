@@ -14,8 +14,19 @@ export const JWT_SECRET = process.env.JWT_SECRET;
 export const REFRESH_BEFORE_EXPIRY_SEC = 60; //Refresh token 1 minute before expiry
 
 //Google OAuth Constants
+// Web Client ID (client_type 3) - required for offlineAccess
+// Fallback to value from google-services.json if env var is not set
+const WEB_CLIENT_ID_FROM_CONFIG =
+  "43200367894-np93n4o4muur3lgtt70kat994seipf0i.apps.googleusercontent.com";
 export const GOOGLE_CLIENT_WEB_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID;
+  process.env.EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID || WEB_CLIENT_ID_FROM_CONFIG;
+
+// Warn if using fallback value
+if (!process.env.EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID) {
+  console.warn(
+    "[Constants] EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID not set, using fallback from google-services.json"
+  );
+}
 export const GOOGLE_CLIENT_WEB_SECRET = process.env.GOOGLE_AUTH_CLIENT_SECRET;
 export const GOOGLE_REDIRECT_URL = `${BASE_URL}/api/auth/callback`;
 export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
