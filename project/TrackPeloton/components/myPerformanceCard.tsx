@@ -2,6 +2,7 @@ import { formatFullDate } from "@/_utils/dateHelpers";
 import { MyPerformanceCardProps } from "@/types/sessionTypes";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { Text, View } from "react-native";
+import { useTheme } from "@/context/themeContext";
 
 /**
  * Format a duration from milliseconds to a human-readable string
@@ -85,15 +86,30 @@ export default function MyPerformanceCard({
   heartRateUnit = "bpm",
   cadenceUnit = "rpm",
 }: MyPerformanceCardProps) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
     <View>
       {/* Training Date Display */}
       {trainingDate && (
-        <View className="bg-blue-50 border-l-4 border-blue-600 p-3 rounded-md mb-4">
-          <Text className="text-xs text-blue-600 font-semibold mb-1">
+        <View
+          className={`border-l-4 p-3 rounded-md mb-4 ${
+            isDark ? "bg-blue-950 border-blue-400" : "bg-blue-50 border-blue-600"
+          }`}
+        >
+          <Text
+            className={`text-xs font-semibold mb-1 ${
+              isDark ? "text-blue-300" : "text-blue-600"
+            }`}
+          >
             TRAINING DATE
           </Text>
-          <Text className="text-sm font-bold text-blue-900">
+          <Text
+            className={`text-sm font-bold ${
+              isDark ? "text-blue-50" : "text-blue-900"
+            }`}
+          >
             {formatFullDate(trainingDate)}
           </Text>
         </View>
@@ -101,12 +117,26 @@ export default function MyPerformanceCard({
 
       <View className="flex-row flex-wrap justify-between mb-4">
         {/* Tall Card: Power & Distance */}
-        <View className="w-[48%] bg-gray-100 p-3 rounded-lg mb-3 min-h-[100px] justify-center">
+        <View
+          className={`w-[48%] p-3 rounded-lg mb-3 min-h-[100px] justify-center ${
+            isDark ? "bg-slate-900" : "bg-gray-100"
+          }`}
+        >
           <View className="flex-row items-center gap-2">
             <Icon name="lightning-bolt" size={22} color="#ff9800" />
             <View>
-              <Text className="text-[13px] text-gray-600">Avg Power</Text>
-              <Text className="text-base font-bold mt-1">
+              <Text
+                className={`text-[13px] ${
+                  isDark ? "text-slate-300" : "text-gray-600"
+                }`}
+              >
+                Avg Power
+              </Text>
+              <Text
+                className={`text-base font-bold mt-1 ${
+                  isDark ? "text-slate-50" : "text-gray-900"
+                }`}
+              >
                 {avgPower ?? "--"} {powerUnit}
               </Text>
             </View>
@@ -114,63 +144,186 @@ export default function MyPerformanceCard({
           <View className="flex-row items-center gap-2 mt-2.5">
             <Icon name="map-marker-distance" size={22} color="#2196f3" />
             <View>
-              <Text className="text-[13px] text-gray-600">Distance</Text>
-              <Text className="text-base font-bold mt-1">
+              <Text
+                className={`text-[13px] ${
+                  isDark ? "text-slate-300" : "text-gray-600"
+                }`}
+              >
+                Distance
+              </Text>
+              <Text
+                className={`text-base font-bold mt-1 ${
+                  isDark ? "text-slate-50" : "text-gray-900"
+                }`}
+              >
                 {distance ?? "--"} {distanceUnit}
               </Text>
             </View>
           </View>
         </View>
+
         {/* Tall Card: Elapsed/Paused Time */}
-        <View className="w-[48%] bg-gray-100 p-3 rounded-lg mb-3 min-h-[100px] justify-center">
-          <Text className="text-[13px] text-gray-600">Elapsed Time</Text>
-          <Text className="text-base font-bold mt-1">
+        <View
+          className={`w-[48%] p-3 rounded-lg mb-3 min-h-[100px] justify-center ${
+            isDark ? "bg-slate-900" : "bg-gray-100"
+          }`}
+        >
+          <Text
+            className={`text-[13px] ${
+              isDark ? "text-slate-300" : "text-gray-600"
+            }`}
+          >
+            Elapsed Time
+          </Text>
+          <Text
+            className={`text-base font-bold mt-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             {formatDuration(elapsedTime)}
           </Text>
-          <Text className="text-[13px] text-gray-600 mt-1.5">Paused Time</Text>
-          <Text className="text-base font-bold mt-1">
+          <Text
+            className={`text-[13px] mt-1.5 ${
+              isDark ? "text-slate-300" : "text-gray-600"
+            }`}
+          >
+            Paused Time
+          </Text>
+          <Text
+            className={`text-base font-bold mt-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             {formatDuration(pausedTime)}
           </Text>
         </View>
+
         {/* Tall Card: Start/End Time */}
-        <View className="w-[48%] bg-gray-100 p-3 rounded-lg mb-3 min-h-[100px] justify-center">
-          <Text className="text-[13px] text-gray-600">Starting Time</Text>
-          <Text className="text-base font-bold mt-1">
+        <View
+          className={`w-[48%] p-3 rounded-lg mb-3 min-h-[100px] justify-center ${
+            isDark ? "bg-slate-900" : "bg-gray-100"
+          }`}
+        >
+          <Text
+            className={`text-[13px] ${
+              isDark ? "text-slate-300" : "text-gray-600"
+            }`}
+          >
+            Starting Time
+          </Text>
+          <Text
+            className={`text-base font-bold mt-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             {formatTime(startTime)}
           </Text>
-          <Text className="text-[13px] text-gray-600 mt-1.5">Ending Time</Text>
-          <Text className="text-base font-bold mt-1">
+          <Text
+            className={`text-[13px] mt-1.5 ${
+              isDark ? "text-slate-300" : "text-gray-600"
+            }`}
+          >
+            Ending Time
+          </Text>
+          <Text
+            className={`text-base font-bold mt-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             {formatTime(endTime)}
           </Text>
         </View>
+
         {/* Standard Card: Heart Rate */}
-        <View className="w-[48%] bg-gray-100 p-3 rounded-lg mb-3 items-start">
+        <View
+          className={`w-[48%] p-3 rounded-lg mb-3 items-start ${
+            isDark ? "bg-slate-900" : "bg-gray-100"
+          }`}
+        >
           <Icon name="heart-pulse" size={22} color="#e53935" />
-          <Text className="text-[13px] text-gray-600">Avg Heart Rate</Text>
-          <Text className="text-base font-bold mt-1">
+          <Text
+            className={`text-[13px] mt-1 ${
+              isDark ? "text-slate-300" : "text-gray-600"
+            }`}
+          >
+            Avg Heart Rate
+          </Text>
+          <Text
+            className={`text-base font-bold mt-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             {avgHeartRate ?? "--"} {heartRateUnit}
           </Text>
         </View>
+
         {/* Standard Card: Speed */}
-        <View className="w-[48%] bg-gray-100 p-3 rounded-lg mb-3 items-start">
+        <View
+          className={`w-[48%] p-3 rounded-lg mb-3 items-start ${
+            isDark ? "bg-slate-900" : "bg-gray-100"
+          }`}
+        >
           <Icon name="speedometer" size={22} color="#4caf50" />
-          <Text className="text-[13px] text-gray-600">Avg Speed</Text>
-          <Text className="text-base font-bold mt-1">
+          <Text
+            className={`text-[13px] mt-1 ${
+              isDark ? "text-slate-300" : "text-gray-600"
+            }`}
+          >
+            Avg Speed
+          </Text>
+          <Text
+            className={`text-base font-bold mt-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             {avgSpeed ?? "--"} {speedUnit}
           </Text>
         </View>
-        <View className="w-[48%] bg-gray-100 p-3 rounded-lg mb-3 items-start">
+
+        {/* Standard Card: Cadence */}
+        <View
+          className={`w-[48%] p-3 rounded-lg mb-3 items-start ${
+            isDark ? "bg-slate-900" : "bg-gray-100"
+          }`}
+        >
           <Icon name="repeat" size={22} color="#9c27b0" />
-          <Text className="text-[13px] text-gray-600">Avg Cadence</Text>
-          <Text className="text-base font-bold mt-1">
+          <Text
+            className={`text-[13px] mt-1 ${
+              isDark ? "text-slate-300" : "text-gray-600"
+            }`}
+          >
+            Avg Cadence
+          </Text>
+          <Text
+            className={`text-base font-bold mt-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             {avgCadence ?? "--"} {cadenceUnit}
           </Text>
         </View>
       </View>
+
       {coachFeedback && (
-        <View className="bg-red-50 border-l-4 border-red-600 p-3 rounded-md mb-8">
-          <Text className="font-bold mb-1">📝 Coach&apos;s feedback</Text>
-          <Text className="text-gray-800">{coachFeedback}</Text>
+        <View
+          className={`border-l-4 p-3 rounded-md mb-8 ${
+            isDark
+              ? "bg-rose-950 border-rose-500"
+              : "bg-red-50 border-red-600"
+          }`}
+        >
+          <Text
+            className={`font-bold mb-1 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
+            📝 Coach&apos;s feedback
+          </Text>
+          <Text
+            className={isDark ? "text-slate-200" : "text-gray-800"}
+          >
+            {coachFeedback}
+          </Text>
         </View>
       )}
     </View>

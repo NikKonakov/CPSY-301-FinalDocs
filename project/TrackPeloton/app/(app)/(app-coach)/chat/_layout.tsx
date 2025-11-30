@@ -17,10 +17,12 @@
 
 import { getAvatarColor } from "@/app/(app)/(app-coach)/chat/index";
 import { ChatProvider, useChatContext } from "@/context/chatContext";
+import { useTheme } from "@/context/themeContext";
+import { cn } from "@/lib/utils";
 import { FontAwesome } from "@expo/vector-icons";
 import { Stack } from "expo-router";
 import React, { useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { StatusBar, Text, TouchableOpacity, View } from "react-native";
 
 /**
  * ChatHeader - Custom header component for individual chat screens
@@ -44,6 +46,8 @@ import { Text, TouchableOpacity, View } from "react-native";
 function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
   const { getConversation, deleteChat } = useChatContext();
   const [infoVisible, setInfoVisible] = useState(false);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   // Get conversation metadata from context
   const currentChat = chatId ? getConversation(chatId) : null;
@@ -76,13 +80,21 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
         </View>
         <View className="flex-1 min-w-0">
           <Text
-            className="text-base font-semibold text-gray-900"
+            className={cn(
+              "text-base font-semibold",
+              isDark ? "text-slate-50" : "text-gray-900"
+            )}
             numberOfLines={1}
             ellipsizeMode="tail"
           >
             {name || "Team"}
           </Text>
-          <Text className="text-xs text-gray-500 mt-0.5">
+          <Text
+            className={cn(
+              "text-xs mt-0.5",
+              isDark ? "text-slate-400" : "text-gray-500"
+            )}
+          >
             {members} member{members > 1 ? "s" : ""}
           </Text>
         </View>
@@ -93,8 +105,20 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
         onPress={() => setInfoVisible(!infoVisible)}
         className="ml-2"
       >
-        <View className="w-8 h-8 rounded-full bg-gray-200 items-center justify-center">
-          <Text className="text-teal-700 font-bold text-base">i</Text>
+        <View
+          className={cn(
+            "w-8 h-8 rounded-full items-center justify-center",
+            isDark ? "bg-slate-700" : "bg-gray-200"
+          )}
+        >
+          <Text
+            className={cn(
+              "font-bold text-base",
+              isDark ? "text-teal-200" : "text-teal-700"
+            )}
+          >
+            i
+          </Text>
         </View>
       </TouchableOpacity>
 
@@ -104,34 +128,75 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
           className="absolute top-12 right-4 z-50"
           style={{ elevation: 10 }}
         >
-          <View className="bg-white rounded-xl p-4 min-w-[260px] shadow-lg border border-gray-200">
+          <View
+            className={cn(
+              "rounded-xl p-4 min-w-[260px] shadow-lg border",
+              isDark
+                ? "bg-slate-900 border-slate-700"
+                : "bg-white border-gray-200"
+            )}
+          >
             <TouchableOpacity
-              className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
+              className={cn(
+                "w-full py-2 px-3 rounded-lg mb-2 items-center",
+                isDark ? "bg-slate-800" : "bg-gray-100"
+              )}
               onPress={() => setInfoVisible(false)}
             >
-              <Text className="text-base text-gray-900">
+              <Text
+                className={cn(
+                  "text-base",
+                  isDark ? "text-slate-100" : "text-gray-900"
+                )}
+              >
                 Create group chat with {name}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
+              className={cn(
+                "w-full py-2 px-3 rounded-lg mb-2 items-center",
+                isDark ? "bg-slate-800" : "bg-gray-100"
+              )}
               onPress={() => setInfoVisible(false)}
             >
-              <Text className="text-base text-gray-900">View shared media</Text>
+              <Text
+                className={cn(
+                  "text-base",
+                  isDark ? "text-slate-100" : "text-gray-900"
+                )}
+              >
+                View shared media
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              className="w-full py-2 px-3 rounded-lg bg-gray-100 mb-2 items-center"
+              className={cn(
+                "w-full py-2 px-3 rounded-lg mb-2 items-center",
+                isDark ? "bg-slate-800" : "bg-gray-100"
+              )}
               onPress={() => setInfoVisible(false)}
             >
-              <Text className="text-base text-gray-900">
+              <Text
+                className={cn(
+                  "text-base",
+                  isDark ? "text-slate-100" : "text-gray-900"
+                )}
+              >
                 Search in conversation
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              className="w-full py-2 px-3 rounded-lg bg-red-100 items-center"
+              className={cn(
+                "w-full py-2 px-3 rounded-lg items-center",
+                isDark ? "bg-red-900/40" : "bg-red-100"
+              )}
               onPress={handleDeleteChat}
             >
-              <Text className="text-base text-red-700 font-bold">
+              <Text
+                className={cn(
+                  "text-base font-bold",
+                  isDark ? "text-red-300" : "text-red-700"
+                )}
+              >
                 Delete chat
               </Text>
             </TouchableOpacity>
@@ -154,31 +219,43 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
  * @returns {JSX.Element} Chat navigation with provider wrapper
  */
 export default function ChatLayout() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
     <ChatProvider>
-      <Stack>
-        {/* Chat list screen (no header) */}
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-
-        {/* Individual chat screen with custom header */}
-        <Stack.Screen
-          name="[chatId]"
-          options={({ route }: any) => {
-            const chatId = route.params?.chatId || "";
-            const name = route.params?.name || "Chat";
-
-            return {
-              headerShown: true,
-              headerTitle: () => <ChatHeader chatId={chatId} name={name} />,
-              headerBackTitle: "Back",
-              headerShadowVisible: false,
-              headerStyle: {
-                backgroundColor: "#fff",
-              },
-            };
-          }}
+      <>
+        {/* Status bar theme-aware styling */}
+        <StatusBar
+          barStyle={isDark ? "light-content" : "dark-content"}
+          backgroundColor={isDark ? "#020617" : "#ffffff"}
         />
-      </Stack>
+
+        <Stack>
+          {/* Chat list screen (no header) */}
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+
+          {/* Individual chat screen with custom header */}
+          <Stack.Screen
+            name="[chatId]"
+            options={({ route }: any) => {
+              const chatId = route.params?.chatId || "";
+              const name = route.params?.name || "Chat";
+
+              return {
+                headerShown: true,
+                headerTitle: () => <ChatHeader chatId={chatId} name={name} />,
+                headerBackTitle: "Back",
+                headerShadowVisible: false,
+                headerStyle: {
+                  backgroundColor: isDark ? "#020617" : "#ffffff",
+                },
+                headerTintColor: isDark ? "#F9FAFB" : "#0F172A",
+              };
+            }}
+          />
+        </Stack>
+      </>
     </ChatProvider>
   );
 }

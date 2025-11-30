@@ -21,6 +21,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Calendar as MyCalendar } from "react-native-calendars";
+import { useTheme } from "@/context/themeContext";
 
 // Load all teams for a given athlete
 export async function loadAthleteTeams(
@@ -136,6 +137,9 @@ export default function AthleteCalendarScreen() {
 
   const badgeColor = primaryTeam?.color ?? "#468189";
 
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   // initial load
   useEffect(() => {
     let cancelled = false;
@@ -224,17 +228,38 @@ export default function AthleteCalendarScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        isDark && { backgroundColor: "#020617" },
+      ]}
+    >
       <View className="flex-row items-center justify-between">
-        <Text style={styles.screenTitle}>Calendar</Text>
-        <View
-          style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}
+        <Text
+          style={[styles.screenTitle, isDark && { color: "#f9fafb" }]}
         >
-          <Text style={styles.teamBadgeText}>{badgeLabel}</Text>
+          Calendar
+        </Text>
+        <View
+          style={[
+            styles.teamBadgeContainer,
+            { backgroundColor: badgeColor },
+          ]}
+        >
+          <Text
+            style={[
+              styles.teamBadgeText,
+              isDark && { color: "#f9fafb" },
+            ]}
+          >
+            {badgeLabel}
+          </Text>
         </View>
       </View>
 
       <MyCalendar
+        style={{ backgroundColor: isDark ? "#020617" : "#ffffff" }}
+        key={`${visibleMonth}-${theme}`}
         current={selectedDate}
         onDayPress={onDayPress}
         onMonthChange={onMonthChange}
@@ -249,27 +274,31 @@ export default function AthleteCalendarScreen() {
           [toLocalYmd(new Date())]: {
             ...((markedDots[toLocalYmd(new Date())] as any) || {}),
             selected: true,
-            selectedColor: "#468189",
+            selectedColor: isDark ? "#0f172a" : "#468189",
             selectedTextColor: "#ffffff",
           },
           [selectedDate]: {
             ...((markedDots[selectedDate] as any) || {}),
             selected: true,
-            selectedColor: "#a9cacf",
-            selectedTextColor: "#031926",
+            selectedColor: isDark ? "#1e293b" : "#a9cacf",
+            selectedTextColor: isDark ? "#e5e7eb" : "#031926",
           },
         }}
         enableSwipeMonths
         theme={{
-          arrowColor: "#468189",
-          monthTextColor: "#031926",
+          backgroundColor: isDark ? "#020617" : "#ffffff",
+          calendarBackground: isDark ? "#020617" : "#ffffff",
+          arrowColor: isDark ? "#e5e7eb" : "#468189",
+          monthTextColor: isDark ? "#e5e7eb" : "#031926",
           textDayFontWeight: "500",
-          textDayStyle: { color: "#031926" },
+          textDayStyle: { color: isDark ? "#e5e7eb" : "#031926" },
         }}
       />
 
       <View style={{ marginTop: 12 }}>
-        <Text style={styles.dayHeader}>
+        <Text
+          style={[styles.dayHeader, isDark && { color: "#e5e7eb" }]}
+        >
           {parseYmd(selectedDate).toLocaleDateString(undefined, {
             year: "numeric",
             month: "long",
@@ -281,16 +310,46 @@ export default function AthleteCalendarScreen() {
         </Text>
 
         {err ? (
-          <View style={styles.dayCard}>
-            <Text style={{ color: "#c00" }}>{err}</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: "#020617",
+                borderColor: "#1f2937",
+              },
+            ]}
+          >
+            <Text style={{ color: isDark ? "#fecaca" : "#c00" }}>
+              {err}
+            </Text>
           </View>
         ) : loading ? (
-          <View style={styles.dayCard}>
-            <Text>Loading…</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: "#020617",
+                borderColor: "#1f2937",
+              },
+            ]}
+          >
+            <Text style={isDark ? { color: "#e5e7eb" } : undefined}>
+              Loading…
+            </Text>
           </View>
         ) : !teams.length ? (
-          <View style={styles.dayCard}>
-            <Text>No teams assigned</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: "#020617",
+                borderColor: "#1f2937",
+              },
+            ]}
+          >
+            <Text style={{ color: isDark ? "#e5e7eb" : "#031926" }}>
+              No teams assigned
+            </Text>
           </View>
         ) : sessions.length ? (
           <ScrollView
@@ -298,12 +357,22 @@ export default function AthleteCalendarScreen() {
             contentContainerStyle={{ paddingBottom: 8 }}
           >
             {sessions.map((s) => (
-              <View key={s.id} style={styles.dayCard}>
+              <View
+                key={s.id}
+                style={[
+                  styles.dayCard,
+                  isDark && {
+                    backgroundColor: "#020617",
+                    borderColor: "#1f2937",
+                  },
+                ]}
+              >
                 <View style={[styles.cardRow, styles.rowFix]}>
                   <Text
                     style={[
                       styles.textFix,
                       { fontWeight: "600", fontSize: 18, marginBottom: 4 },
+                      isDark && { color: "#e5e7eb" },
                     ]}
                   >
                     {s.title}
@@ -314,24 +383,32 @@ export default function AthleteCalendarScreen() {
                   <MaterialCommunityIcons
                     name="account-group"
                     size={14}
-                    color={s.teamColor ?? "#031926"}
+                    color={s.teamColor ?? (isDark ? "#bfdbfe" : "#031926")}
                     style={styles.iconFix}
                   />
-                  <Text style={styles.textFix}>{s.teamName}</Text>
+                  <Text
+                    style={[
+                      styles.textFix,
+                      isDark && { color: "#e5e7eb" },
+                    ]}
+                  >
+                    {s.teamName}
+                  </Text>
                 </View>
 
                 <View style={[styles.cardRow, styles.rowFix]}>
                   <MaterialCommunityIcons
                     name="clock-time-four-outline"
                     size={14}
+                    color={isDark ? "#e5e7eb" : "#031926"}
                     style={styles.iconFix}
                   />
-                  <Text>
+                  <Text style={isDark ? { color: "#e5e7eb" } : undefined}>
                     {s.startAt.toLocaleTimeString([], {
                       hour: "numeric",
                       minute: "2-digit",
                     })}{" "}
-                    -
+                    -{" "}
                     {s.endAt.toLocaleTimeString([], {
                       hour: "numeric",
                       minute: "2-digit",
@@ -344,10 +421,16 @@ export default function AthleteCalendarScreen() {
                     <MaterialCommunityIcons
                       name="map-marker"
                       size={14}
-                      color="#031926"
+                      color={isDark ? "#e5e7eb" : "#031926"}
                       style={styles.iconFix}
                     />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                    <Text
+                      style={[
+                        styles.textFix,
+                        styles.textPadRight40,
+                        isDark && { color: "#e5e7eb" },
+                      ]}
+                    >
                       {s.location}
                     </Text>
                   </View>
@@ -358,10 +441,16 @@ export default function AthleteCalendarScreen() {
                     <MaterialCommunityIcons
                       name="note-text-outline"
                       size={14}
-                      color="#031926"
+                      color={isDark ? "#e5e7eb" : "#031926"}
                       style={styles.iconFix}
                     />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                    <Text
+                      style={[
+                        styles.textFix,
+                        styles.textPadRight40,
+                        isDark && { color: "#e5e7eb" },
+                      ]}
+                    >
                       {s.coachNote}
                     </Text>
                   </View>
@@ -370,8 +459,18 @@ export default function AthleteCalendarScreen() {
             ))}
           </ScrollView>
         ) : (
-          <View style={styles.dayCard}>
-            <Text>No sessions</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: "#020617",
+                borderColor: "#1f2937",
+              },
+            ]}
+          >
+            <Text style={{ color: isDark ? "#e5e7eb" : "#031926" }}>
+              No sessions
+            </Text>
           </View>
         )}
       </View>
