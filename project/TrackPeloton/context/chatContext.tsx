@@ -1,9 +1,9 @@
 // context/ChatContext.tsx
-import { DB } from "@/firebase/firestoreFunctions";
-import { ChatX } from "@/types/messengerTypes";
-import { doc, updateDoc } from "@react-native-firebase/firestore";
-import { router } from "expo-router";
-import React, { createContext, ReactNode, useContext, useState } from "react";
+import { DB } from '@/firebase/firestoreFunctions';
+import { ChatX } from '@/types/messengerTypes';
+import { doc, updateDoc } from '@react-native-firebase/firestore';
+import { router } from 'expo-router';
+import React, { createContext, ReactNode, useContext, useState } from 'react';
 
 interface ChatContextType {
   selectedChat: ChatX | null;
@@ -52,7 +52,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (!chatId) return;
 
     try {
-      await updateDoc(doc(DB, "conversations", chatId), { isDeleted: true });
+      await updateDoc(doc(DB, 'conversations', chatId), { isDeleted: true });
 
       // Remove from local state
       setConversations((prev) => {
@@ -94,6 +94,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 export function useChatContext() {
   const context = useContext(ChatContext);
   if (!context)
-    throw new Error("useChatContext must be used within ChatProvider");
+    throw new Error('useChatContext must be used within ChatProvider');
   return context;
 }

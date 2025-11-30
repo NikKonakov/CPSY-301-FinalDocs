@@ -1,4 +1,4 @@
-import { FirebaseBaseDocument } from "./dbTypes";
+import { FirebaseBaseDocument } from './dbTypes';
 
 export type AvatarProps = {
   name: string;
@@ -7,7 +7,7 @@ export type AvatarProps = {
 
 export interface ChatX extends Chat {
   messages: Message[];
-  lastMessageTime?: FirebaseBaseDocument["updatedAt"]; // Timestamp of the last message for sorting
+  lastMessageTime?: FirebaseBaseDocument['updatedAt']; // Timestamp of the last message for sorting
   unreadCount?: number; // Optional: track unread messages
 }
 

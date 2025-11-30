@@ -41,22 +41,22 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { SkeletonPreview } from "@/components/ui/skeletonUserPrevuiew";
-import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/authContext";
-import { useChatContext } from "@/context/chatContext";
+} from '@/components/ui/select';
+import { SkeletonPreview } from '@/components/ui/skeletonUserPrevuiew';
+import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
+import { useSession } from '@/context/authContext';
+import { useChatContext } from '@/context/chatContext';
 import {
   addDocument,
   DB,
   getDocuments,
   listenToCollection,
-} from "@/firebase/firestoreFunctions";
-import { FirebaseAuthUser } from "@/types/authTypes";
-import { Chat, ChatX, Message } from "@/types/messengerTypes";
-import { Team } from "@/types/teamsTypes";
-import { useTheme } from "@/context/themeContext";
-import { FontAwesome } from "@expo/vector-icons";
+} from '@/firebase/firestoreFunctions';
+import { FirebaseAuthUser } from '@/types/authTypes';
+import { Chat, ChatX, Message } from '@/types/messengerTypes';
+import { Team } from '@/types/teamsTypes';
+import { useTheme } from '@/context/themeContext';
+import { FontAwesome } from '@expo/vector-icons';
 import {
   collection,
   onSnapshot,
@@ -64,10 +64,10 @@ import {
   query,
   Timestamp,
   where,
-} from "@react-native-firebase/firestore";
-import * as Sentry from "@sentry/react-native";
-import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+} from '@react-native-firebase/firestore';
+import * as Sentry from '@sentry/react-native';
+import { router } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -75,8 +75,8 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // === UTILITY FUNCTIONS ===
 // TODO: Move to @/_utils/chatHelpers for reusability
@@ -89,7 +89,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
  * @returns {string} HSL color string in pastel range
  */
 export function getAvatarColor(name: string): string {
-  const normalized = (typeof name === "string" ? name : "")
+  const normalized = (typeof name === 'string' ? name : '')
     .trim()
     .toLowerCase();
 
@@ -127,7 +127,7 @@ function Avatar({ name }: { name: string }) {
   console.log(`[Avatar] Rendering avatar for "${name}" with color "${color}"`);
   return (
     <View
-      className="w-11 h-11 rounded-full justify-center items-center"
+      className="h-11 w-11 items-center justify-center rounded-full"
       style={{ backgroundColor: color }}
     >
       <FontAwesome name="user" size={24} color="#fff" />
@@ -144,7 +144,7 @@ function Avatar({ name }: { name: string }) {
  */
 export function redirectToChat(
   chatId: string,
-  chatName: string = "",
+  chatName: string = '',
   isTest: boolean = false
 ) {
   if (isTest) {
@@ -211,7 +211,7 @@ export default function Messenger() {
   );
 
   const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
 
   // Helper function to get conversations as sorted array
   const getConversationsArray = (): ChatX[] => {
@@ -260,7 +260,7 @@ export default function Messenger() {
   // Sanitizes chat name to prevent injection and limit length.
   const sanitizeChatName = (input: string): string => {
     // Allow only letters, numbers, spaces, and basic punctuation, max 32 chars
-    const safeInput = input.replace(/[^a-zA-Z0-9\s.,!?@#-]/g, "");
+    const safeInput = input.replace(/[^a-zA-Z0-9\s.,!?@#-]/g, '');
     return safeInput.substring(0, 32);
   };
 
@@ -270,7 +270,7 @@ export default function Messenger() {
   ): Promise<Chat | null> => {
     // Guard check for sessionUser
     if (!sessionUser?.id) {
-      console.error("[handleExistingChat] sessionUser is not available");
+      console.error('[handleExistingChat] sessionUser is not available');
       return null;
     }
 
@@ -286,8 +286,8 @@ export default function Messenger() {
     // );
 
     const returnedConversations = await getDocuments<Chat>(
-      "conversations",
-      query(collection(DB, "conversations")),
+      'conversations',
+      query(collection(DB, 'conversations')),
       IS_TEST_LOGGING_ENABLED
     );
 
@@ -322,14 +322,14 @@ export default function Messenger() {
   // Handles adding a new chat or redirecting to an existing one.
   const handleAddChat = async (
     inputObject: FirebaseAuthUser[] | Team[] | null,
-    chatname: string = "",
+    chatname: string = '',
     isGroupChat: boolean = false
   ) => {
     // Validate input
     if (!inputObject || inputObject.length === 0) {
-      Alert.alert("No Members Selected", "Please select at least one member.");
+      Alert.alert('No Members Selected', 'Please select at least one member.');
       if (IS_TEST_LOGGING_ENABLED) {
-        console.error("[handleAddChat] No members selected.", inputObject);
+        console.error('[handleAddChat] No members selected.', inputObject);
       }
       return;
     }
@@ -339,8 +339,8 @@ export default function Messenger() {
     try {
       trimmedName = sanitizeChatName(chatname.trim());
     } catch (error) {
-      console.warn("[handleAddChat] Error sanitizing chat name:", error);
-      trimmedName = "";
+      console.warn('[handleAddChat] Error sanitizing chat name:', error);
+      trimmedName = '';
     }
     let userIds: string[] = [];
     console.log(`[handleAddChat] P1:`, inputObject);
@@ -358,7 +358,7 @@ export default function Messenger() {
     }
     const existingChat = await handleExistingChat(userIds, isGroupChat);
     if (existingChat !== null) {
-      Alert.alert("Chat Exists", "Redirecting to existing chat.");
+      Alert.alert('Chat Exists', 'Redirecting to existing chat.');
       handleLocalReroute(existingChat.id, existingChat.name);
       return;
     }
@@ -371,7 +371,7 @@ export default function Messenger() {
 
       const chatId = await addDocument<Chat>(
         {
-          id: "", // Firestore will auto-generate the ID
+          id: '', // Firestore will auto-generate the ID
           name: trimmedName,
           memberIds: [...userIds, sessionUser?.id as string],
           createdAt: Timestamp.now(),
@@ -380,7 +380,7 @@ export default function Messenger() {
           isGroupChat: isGroupChat,
           isDeleted: false,
         },
-        "conversations"
+        'conversations'
       );
       if (IS_TEST_LOGGING_ENABLED) {
         console.log(`[handleAddChat] New chat created with id: "${chatId}"`);
@@ -389,18 +389,18 @@ export default function Messenger() {
       // Navigate to the real chat
       handleLocalReroute(chatId, trimmedName);
     } catch (error) {
-      console.error("[handleAddChat] Error adding chat:", error);
+      console.error('[handleAddChat] Error adding chat:', error);
       Sentry.captureException(error, {
         tags: {
-          feature: "messenger",
-          action: "add-chat",
+          feature: 'messenger',
+          action: 'add-chat',
         },
         extra: {
           isGroupChat: isGroupChat,
           targetUserCount: inputObject?.length || 0,
         },
       });
-      Alert.alert("Error", "Failed to create chat. Please try again.");
+      Alert.alert('Error', 'Failed to create chat. Please try again.');
     }
   };
 
@@ -409,8 +409,8 @@ export default function Messenger() {
     const fetchUsers = async () => {
       setUserQueryResults(
         await getDocuments<FirebaseAuthUser>(
-          "",
-          query(collection(DB, "authUsers"), where("role", "==", "athlete"))
+          '',
+          query(collection(DB, 'authUsers'), where('role', '==', 'athlete'))
         )
       );
     };
@@ -422,10 +422,10 @@ export default function Messenger() {
     const fetchTeams = async () => {
       setExistingTeams(
         await getDocuments<Team>(
-          "",
+          '',
           query(
-            collection(DB, "teams"),
-            where("coachId", "==", sessionUser?.id)
+            collection(DB, 'teams'),
+            where('coachId', '==', sessionUser?.id)
           )
         )
       );
@@ -444,7 +444,7 @@ export default function Messenger() {
     if (!sessionUser?.id) {
       if (IS_TEST_LOGGING_ENABLED) {
         console.log(
-          "[Messenger] useEffect: Skipping - sessionUser not available yet"
+          '[Messenger] useEffect: Skipping - sessionUser not available yet'
         );
       }
       setLoading(false);
@@ -452,7 +452,7 @@ export default function Messenger() {
     }
 
     if (IS_TEST_LOGGING_ENABLED) {
-      console.log("[Messenger] useEffect: Setting up Firestore listeners.");
+      console.log('[Messenger] useEffect: Setting up Firestore listeners.');
     }
 
     let messageUnsubscribers: (() => void)[] = [];
@@ -462,7 +462,7 @@ export default function Messenger() {
       (conversations: Chat[]) => {
         if (IS_TEST_LOGGING_ENABLED) {
           console.log(
-            "[Messenger] Conversations update received:",
+            '[Messenger] Conversations update received:',
             conversations
           );
         }
@@ -494,8 +494,8 @@ export default function Messenger() {
         messageUnsubscribers = sortedConversations.map((conv: Chat) => {
           return onSnapshot(
             query(
-              collection(DB, "conversations", conv.id, "messages"),
-              orderBy("createdAt", "asc")
+              collection(DB, 'conversations', conv.id, 'messages'),
+              orderBy('createdAt', 'asc')
             ),
             (msgSnapshot) => {
               const messages = msgSnapshot.docs.map(
@@ -536,8 +536,8 @@ export default function Messenger() {
               );
               Sentry.captureException(error, {
                 tags: {
-                  feature: "messenger",
-                  action: "listen-messages",
+                  feature: 'messenger',
+                  action: 'listen-messages',
                 },
                 extra: {
                   chatId: conv.id,
@@ -550,18 +550,18 @@ export default function Messenger() {
 
         setLoading(false);
       },
-      "conversations",
+      'conversations',
       query(
-        collection(DB, "conversations"),
-        where("memberIds", "array-contains", sessionUser?.id),
-        where("isDeleted", "==", false)
+        collection(DB, 'conversations'),
+        where('memberIds', 'array-contains', sessionUser?.id),
+        where('isDeleted', '==', false)
       ),
       IS_TEST_LOGGING_ENABLED
     );
 
     return () => {
       if (IS_TEST_LOGGING_ENABLED) {
-        console.log("[Messenger] useEffect cleanup: Unsubscribing listeners.");
+        console.log('[Messenger] useEffect cleanup: Unsubscribing listeners.');
       }
       conversationsUnsubscribe();
       messageUnsubscribers.forEach((unsub) => unsub());
@@ -578,22 +578,18 @@ export default function Messenger() {
   }
 
   return (
-    <View
-      className={`flex-1 ${
-        isDark ? "bg-slate-950" : "bg-gray-50"
-      } pt-12`}
-    >
+    <View className={`flex-1 ${isDark ? 'bg-slate-950' : 'bg-gray-50'} pt-12`}>
       {/* Header */}
       <View
-        className={`flex-row items-center justify-between px-5 py-4 border-b ${
+        className={`flex-row items-center justify-between border-b px-5 py-4 ${
           isDark
-            ? "bg-neutral-900 border-neutral-800"
-            : "bg-white border-gray-200"
+            ? 'border-neutral-800 bg-neutral-900'
+            : 'border-gray-200 bg-white'
         }`}
       >
         <Text
           className={`text-xl font-bold ${
-            isDark ? "text-slate-50" : "text-gray-900"
+            isDark ? 'text-slate-50' : 'text-gray-900'
           }`}
         >
           Messenger
@@ -601,7 +597,7 @@ export default function Messenger() {
         <TouchableOpacity
           onPress={() => {
             console.log(
-              "[Messenger] Edit button pressed. Showing input popup."
+              '[Messenger] Edit button pressed. Showing input popup.'
             );
             setShowInput(true);
           }}
@@ -609,7 +605,7 @@ export default function Messenger() {
           <FontAwesome
             name="edit"
             size={22}
-            color={isDark ? "#e5e7eb" : "#4B7B7C"}
+            color={isDark ? '#e5e7eb' : '#4B7B7C'}
           />
         </TouchableOpacity>
       </View>
@@ -624,10 +620,10 @@ export default function Messenger() {
           <SkeletonPreview />
         </View>
       ) : conversationsArray.length === 0 ? (
-        <View className="flex-1 justify-center items-center">
+        <View className="flex-1 items-center justify-center">
           <Text
             className={`text-base ${
-              isDark ? "text-slate-500" : "text-gray-400"
+              isDark ? 'text-slate-500' : 'text-gray-400'
             }`}
           >
             No messages
@@ -640,10 +636,10 @@ export default function Messenger() {
             return (
               <TouchableOpacity
                 key={conv.id}
-                className={`flex-row items-center px-5 py-4 border-b ${
+                className={`flex-row items-center border-b px-5 py-4 ${
                   isDark
-                    ? "bg-neutral-900 border-neutral-800"
-                    : "bg-white border-gray-100"
+                    ? 'border-neutral-800 bg-neutral-900'
+                    : 'border-gray-100 bg-white'
                 }`}
                 onPress={() => {
                   if (IS_TEST_LOGGING_ENABLED) {
@@ -655,36 +651,36 @@ export default function Messenger() {
                 }}
               >
                 <Avatar name={conv.name} />
-                <View className="flex-1 ml-4">
+                <View className="ml-4 flex-1">
                   <Text
-                    className={`font-semibold text-base mb-0.5 ${
-                      isDark ? "text-slate-50" : "text-gray-900"
+                    className={`mb-0.5 text-base font-semibold ${
+                      isDark ? 'text-slate-50' : 'text-gray-900'
                     }`}
                   >
                     {conv.isGroupChat
-                      ? conv.name || "Unnamed Group Chat"
-                      : conv.name || "Direct Message"}
+                      ? conv.name || 'Unnamed Group Chat'
+                      : conv.name || 'Direct Message'}
                   </Text>
                   <Text
                     className={`text-sm ${
-                      isDark ? "text-slate-400" : "text-gray-500"
+                      isDark ? 'text-slate-400' : 'text-gray-500'
                     }`}
                     numberOfLines={1}
                   >
-                    {lastMessage?.content || "No messages yet"}
+                    {lastMessage?.content || 'No messages yet'}
                   </Text>
                 </View>
-                <View className="items-end ml-3">
+                <View className="ml-3 items-end">
                   <Text
-                    className={`text-xs mb-1 ${
-                      isDark ? "text-slate-500" : "text-gray-400"
+                    className={`mb-1 text-xs ${
+                      isDark ? 'text-slate-500' : 'text-gray-400'
                     }`}
                   >
                     {conv.createdAt?.toDate().toLocaleDateString()}
                   </Text>
                   {conv.unreadCount && conv.unreadCount > 0 && (
-                    <View className="min-w-[18px] px-1.5 h-[18px] rounded-full bg-blue-600 items-center justify-center mt-0.5">
-                      <Text className="text-white font-bold text-xs">
+                    <View className="mt-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1.5">
+                      <Text className="text-xs font-bold text-white">
                         {conv.unreadCount}
                       </Text>
                     </View>
@@ -699,18 +695,18 @@ export default function Messenger() {
       {/* New Chat Popup */}
       {showInput && (
         <View
-          className={`absolute inset-0 justify-center items-center ${
-            isDark ? "bg-black/70" : "bg-white/50"
+          className={`absolute inset-0 items-center justify-center ${
+            isDark ? 'bg-black/70' : 'bg-white/50'
           } backdrop-blur-xl`}
         >
           <View
-            className={`rounded-xl border p-6 w-72 items-center shadow ${
+            className={`w-72 items-center rounded-xl border p-6 shadow ${
               isDark
-                ? "bg-neutral-900 border-white/10"
-                : "bg-white border-gray-200"
+                ? 'border-white/10 bg-neutral-900'
+                : 'border-gray-200 bg-white'
             }`}
           >
-            <View className="w-full flex flex-row justify-between items-center">
+            <View className="flex w-full flex-row items-center justify-between">
               <Select
                 onValueChange={(option) => {
                   const objectId = option?.value;
@@ -746,50 +742,50 @@ export default function Messenger() {
                 }}
               >
                 <SelectTrigger
-                  className={`w-full border rounded-md mb-4 ${
+                  className={`mb-4 w-full rounded-md border ${
                     isDark
-                      ? "border-slate-600 bg-neutral-900"
-                      : "border-slate-400 bg-white"
+                      ? 'border-slate-600 bg-neutral-900'
+                      : 'border-slate-400 bg-white'
                   }`}
                 >
                   <SelectValue
                     className={`text-sm ${
-                      isDark ? "text-slate-100" : "text-foreground"
+                      isDark ? 'text-slate-100' : 'text-foreground'
                     }`}
                     placeholder="Select a user"
                   />
                 </SelectTrigger>
                 <SelectContent
                   insets={contentInsets}
-                  className={`w-full border rounded-md mt-4 ${
+                  className={`mt-4 w-full rounded-md border ${
                     isDark
-                      ? "border-slate-600 bg-neutral-900"
-                      : "border-slate-400 bg-white"
+                      ? 'border-slate-600 bg-neutral-900'
+                      : 'border-slate-400 bg-white'
                   }`}
                 >
                   <SelectGroup>
                     <SelectLabel
-                      className={isDark ? "text-slate-200" : "text-slate-700"}
+                      className={isDark ? 'text-slate-200' : 'text-slate-700'}
                     >
-                      {sessionUser.role === "coach"
-                        ? "Your Athletes"
-                        : " Your Coaches"}
+                      {sessionUser.role === 'coach'
+                        ? 'Your Athletes'
+                        : ' Your Coaches'}
                     </SelectLabel>
                     {userQueryResults.map((user) => (
-                    <SelectItem
-                      key={user.id}
-                      label={user.name || user.email}
-                      value={user.id}
-                      className={isDark ? "bg-neutral-900" : "bg-white"}
-                    >
+                      <SelectItem
+                        key={user.id}
+                        label={user.name || user.email}
+                        value={user.id}
+                        className={isDark ? 'bg-neutral-900' : 'bg-white'}
+                      >
                         {user.name || user.email}
-                    </SelectItem>
-                  ))}
+                      </SelectItem>
+                    ))}
                   </SelectGroup>
                   {existingTeams.length > 0 && (
                     <SelectGroup>
                       <SelectLabel
-                        className={isDark ? "text-slate-200" : "text-slate-700"}
+                        className={isDark ? 'text-slate-200' : 'text-slate-700'}
                       >
                         Your Teams
                       </SelectLabel>
@@ -798,7 +794,9 @@ export default function Messenger() {
                           key={team.id}
                           label={team.name || team.id}
                           value={team.id}
-                          className={isDark ? "text-slate-100" : "text-slate-900"}
+                          className={
+                            isDark ? 'text-slate-100' : 'text-slate-900'
+                          }
                         >
                           {team.name || team.id}
                         </SelectItem>
@@ -811,26 +809,26 @@ export default function Messenger() {
             <TouchableOpacity
               onPress={() => {
                 if (IS_TEST_LOGGING_ENABLED) {
-                  console.log("[Messenger] Add button pressed in popup.");
+                  console.log('[Messenger] Add button pressed in popup.');
                 }
-                handleAddChat(selectedTeamOrUser, "", selectIsGroupChat);
+                handleAddChat(selectedTeamOrUser, '', selectIsGroupChat);
               }}
-              className="bg-blue-600 py-2 px-8 rounded-lg mb-2"
+              className="mb-2 rounded-lg bg-blue-600 px-8 py-2"
             >
-              <Text className="text-white font-bold">Add</Text>
+              <Text className="font-bold text-white">Add</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => {
                 if (IS_TEST_LOGGING_ENABLED) {
-                  console.log("[Messenger] Cancel button pressed in popup.");
+                  console.log('[Messenger] Cancel button pressed in popup.');
                 }
                 setShowInput(false);
               }}
-              className="py-1.5 px-6"
+              className="px-6 py-1.5"
             >
               <Text
                 className={
-                  isDark ? "text-blue-300 font-medium" : "text-blue-600"
+                  isDark ? 'font-medium text-blue-300' : 'text-blue-600'
                 }
               >
                 Cancel

@@ -19,15 +19,15 @@
  * Context: Relies on AuthContext for user role
  */
 
-import { Tabs } from "expo-router";
-import { useState } from "react";
+import { Tabs } from 'expo-router';
+import { useState } from 'react';
 
-import { HapticTab } from "@/components/HapticTab";
-import { useSession } from "@/context/authContext";
-import { useTheme } from "@/context/themeContext";
-import { FirebaseAuthUser } from "@/types/authTypes";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { HapticTab } from '@/components/HapticTab';
+import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
+import { FirebaseAuthUser } from '@/types/authTypes';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 /**
  * TabbedAthleteView - Root wrapper for athlete tab navigation
@@ -57,13 +57,13 @@ function AtheleteTabLayout() {
   );
 
   const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
 
-  const LIGHT_BG = "#ffffff";
-  const DARK_BG = "#000000";
+  const LIGHT_BG = '#ffffff';
+  const DARK_BG = '#000000';
 
-  const activeColor = isDark ? "#ffffff" : "#468189";
-  const inactiveColor = isDark ? "#9ca3af" : "#94a3b8";
+  const activeColor = isDark ? '#ffffff' : '#468189';
+  const inactiveColor = isDark ? '#9ca3af' : '#94a3b8';
 
   return (
     <Tabs
@@ -85,7 +85,7 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: "Home",
+          title: 'Home',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -99,7 +99,7 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
-          title: "Calendar",
+          title: 'Calendar',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -113,7 +113,7 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="performance"
         options={{
-          title: "Performance",
+          title: 'Performance',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -127,7 +127,7 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: "Chat",
+          title: 'Chat',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -141,7 +141,7 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="signUpAsCoach"
         options={{
-          title: "Sign Up",
+          title: 'Sign Up',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -150,10 +150,10 @@ function AtheleteTabLayout() {
             />
           ),
           tabBarStyle: {
-            display: firebaseUser.role === "coach" ? "none" : "flex",
+            display: firebaseUser.role === 'coach' ? 'none' : 'flex',
             backgroundColor: isDark ? DARK_BG : LIGHT_BG,
           },
-          href: firebaseUser.role === "coach" ? null : undefined,
+          href: firebaseUser.role === 'coach' ? null : undefined,
         }}
       />
 

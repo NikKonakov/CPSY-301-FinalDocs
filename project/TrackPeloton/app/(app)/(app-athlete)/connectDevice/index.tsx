@@ -16,17 +16,17 @@
  * @module app/(app)/(app-athlete)/connect-device
  */
 
-import ConnectedDevicesList from "@/components/live-tracking/ConnectedDevicesList";
-import DeviceModal from "@/components/live-tracking/DeviceModal";
-import { Icon } from "@/components/ui/icon";
-import { DB } from "@/firebase/firestoreFunctions";
-import { useBluetooth } from "@/hooks/useBluetooth";
-import { useDeviceMonitoring } from "@/hooks/useDeviceMonitoring";
-import { useSessionTimer } from "@/hooks/useSessionTimer";
-import { addDoc, collection } from "@react-native-firebase/firestore";
-import * as Sentry from "@sentry/react-native";
-import { Pause, Play, RefreshCw } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import ConnectedDevicesList from '@/components/live-tracking/ConnectedDevicesList';
+import DeviceModal from '@/components/live-tracking/DeviceModal';
+import { Icon } from '@/components/ui/icon';
+import { DB } from '@/firebase/firestoreFunctions';
+import { useBluetooth } from '@/hooks/useBluetooth';
+import { useDeviceMonitoring } from '@/hooks/useDeviceMonitoring';
+import { useSessionTimer } from '@/hooks/useSessionTimer';
+import { addDoc, collection } from '@react-native-firebase/firestore';
+import * as Sentry from '@sentry/react-native';
+import { Pause, Play, RefreshCw } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -35,7 +35,7 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from "react-native";
+} from 'react-native';
 
 /**
  * Connect Device Component
@@ -72,8 +72,8 @@ export default function ConnectDevice() {
 
   // Tracking status
   const [trackingStatus, setTrackingStatus] = useState<
-    "disconnected" | "connecting" | "connected"
-  >("disconnected");
+    'disconnected' | 'connecting' | 'connected'
+  >('disconnected');
 
   // Aggregation for averages (sums and sample counts)
   const metricsAggRef = useRef({
@@ -87,11 +87,11 @@ export default function ConnectDevice() {
     speedCount: 0,
   });
 
-  const currentDate = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
+  const currentDate = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
   });
 
   // Synchronize pause state with ref
@@ -144,7 +144,7 @@ export default function ConnectDevice() {
    */
   const handleConnectDevice = async (device: any) => {
     try {
-      setTrackingStatus("connecting");
+      setTrackingStatus('connecting');
       const success = await connectToDevice(device);
       if (success) {
         // Start session automatically on first device connection
@@ -164,21 +164,21 @@ export default function ConnectDevice() {
           };
         }
         setShowDeviceModal(false);
-        setTrackingStatus("connected");
+        setTrackingStatus('connected');
         await startDeviceMonitoring(device, connectedDevices);
 
         Sentry.addBreadcrumb({
-          category: "live_tracking",
+          category: 'live_tracking',
           message: `Device connected and monitoring started: ${device.name}`,
-          level: "info",
+          level: 'info',
         });
       } else {
-        setTrackingStatus("disconnected");
+        setTrackingStatus('disconnected');
       }
     } catch (error) {
-      setTrackingStatus("disconnected");
+      setTrackingStatus('disconnected');
       Sentry.captureException(error, {
-        tags: { feature: "live_tracking", action: "connect_device" },
+        tags: { feature: 'live_tracking', action: 'connect_device' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
     }
@@ -194,7 +194,7 @@ export default function ConnectDevice() {
       resetLiveData();
       stopSession();
       setSessionStartTime(null);
-      setTrackingStatus("disconnected");
+      setTrackingStatus('disconnected');
       setPaused(false);
       // Reset aggregations
       metricsAggRef.current = {
@@ -209,13 +209,13 @@ export default function ConnectDevice() {
       };
 
       Sentry.addBreadcrumb({
-        category: "live_tracking",
-        message: "All devices disconnected and session stopped",
-        level: "info",
+        category: 'live_tracking',
+        message: 'All devices disconnected and session stopped',
+        level: 'info',
       });
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "live_tracking", action: "disconnect_all" },
+        tags: { feature: 'live_tracking', action: 'disconnect_all' },
       });
     }
   };
@@ -230,7 +230,7 @@ export default function ConnectDevice() {
       scanForDevices();
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "live_tracking", action: "scan" },
+        tags: { feature: 'live_tracking', action: 'scan' },
       });
     }
   };
@@ -243,13 +243,13 @@ export default function ConnectDevice() {
     try {
       handleScanForDevices();
       Sentry.addBreadcrumb({
-        category: "live_tracking",
-        message: "User initiated add more sensors",
-        level: "info",
+        category: 'live_tracking',
+        message: 'User initiated add more sensors',
+        level: 'info',
       });
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "live_tracking", action: "add_sensors" },
+        tags: { feature: 'live_tracking', action: 'add_sensors' },
       });
     }
   };
@@ -262,13 +262,13 @@ export default function ConnectDevice() {
     try {
       setShowDeviceModal(false);
       Sentry.addBreadcrumb({
-        category: "live_tracking",
-        message: "Device modal closed",
-        level: "info",
+        category: 'live_tracking',
+        message: 'Device modal closed',
+        level: 'info',
       });
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "live_tracking", action: "close_modal" },
+        tags: { feature: 'live_tracking', action: 'close_modal' },
       });
     }
   };
@@ -280,9 +280,9 @@ export default function ConnectDevice() {
   const onTogglePause = () => {
     setPaused((p) => !p);
     Sentry.addBreadcrumb({
-      category: "live_tracking",
-      message: `Session ${paused ? "resumed" : "paused"}`,
-      level: "info",
+      category: 'live_tracking',
+      message: `Session ${paused ? 'resumed' : 'paused'}`,
+      level: 'info',
     });
   };
 
@@ -294,13 +294,13 @@ export default function ConnectDevice() {
     try {
       handleScanForDevices();
       Sentry.addBreadcrumb({
-        category: "live_tracking",
-        message: "Device scan refreshed",
-        level: "info",
+        category: 'live_tracking',
+        message: 'Device scan refreshed',
+        level: 'info',
       });
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "live_tracking", action: "refresh" },
+        tags: { feature: 'live_tracking', action: 'refresh' },
       });
     }
   };
@@ -314,9 +314,9 @@ export default function ConnectDevice() {
     const secs = seconds % 60;
 
     if (hours > 0) {
-      return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     } else {
-      return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+      return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     }
   };
 
@@ -341,8 +341,8 @@ export default function ConnectDevice() {
 
       if (!hasAnyMetric) {
         Alert.alert(
-          "No Data",
-          "No live data was recorded yet. Please connect a sensor and try again."
+          'No Data',
+          'No live data was recorded yet. Please connect a sensor and try again.'
         );
         return;
       }
@@ -383,7 +383,7 @@ export default function ConnectDevice() {
       );
 
       const payload = {
-        sessionTitle: "Personal Training Session",
+        sessionTitle: 'Personal Training Session',
         metrics: {
           heartRate: hrAvg,
           cadence: cadenceAvg,
@@ -399,18 +399,18 @@ export default function ConnectDevice() {
       };
 
       // Save to Firestore
-      await addDoc(collection(DB, "sessionSummaries"), payload);
+      await addDoc(collection(DB, 'sessionSummaries'), payload);
 
       Alert.alert(
-        "Summary Saved",
+        'Summary Saved',
         `Session completed!\n\nDuration: ${formatTimeDuration(durationSeconds)}\nAvg Heart Rate: ${hrAvg} bpm\nAvg Speed: ${speedAvg} km/h\nDistance: ${distance} km`,
-        [{ text: "OK" }]
+        [{ text: 'OK' }]
       );
 
       Sentry.addBreadcrumb({
-        category: "live_tracking",
-        message: "Session summary saved successfully",
-        level: "info",
+        category: 'live_tracking',
+        message: 'Session summary saved successfully',
+        level: 'info',
         data: {
           duration: durationSeconds,
           deviceCount: connectedDevices.length,
@@ -420,14 +420,14 @@ export default function ConnectDevice() {
       // Cleanup
       await handleDisconnectAll();
     } catch (error) {
-      console.error("Failed to save summary:", error);
+      console.error('Failed to save summary:', error);
       Sentry.captureException(error, {
-        tags: { feature: "live_tracking", action: "save_summary" },
+        tags: { feature: 'live_tracking', action: 'save_summary' },
       });
       Alert.alert(
-        "Save Failed",
-        "Could not save the summary. Please try again.",
-        [{ text: "OK" }]
+        'Save Failed',
+        'Could not save the summary. Please try again.',
+        [{ text: 'OK' }]
       );
     }
   };
@@ -438,20 +438,20 @@ export default function ConnectDevice() {
    */
   const handleEndSession = async () => {
     Alert.alert(
-      "End Session",
-      "Do you want to save this session before ending?",
+      'End Session',
+      'Do you want to save this session before ending?',
       [
         {
-          text: "Cancel",
-          style: "cancel",
+          text: 'Cancel',
+          style: 'cancel',
         },
         {
-          text: "End Without Saving",
-          style: "destructive",
+          text: 'End Without Saving',
+          style: 'destructive',
           onPress: handleDisconnectAll,
         },
         {
-          text: "Save & End",
+          text: 'Save & End',
           onPress: endTrackingAndSave,
         },
       ]
@@ -471,11 +471,11 @@ export default function ConnectDevice() {
       >
         <Animated.View style={{ opacity: fadeAnim }}>
           {/* Header Section */}
-          <View className="mt-5 mb-8">
-            <Text className="text-3xl font-bold text-gray-900 mb-2 tracking-tight">
+          <View className="mb-8 mt-5">
+            <Text className="mb-2 text-3xl font-bold tracking-tight text-gray-900">
               Connect Devices
             </Text>
-            <Text className="text-base text-gray-600 font-medium">
+            <Text className="text-base font-medium text-gray-600">
               {currentDate}
             </Text>
           </View>
@@ -491,109 +491,109 @@ export default function ConnectDevice() {
               />
 
               {/* Status Card */}
-              <View className="bg-white rounded-2xl p-5 flex-row items-center shadow-sm mt-4">
+              <View className="mt-4 flex-row items-center rounded-2xl bg-white p-5 shadow-sm">
                 <View
-                  className="w-12 h-12 rounded-full items-center justify-center mr-4"
+                  className="mr-4 h-12 w-12 items-center justify-center rounded-full"
                   style={{
                     backgroundColor:
-                      trackingStatus === "connected"
-                        ? "#d1fae5"
-                        : trackingStatus === "connecting"
-                          ? "#fef3c7"
-                          : "#fee2e2",
+                      trackingStatus === 'connected'
+                        ? '#d1fae5'
+                        : trackingStatus === 'connecting'
+                          ? '#fef3c7'
+                          : '#fee2e2',
                   }}
                 >
                   <Text
                     className="text-2xl font-semibold"
                     style={{
                       color:
-                        trackingStatus === "connected"
-                          ? "#10b981"
-                          : trackingStatus === "connecting"
-                            ? "#f59e0b"
-                            : "#ef4444",
+                        trackingStatus === 'connected'
+                          ? '#10b981'
+                          : trackingStatus === 'connecting'
+                            ? '#f59e0b'
+                            : '#ef4444',
                     }}
                   >
-                    {trackingStatus === "connected"
-                      ? "✓"
-                      : trackingStatus === "connecting"
-                        ? "⟳"
-                        : "✕"}
+                    {trackingStatus === 'connected'
+                      ? '✓'
+                      : trackingStatus === 'connecting'
+                        ? '⟳'
+                        : '✕'}
                   </Text>
                 </View>
                 <View className="flex-1">
-                  <Text className="text-lg font-semibold text-gray-900 mb-1">
-                    {trackingStatus === "connected"
+                  <Text className="mb-1 text-lg font-semibold text-gray-900">
+                    {trackingStatus === 'connected'
                       ? paused
-                        ? "Session Paused"
-                        : "Active Session"
-                      : trackingStatus === "connecting"
-                        ? "Connecting..."
-                        : "Disconnected"}
+                        ? 'Session Paused'
+                        : 'Active Session'
+                      : trackingStatus === 'connecting'
+                        ? 'Connecting...'
+                        : 'Disconnected'}
                   </Text>
                   <Text className="text-sm text-gray-600">
                     {connectedDevices.length} device
-                    {connectedDevices.length !== 1 ? "s" : ""} monitoring
+                    {connectedDevices.length !== 1 ? 's' : ''} monitoring
                   </Text>
                 </View>
               </View>
 
               {/* Live Data Grid */}
-              <View className="bg-white rounded-2xl p-5 mt-4 shadow-sm">
-                <Text className="text-lg font-semibold text-gray-900 mb-4">
+              <View className="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+                <Text className="mb-4 text-lg font-semibold text-gray-900">
                   Live Metrics
                 </Text>
-                <View className="flex-row justify-between mb-4">
-                  <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
-                    <Text className="text-xs text-gray-600 font-medium mb-2">
+                <View className="mb-4 flex-row justify-between">
+                  <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
+                    <Text className="mb-2 text-xs font-medium text-gray-600">
                       Heart Rate
                     </Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {liveData.heartRate > 0
                         ? `${liveData.heartRate} bpm`
-                        : "--"}
+                        : '--'}
                     </Text>
                   </View>
-                  <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
-                    <Text className="text-xs text-gray-600 font-medium mb-2">
+                  <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
+                    <Text className="mb-2 text-xs font-medium text-gray-600">
                       Speed
                     </Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {liveData.speed > 0
                         ? `${liveData.speed.toFixed(1)} km/h`
-                        : "--"}
+                        : '--'}
                     </Text>
                   </View>
                 </View>
-                <View className="flex-row justify-between mb-4">
-                  <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
-                    <Text className="text-xs text-gray-600 font-medium mb-2">
+                <View className="mb-4 flex-row justify-between">
+                  <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
+                    <Text className="mb-2 text-xs font-medium text-gray-600">
                       Power
                     </Text>
                     <Text className="text-xl font-bold text-gray-900">
-                      {liveData.power > 0 ? `${liveData.power} W` : "--"}
+                      {liveData.power > 0 ? `${liveData.power} W` : '--'}
                     </Text>
                   </View>
-                  <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
-                    <Text className="text-xs text-gray-600 font-medium mb-2">
+                  <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
+                    <Text className="mb-2 text-xs font-medium text-gray-600">
                       Cadence
                     </Text>
                     <Text className="text-xl font-bold text-gray-900">
-                      {liveData.cadence > 0 ? `${liveData.cadence} rpm` : "--"}
+                      {liveData.cadence > 0 ? `${liveData.cadence} rpm` : '--'}
                     </Text>
                   </View>
                 </View>
                 <View className="flex-row justify-between">
-                  <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
-                    <Text className="text-xs text-gray-600 font-medium mb-2">
+                  <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
+                    <Text className="mb-2 text-xs font-medium text-gray-600">
                       Time
                     </Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {formatTimeDuration(liveData.timeDuration)}
                     </Text>
                   </View>
-                  <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
-                    <Text className="text-xs text-gray-600 font-medium mb-2">
+                  <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
+                    <Text className="mb-2 text-xs font-medium text-gray-600">
                       Devices
                     </Text>
                     <Text className="text-xl font-bold text-gray-900">
@@ -604,52 +604,52 @@ export default function ConnectDevice() {
               </View>
 
               {/* Control Buttons */}
-              <View className="flex-row mt-4 gap-3">
+              <View className="mt-4 flex-row gap-3">
                 <TouchableOpacity
-                  className="flex-1 flex-row items-center justify-center py-3.5 px-4 rounded-xl bg-amber-100 shadow-sm"
+                  className="flex-1 flex-row items-center justify-center rounded-xl bg-amber-100 px-4 py-3.5 shadow-sm"
                   onPress={onTogglePause}
                   activeOpacity={0.8}
                 >
                   <Icon as={paused ? Play : Pause} size={20} color="#f59e0b" />
-                  <Text className="text-base font-semibold ml-2 text-amber-600">
-                    {paused ? "Resume" : "Pause"}
+                  <Text className="ml-2 text-base font-semibold text-amber-600">
+                    {paused ? 'Resume' : 'Pause'}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  className="flex-1 flex-row items-center justify-center py-3.5 px-4 rounded-xl bg-blue-100 shadow-sm"
+                  className="flex-1 flex-row items-center justify-center rounded-xl bg-blue-100 px-4 py-3.5 shadow-sm"
                   onPress={onRefresh}
                   activeOpacity={0.8}
                 >
                   <Icon as={RefreshCw} size={20} color="#3b82f6" />
-                  <Text className="text-base font-semibold ml-2 text-blue-600">
+                  <Text className="ml-2 text-base font-semibold text-blue-600">
                     Refresh
                   </Text>
                 </TouchableOpacity>
               </View>
             </View>
           ) : (
-            <View className="bg-white rounded-3xl p-10 items-center mb-6 shadow-sm">
-              <View className="w-20 h-20 rounded-full bg-gray-100 items-center justify-center mb-5">
+            <View className="mb-6 items-center rounded-3xl bg-white p-10 shadow-sm">
+              <View className="mb-5 h-20 w-20 items-center justify-center rounded-full bg-gray-100">
                 <Text className="text-4xl">📡</Text>
               </View>
-              <Text className="text-xl font-semibold text-gray-900 mb-2">
+              <Text className="mb-2 text-xl font-semibold text-gray-900">
                 No Devices Connected
               </Text>
-              <Text className="text-base text-gray-600 text-center mb-7 px-5">
+              <Text className="mb-7 px-5 text-center text-base text-gray-600">
                 {isScanning
-                  ? "Searching for nearby devices..."
-                  : "Start by scanning for Bluetooth devices"}
+                  ? 'Searching for nearby devices...'
+                  : 'Start by scanning for Bluetooth devices'}
               </Text>
 
               <TouchableOpacity
-                className={`py-4 px-8 rounded-xl shadow-md ${
-                  isScanning ? "bg-gray-600" : "bg-blue-500"
+                className={`rounded-xl px-8 py-4 shadow-md ${
+                  isScanning ? 'bg-gray-600' : 'bg-blue-500'
                 }`}
                 onPress={handleScanForDevices}
                 activeOpacity={0.8}
               >
-                <Text className="text-white text-base font-semibold">
-                  {isScanning ? "⏸ Stop Scanning" : "🔍 Scan for Devices"}
+                <Text className="text-base font-semibold text-white">
+                  {isScanning ? '⏸ Stop Scanning' : '🔍 Scan for Devices'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -664,37 +664,37 @@ export default function ConnectDevice() {
           />
 
           {/* Instructions Card */}
-          <View className="bg-white rounded-3xl p-6 mb-6 shadow-sm">
-            <View className="flex-row items-center mb-5">
-              <Text className="text-2xl mr-3">💡</Text>
+          <View className="mb-6 rounded-3xl bg-white p-6 shadow-sm">
+            <View className="mb-5 flex-row items-center">
+              <Text className="mr-3 text-2xl">💡</Text>
               <Text className="text-lg font-semibold text-gray-900">
                 Quick Guide
               </Text>
             </View>
 
-            <View className="flex-row items-start mb-4">
-              <View className="w-7 h-7 rounded-full bg-blue-50 items-center justify-center mr-3 mt-0.5">
+            <View className="mb-4 flex-row items-start">
+              <View className="mr-3 mt-0.5 h-7 w-7 items-center justify-center rounded-full bg-blue-50">
                 <Text className="text-sm font-semibold text-blue-600">1</Text>
               </View>
-              <Text className="flex-1 text-base text-gray-700 leading-6">
+              <Text className="flex-1 text-base leading-6 text-gray-700">
                 Turn on your Bluetooth device and enable pairing mode
               </Text>
             </View>
 
-            <View className="flex-row items-start mb-4">
-              <View className="w-7 h-7 rounded-full bg-blue-50 items-center justify-center mr-3 mt-0.5">
+            <View className="mb-4 flex-row items-start">
+              <View className="mr-3 mt-0.5 h-7 w-7 items-center justify-center rounded-full bg-blue-50">
                 <Text className="text-sm font-semibold text-blue-600">2</Text>
               </View>
-              <Text className="flex-1 text-base text-gray-700 leading-6">
+              <Text className="flex-1 text-base leading-6 text-gray-700">
                 Tap &quot;Scan for Devices&quot; to find nearby sensors
               </Text>
             </View>
 
             <View className="flex-row items-start">
-              <View className="w-7 h-7 rounded-full bg-blue-50 items-center justify-center mr-3 mt-0.5">
+              <View className="mr-3 mt-0.5 h-7 w-7 items-center justify-center rounded-full bg-blue-50">
                 <Text className="text-sm font-semibold text-blue-600">3</Text>
               </View>
-              <Text className="flex-1 text-base text-gray-700 leading-6">
+              <Text className="flex-1 text-base leading-6 text-gray-700">
                 Select and connect your device to begin monitoring
               </Text>
             </View>
@@ -703,11 +703,11 @@ export default function ConnectDevice() {
           {/* End Session Button */}
           {connectedDevices.length > 0 && isSessionActive && (
             <TouchableOpacity
-              className="bg-red-500 p-4.5 rounded-2xl items-center shadow-md"
+              className="p-4.5 items-center rounded-2xl bg-red-500 shadow-md"
               onPress={handleEndSession}
               activeOpacity={0.8}
             >
-              <Text className="text-white text-lg font-semibold">
+              <Text className="text-lg font-semibold text-white">
                 End Tracking & Save Summary
               </Text>
             </TouchableOpacity>

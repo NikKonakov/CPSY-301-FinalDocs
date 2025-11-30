@@ -12,8 +12,8 @@
  * - Local state management (no Firebase for now)
  */
 
-import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-import React, { useState } from "react";
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import React, { useState } from 'react';
 import {
   ScrollView,
   Text,
@@ -23,10 +23,10 @@ import {
   Alert,
   ActivityIndicator,
   Image,
-} from "react-native";
-import * as ImagePicker from "expo-image-picker";
-import { useNavigation } from "@react-navigation/native";
-import { useTheme } from "@/context/themeContext";
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '@/context/themeContext';
 
 /**
  * Form validation helper functions
@@ -42,10 +42,10 @@ export default function SignUpAsCoach() {
   const navigation = useNavigation();
 
   const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phoneNumber: "",
-    bio: "",
+    name: '',
+    email: '',
+    phoneNumber: '',
+    bio: '',
     photoUri: null as string | null,
   });
 
@@ -53,9 +53,9 @@ export default function SignUpAsCoach() {
   const [isLoading, setIsLoading] = useState(false);
 
   const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
 
-  const placeholderColor = isDark ? "#9CA3AF" : "#888";
+  const placeholderColor = isDark ? '#9CA3AF' : '#888';
 
   /**
    * handleChange - Updates form field and clears its error
@@ -63,7 +63,7 @@ export default function SignUpAsCoach() {
   const handleChange = (key: string, value: string) => {
     setForm({ ...form, [key]: value });
     if (errors[key]) {
-      setErrors({ ...errors, [key]: "" });
+      setErrors({ ...errors, [key]: '' });
     }
   };
 
@@ -75,25 +75,25 @@ export default function SignUpAsCoach() {
     const newErrors: Record<string, string> = {};
 
     if (!validators.required(form.name)) {
-      newErrors.name = "Full name is required";
+      newErrors.name = 'Full name is required';
     }
 
     if (!validators.required(form.email)) {
-      newErrors.email = "Email is required";
+      newErrors.email = 'Email is required';
     } else if (!validators.email(form.email)) {
-      newErrors.email = "Please enter a valid email address";
+      newErrors.email = 'Please enter a valid email address';
     }
 
     if (!validators.required(form.phoneNumber)) {
-      newErrors.phoneNumber = "Phone number is required";
+      newErrors.phoneNumber = 'Phone number is required';
     } else if (!validators.phone(form.phoneNumber)) {
-      newErrors.phoneNumber = "Please enter a valid phone number";
+      newErrors.phoneNumber = 'Please enter a valid phone number';
     }
 
     if (!validators.required(form.bio)) {
-      newErrors.bio = "Bio is required";
+      newErrors.bio = 'Bio is required';
     } else if (!validators.minLength(form.bio, 50)) {
-      newErrors.bio = "Bio must be at least 50 characters";
+      newErrors.bio = 'Bio must be at least 50 characters';
     }
 
     setErrors(newErrors);
@@ -116,19 +116,17 @@ export default function SignUpAsCoach() {
         setForm({ ...form, photoUri: result.assets[0].uri });
       }
     } catch (error) {
-      Alert.alert("Error", "Failed to pick image");
+      Alert.alert('Error', 'Failed to pick image');
     }
   };
 
   /**
    * showToast - Shows success/error notification
    */
-  const showToast = (type: "success" | "error", message: string) => {
-    Alert.alert(
-      type === "success" ? "Success! 🎉" : "Error",
-      message,
-      [{ text: "OK" }]
-    );
+  const showToast = (type: 'success' | 'error', message: string) => {
+    Alert.alert(type === 'success' ? 'Success! 🎉' : 'Error', message, [
+      { text: 'OK' },
+    ]);
   };
 
   /**
@@ -137,7 +135,7 @@ export default function SignUpAsCoach() {
   const handleSubmit = async () => {
     // Validate form
     if (!validateForm()) {
-      showToast("error", "Please fix the errors in the form");
+      showToast('error', 'Please fix the errors in the form');
       return;
     }
 
@@ -154,25 +152,25 @@ export default function SignUpAsCoach() {
         phoneNumber: form.phoneNumber.trim(),
         bio: form.bio.trim(),
         photoUri: form.photoUri,
-        status: "pending",
+        status: 'pending',
         submittedAt: new Date().toISOString(),
       };
 
       // Log to console (replace with actual API call later)
-      console.log("Coach Application Submitted:", coachApplication);
+      console.log('Coach Application Submitted:', coachApplication);
 
       // Show success message
       showToast(
-        "success",
+        'success',
         "Application submitted successfully! We'll review it soon and get back to you."
       );
 
       // Reset form
       setForm({
-        name: "",
-        email: "",
-        phoneNumber: "",
-        bio: "",
+        name: '',
+        email: '',
+        phoneNumber: '',
+        bio: '',
         photoUri: null,
       });
 
@@ -181,8 +179,8 @@ export default function SignUpAsCoach() {
         navigation.goBack();
       }, 2000);
     } catch (error) {
-      console.error("Submission error:", error);
-      showToast("error", "Failed to submit application. Please try again.");
+      console.error('Submission error:', error);
+      showToast('error', 'Failed to submit application. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -190,39 +188,32 @@ export default function SignUpAsCoach() {
 
   return (
     <ScrollView
-      className={`flex-grow p-5 ${
-        isDark ? "bg-slate-950" : "bg-gray-50"
-      }`}
+      className={`flex-grow p-5 ${isDark ? 'bg-slate-950' : 'bg-gray-50'}`}
       contentContainerStyle={{
-        justifyContent: "center",
-        alignItems: "center",
+        justifyContent: 'center',
+        alignItems: 'center',
         paddingTop: 48,
       }}
     >
       <View
-        className={`w-[90%] rounded-2xl p-6 items-center shadow-lg ${
-          isDark ? "bg-slate-900" : "bg-white"
+        className={`w-[90%] items-center rounded-2xl p-6 shadow-lg ${
+          isDark ? 'bg-slate-900' : 'bg-white'
         }`}
       >
         {/* Whistle Icon */}
-        <Icon
-          name="whistle"
-          size={64}
-          color="#468189"
-          className="mb-2"
-        />
+        <Icon name="whistle" size={64} color="#468189" className="mb-2" />
 
         <Text
-          className={`text-2xl font-bold mb-1 ${
-            isDark ? "text-slate-50" : "text-black"
+          className={`mb-1 text-2xl font-bold ${
+            isDark ? 'text-slate-50' : 'text-black'
           }`}
         >
           Sign Up as a Coach
         </Text>
 
         <Text
-          className={`text-sm text-center mb-5 ${
-            isDark ? "text-slate-300" : "text-gray-500"
+          className={`mb-5 text-center text-sm ${
+            isDark ? 'text-slate-300' : 'text-gray-500'
           }`}
         >
           Help athletes reach their goals by joining TrackPeloton as a certified
@@ -238,18 +229,18 @@ export default function SignUpAsCoach() {
           {form.photoUri ? (
             <Image
               source={{ uri: form.photoUri }}
-              className="w-[120px] h-[120px] rounded-full"
+              className="h-[120px] w-[120px] rounded-full"
             />
           ) : (
             <View
-              className={`w-[120px] h-[120px] rounded-full justify-center items-center border-2 border-dashed ${
+              className={`h-[120px] w-[120px] items-center justify-center rounded-full border-2 border-dashed ${
                 isDark
-                  ? "bg-slate-800 border-[#468189]"
-                  : "bg-gray-100 border-[#468189]"
+                  ? 'border-[#468189] bg-slate-800'
+                  : 'border-[#468189] bg-gray-100'
               }`}
             >
               <Icon name="camera-plus" size={32} color="#468189" />
-              <Text className="mt-2 text-[#468189] text-sm font-semibold">
+              <Text className="mt-2 text-sm font-semibold text-[#468189]">
                 Add Photo
               </Text>
             </View>
@@ -258,32 +249,34 @@ export default function SignUpAsCoach() {
 
         {/* Full Name Input */}
         <TextInput
-          className={`rounded-xl p-3 mb-1 text-base w-full border ${
-            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
-            : "bg-gray-100 text-black border-transparent"
-          } ${errors.name ? "border-red-500" : ""}`}
+          className={`mb-1 w-full rounded-xl border p-3 text-base ${
+            isDark
+              ? 'border-slate-600 bg-slate-900 text-slate-100'
+              : 'border-transparent bg-gray-100 text-black'
+          } ${errors.name ? 'border-red-500' : ''}`}
           placeholder="Full Name *"
           value={form.name}
-          onChangeText={(v) => handleChange("name", v)}
+          onChangeText={(v) => handleChange('name', v)}
           placeholderTextColor={placeholderColor}
           editable={!isLoading}
         />
 
         {errors.name && (
-          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
             {errors.name}
           </Text>
         )}
 
         {/* Email Input */}
         <TextInput
-          className={`rounded-xl p-3 mb-1 text-base w-full border ${
-            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
-            : "bg-gray-100 text-black border-transparent"
-          } ${errors.email ? "border-red-500" : ""}`}
+          className={`mb-1 w-full rounded-xl border p-3 text-base ${
+            isDark
+              ? 'border-slate-600 bg-slate-900 text-slate-100'
+              : 'border-transparent bg-gray-100 text-black'
+          } ${errors.email ? 'border-red-500' : ''}`}
           placeholder="Email *"
           value={form.email}
-          onChangeText={(v) => handleChange("email", v)}
+          onChangeText={(v) => handleChange('email', v)}
           keyboardType="email-address"
           autoCapitalize="none"
           placeholderTextColor={placeholderColor}
@@ -291,41 +284,43 @@ export default function SignUpAsCoach() {
         />
 
         {errors.email && (
-          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
             {errors.email}
           </Text>
         )}
 
         {/* Phone Number Input */}
         <TextInput
-          className={`rounded-xl p-3 mb-1 text-base w-full border ${
-            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
-            : "bg-gray-100 text-black border-transparent"
-          } ${errors.phoneNumber ? "border-red-500" : ""}`}
+          className={`mb-1 w-full rounded-xl border p-3 text-base ${
+            isDark
+              ? 'border-slate-600 bg-slate-900 text-slate-100'
+              : 'border-transparent bg-gray-100 text-black'
+          } ${errors.phoneNumber ? 'border-red-500' : ''}`}
           placeholder="Phone Number *"
           value={form.phoneNumber}
-          onChangeText={(v) => handleChange("phoneNumber", v)}
+          onChangeText={(v) => handleChange('phoneNumber', v)}
           keyboardType="phone-pad"
           placeholderTextColor={placeholderColor}
           editable={!isLoading}
         />
 
         {errors.phoneNumber && (
-          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
             {errors.phoneNumber}
           </Text>
         )}
 
         {/* Bio Input */}
         <TextInput
-          className={`rounded-xl p-3 mb-1 text-base w-full h-24 border ${
-            isDark ? "bg-slate-900 text-slate-100 border-slate-600"
-            : "bg-gray-100 text-black border-transparent"
-          } ${errors.bio ? "border-red-500" : ""}`}
-          style={{ textAlignVertical: "top" }}
+          className={`mb-1 h-24 w-full rounded-xl border p-3 text-base ${
+            isDark
+              ? 'border-slate-600 bg-slate-900 text-slate-100'
+              : 'border-transparent bg-gray-100 text-black'
+          } ${errors.bio ? 'border-red-500' : ''}`}
+          style={{ textAlignVertical: 'top' }}
           placeholder="Short Bio (minimum 50 characters) *"
           value={form.bio}
-          onChangeText={(v) => handleChange("bio", v)}
+          onChangeText={(v) => handleChange('bio', v)}
           multiline
           numberOfLines={4}
           placeholderTextColor={placeholderColor}
@@ -333,13 +328,13 @@ export default function SignUpAsCoach() {
         />
 
         {errors.bio && (
-          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
             {errors.bio}
           </Text>
         )}
         <Text
-          className={`self-end text-xs mb-2 ${
-            isDark ? "text-slate-400" : "text-gray-500"
+          className={`mb-2 self-end text-xs ${
+            isDark ? 'text-slate-400' : 'text-gray-500'
           }`}
         >
           {form.bio.length} characters
@@ -347,8 +342,8 @@ export default function SignUpAsCoach() {
 
         {/* Submit Button */}
         <TouchableOpacity
-          className={`rounded-xl py-3.5 px-10 mt-2 min-w-[200px] shadow ${
-            isLoading ? "bg-gray-400" : "bg-[#468189]"
+          className={`mt-2 min-w-[200px] rounded-xl px-10 py-3.5 shadow ${
+            isLoading ? 'bg-gray-400' : 'bg-[#468189]'
           }`}
           onPress={handleSubmit}
           disabled={isLoading}
@@ -356,7 +351,7 @@ export default function SignUpAsCoach() {
           {isLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text className="text-white text-base font-semibold text-center">
+            <Text className="text-center text-base font-semibold text-white">
               Submit Application
             </Text>
           )}
@@ -364,7 +359,7 @@ export default function SignUpAsCoach() {
 
         <Text
           className={`mt-3 text-xs italic ${
-            isDark ? "text-slate-400" : "text-gray-500"
+            isDark ? 'text-slate-400' : 'text-gray-500'
           }`}
         >
           * Required fields

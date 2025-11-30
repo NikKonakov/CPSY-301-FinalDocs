@@ -1,14 +1,19 @@
-import { liveTrackingStyles } from "@/_utils/css";
-import * as Sentry from "@sentry/react-native";
-import React from "react";
-import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { liveTrackingStyles } from '@/_utils/css';
+import * as Sentry from '@sentry/react-native';
+import React from 'react';
+import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+
+interface BLEDevice {
+  id: string;
+  name?: string;
+}
 
 interface DeviceModalProps {
   visible: boolean;
-  devices: any[];
+  devices: BLEDevice[];
   isScanning: boolean;
   onClose: () => void;
-  onConnectDevice: (device: any) => void;
+  onConnectDevice: (device: BLEDevice) => void;
 }
 
 const DeviceModal: React.FC<DeviceModalProps> = ({
@@ -18,12 +23,12 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
   onClose,
   onConnectDevice,
 }) => {
-  const handleConnect = (device: any) => {
+  const handleConnect = (device: BLEDevice) => {
     try {
       onConnectDevice(device);
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { component: "DeviceModal", action: "connect" },
+        tags: { component: 'DeviceModal', action: 'connect' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
     }
@@ -53,11 +58,11 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
           <View style={liveTrackingStyles.modalContent}>
             <Text style={liveTrackingStyles.scanStatusText}>
               {isScanning
-                ? "Scanning for Bluetooth devices..."
-                : "Scan completed"}
+                ? 'Scanning for Bluetooth devices...'
+                : 'Scan completed'}
             </Text>
             <Text style={liveTrackingStyles.deviceCountText}>
-              Found {devices.length} device{devices.length !== 1 ? "s" : ""}
+              Found {devices.length} device{devices.length !== 1 ? 's' : ''}
             </Text>
 
             {devices.length > 0 ? (
@@ -70,7 +75,7 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
                   >
                     <View style={liveTrackingStyles.modalDeviceInfo}>
                       <Text style={liveTrackingStyles.modalDeviceName}>
-                        {device.name || "Unknown Device"}
+                        {device.name || 'Unknown Device'}
                       </Text>
                       <Text style={liveTrackingStyles.modalDeviceId}>
                         ID: {device.id}

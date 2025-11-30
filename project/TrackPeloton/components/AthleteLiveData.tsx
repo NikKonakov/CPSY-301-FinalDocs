@@ -1,18 +1,18 @@
 /**
  * @fileoverview AthleteLiveData Component
- * 
+ *
  * Fetches and displays liveData from Firebase for a selected athlete.
  * Polls every 2 seconds to read data (read-only).
  * Matches athleteId with the liveData document ID.
- * 
+ *
  * Only fetches data when an athlete is selected from the dropdown.
  */
 
-import { formatTimeDuration } from "@/_utils/bleDataParsers";
-import { getDocument } from "@/firebase/firestoreFunctions";
-import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
-import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
+import { formatTimeDuration } from '@/_utils/bleDataParsers';
+import { getDocument } from '@/firebase/firestoreFunctions';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 
 interface LiveDataMetrics {
   heartRate: number;
@@ -40,11 +40,11 @@ interface AthleteLiveDataProps {
 
 /**
  * AthleteLiveData Component
- * 
+ *
  * Fetches liveData from Firebase every 2 seconds for the selected athlete.
  * The document ID in the liveData collection should match the athleteId.
  * Only reads data (no writes) - read-only operation.
- * 
+ *
  * @param {AthleteLiveDataProps} props - Component props
  * @returns {JSX.Element} Live data display component
  */
@@ -52,7 +52,7 @@ export default function AthleteLiveData({
   athleteId,
   onDataUpdate,
   showLoading = true,
-  containerClassName = "mb-4",
+  containerClassName = 'mb-4',
   showEmptyState = true,
   paused = false,
 }: AthleteLiveDataProps) {
@@ -60,7 +60,7 @@ export default function AthleteLiveData({
   const [loading, setLoading] = useState(true);
   const [hasData, setHasData] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Ref to store interval ID for cleanup
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -74,16 +74,18 @@ export default function AthleteLiveData({
       console.log(`[AthleteLiveData] ⏸️ Fetching paused - skipping fetch`);
       return;
     }
-    
+
     if (!athleteId) {
       return;
     }
 
     try {
-      console.log(`[AthleteLiveData] Fetching liveData for athlete: ${athleteId}`);
-      
+      console.log(
+        `[AthleteLiveData] Fetching liveData for athlete: ${athleteId}`
+      );
+
       // Read data from Firebase (read-only)
-      const data = await getDocument<any>(athleteId, "liveData");
+      const data = await getDocument<any>(athleteId, 'liveData');
 
       if (data) {
         // Map Firebase data to component state
@@ -104,11 +106,13 @@ export default function AthleteLiveData({
         setHasData(true);
         setLoading(false);
         setError(null);
-        
+
         // Call callback to update parent component
         onDataUpdate?.(mappedData);
       } else {
-        console.log(`[AthleteLiveData] No liveData found for athlete ${athleteId}`);
+        console.log(
+          `[AthleteLiveData] No liveData found for athlete ${athleteId}`
+        );
         setHasData(false);
         setLoading(false);
         setLiveData(null);
@@ -116,8 +120,8 @@ export default function AthleteLiveData({
         onDataUpdate?.(null);
       }
     } catch (err: any) {
-      console.error("[AthleteLiveData] Error fetching liveData:", err);
-      setError(err.message || "Failed to fetch live data");
+      console.error('[AthleteLiveData] Error fetching liveData:', err);
+      setError(err.message || 'Failed to fetch live data');
       setHasData(false);
       setLoading(false);
       onDataUpdate?.(null);
@@ -136,7 +140,7 @@ export default function AthleteLiveData({
       setLoading(false);
       setError(null);
       onDataUpdate?.(null);
-      
+
       // Clear any existing interval
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
@@ -147,7 +151,9 @@ export default function AthleteLiveData({
 
     // If paused, don't start polling
     if (paused) {
-      console.log(`[AthleteLiveData] ⏸️ Polling paused - not starting interval`);
+      console.log(
+        `[AthleteLiveData] ⏸️ Polling paused - not starting interval`
+      );
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -155,7 +161,9 @@ export default function AthleteLiveData({
       return;
     }
 
-    console.log(`[AthleteLiveData] Setting up 2-second polling for athlete: ${athleteId}`);
+    console.log(
+      `[AthleteLiveData] Setting up 2-second polling for athlete: ${athleteId}`
+    );
     setLoading(true);
     setError(null);
 
@@ -166,19 +174,27 @@ export default function AthleteLiveData({
     intervalRef.current = setInterval(() => {
       // Check if paused before fetching
       if (paused) {
-        console.log(`[AthleteLiveData] ⏸️ Interval triggered but paused - skipping fetch`);
+        console.log(
+          `[AthleteLiveData] ⏸️ Interval triggered but paused - skipping fetch`
+        );
         return;
       }
-      console.log(`[AthleteLiveData] 2-second interval triggered, fetching data...`);
+      console.log(
+        `[AthleteLiveData] 2-second interval triggered, fetching data...`
+      );
       fetchLiveData();
     }, 2000); // Exactly 2 seconds
 
-    console.log(`[AthleteLiveData] Polling started - will update every 2 seconds`);
+    console.log(
+      `[AthleteLiveData] Polling started - will update every 2 seconds`
+    );
 
     // Cleanup: Clear interval when component unmounts or athlete changes
     return () => {
-      console.log(`[AthleteLiveData] Cleaning up polling for athlete: ${athleteId}`);
-      
+      console.log(
+        `[AthleteLiveData] Cleaning up polling for athlete: ${athleteId}`
+      );
+
       // Clear interval
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
@@ -191,9 +207,11 @@ export default function AthleteLiveData({
   if (loading && showLoading) {
     return (
       <View className={containerClassName}>
-        <View className="bg-white rounded-xl p-4 border border-gray-200 items-center">
+        <View className="items-center rounded-xl border border-gray-200 bg-white p-4">
           <ActivityIndicator size="small" color="#468189" />
-          <Text className="text-sm text-gray-600 mt-2">Loading live data...</Text>
+          <Text className="mt-2 text-sm text-gray-600">
+            Loading live data...
+          </Text>
         </View>
       </View>
     );
@@ -203,8 +221,8 @@ export default function AthleteLiveData({
   if (error) {
     return (
       <View className={containerClassName}>
-        <View className="bg-red-50 rounded-xl p-4 border border-red-200">
-          <Text className="text-sm text-red-600 text-center">
+        <View className="rounded-xl border border-red-200 bg-red-50 p-4">
+          <Text className="text-center text-sm text-red-600">
             Error: {error}
           </Text>
         </View>
@@ -217,8 +235,8 @@ export default function AthleteLiveData({
     if (showEmptyState) {
       return (
         <View className={containerClassName}>
-          <View className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-            <Text className="text-sm text-gray-600 text-center">
+          <View className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <Text className="text-center text-sm text-gray-600">
               Select an athlete to view live data
             </Text>
           </View>

@@ -9,17 +9,17 @@
  * @module app/_layout
  */
 
-import { PortalHost } from "@rn-primitives/portal";
-import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import "react-native-reanimated";
-import "../global.css";
+import { PortalHost } from '@rn-primitives/portal';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import 'react-native-reanimated';
+import '../global.css';
 
-import { SENTRY_DSN } from "@/constants/constants";
-import { SessionProvider, useSession } from "@/context/authContext";
-import { ThemeProvider } from "@/context/themeContext";
-import * as Sentry from "@sentry/react-native";
+import { SENTRY_DSN } from '@/constants/constants';
+import { SessionProvider, useSession } from '@/context/authContext';
+import { ThemeProvider } from '@/context/themeContext';
+import * as Sentry from '@sentry/react-native';
 
 /**
  * Sentry Configuration
@@ -51,7 +51,7 @@ Sentry.init({
  */
 export default Sentry.wrap(function RootLayout() {
   const [loaded] = useFonts({
-    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
+    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
 
   // Wait for fonts to load before rendering app (development only)
@@ -61,11 +61,11 @@ export default Sentry.wrap(function RootLayout() {
 
   return (
     <ThemeProvider>
-    <SessionProvider>
-      <PortalHost />
-      <RootLayoutNavigator />
-      <StatusBar style="auto" />
-    </SessionProvider>
+      <SessionProvider>
+        <PortalHost />
+        <RootLayoutNavigator />
+        <StatusBar style="auto" />
+      </SessionProvider>
     </ThemeProvider>
   );
 });

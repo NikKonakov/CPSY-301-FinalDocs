@@ -1,8 +1,8 @@
-import styles from "@/_utils/css";
-import React from "react";
-import { View } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
-import SessionCard, { SessionCardProps } from "./SessionCard";
+import styles from '@/_utils/css';
+import React from 'react';
+import { View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
+import SessionCard, { SessionCardProps } from './SessionCard';
 
 type SessionCardMapperProps = {
   sessionCards: SessionCardProps[];

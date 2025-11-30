@@ -56,39 +56,39 @@
  * @module app/(app)/(app-athlete)/home
  */
 
-import styles from "@/_utils/css";
-import { isNext7Days, isToday } from "@/_utils/dateHelpers";
-import { getRandomGreeting } from "@/_utils/randomGreeting";
-import GreetingRow from "@/components/GreetingRow";
-import { SessionCardProps } from "@/components/SessionCard";
-import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
-import SessionFilters from "@/components/SessionFilters";
+import styles from '@/_utils/css';
+import { isNext7Days, isToday } from '@/_utils/dateHelpers';
+import { getRandomGreeting } from '@/_utils/randomGreeting';
+import GreetingRow from '@/components/GreetingRow';
+import { SessionCardProps } from '@/components/SessionCard';
+import { SessionCardMapperByDate } from '@/components/SessionCardMapper';
+import SessionFilters from '@/components/SessionFilters';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordionAthlete";
-import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/authContext";
-import { useTheme } from "@/context/themeContext";
-import { DB, getDocuments } from "@/firebase/firestoreFunctions";
-import { useUpcomingSessionsForTeams } from "@/hooks/useTeamSessions";
-import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
-import { TeamSession } from "@/types/sessionTypes";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { collection, query, where } from "@react-native-firebase/firestore";
-import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
-import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+} from '@/components/ui/accordionAthlete';
+import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
+import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
+import { DB, getDocuments } from '@/firebase/firestoreFunctions';
+import { useUpcomingSessionsForTeams } from '@/hooks/useTeamSessions';
+import { FirebaseTeamSessionDoc } from '@/types/dbTypes';
+import { TeamSession } from '@/types/sessionTypes';
+import { FontAwesome6 } from '@expo/vector-icons';
+import { collection, query, where } from '@react-native-firebase/firestore';
+import { GoogleSignin, User } from '@react-native-google-signin/google-signin';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import {
   SafeAreaView,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
-} from "react-native";
-import WeeklyGoalScreen from "@/components/weekly-goal/WeeklyGoalUi";
+} from 'react-native';
+import WeeklyGoalScreen from '@/components/weekly-goal/WeeklyGoalUi';
 
 /**
  * mapFS - Transforms Firestore document to SessionCardProps
@@ -117,12 +117,12 @@ function mapFS(
   const end = doc?.endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: doc?.title ?? "TBD",
+    cardTitle: doc?.title ?? 'TBD',
     time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
     location: doc?.location
       ? { locationName: String(doc.location), latitude: 0, longitude: 0 }
-      : { locationName: "", latitude: 0, longitude: 0 },
-    coachNote: doc?.coachNote ?? "",
+      : { locationName: '', latitude: 0, longitude: 0 },
+    coachNote: doc?.coachNote ?? '',
     timeFormat: 24,
     permissionLevel: 1,
     isTracking: false,
@@ -182,8 +182,7 @@ export default function HomeScreen() {
 
   // Dark Mode
   const { theme } = useTheme();
-  const isDark = theme === "dark";
-
+  const isDark = theme === 'dark';
 
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
@@ -191,19 +190,19 @@ export default function HomeScreen() {
       if (USER_ID) {
         const ids = async () => {
           let docs = await getDocuments(
-            "teams",
+            'teams',
             query<TeamSession>(
-              collection(DB, "teams"),
-              where("memberIds", "array-contains", USER_ID)
+              collection(DB, 'teams'),
+              where('memberIds', 'array-contains', USER_ID)
             )
           );
           return docs.map((d) => d.id);
         };
-        console.log("Fetching team IDs", await ids());
-        console.log("UID:", USER_ID);
+        console.log('Fetching team IDs', await ids());
+        console.log('UID:', USER_ID);
         setTeamIds(await ids());
       } else {
-        console.log("No UID found, cannot fetch team IDs");
+        console.log('No UID found, cannot fetch team IDs');
         setTeamIds([]);
       }
     };
@@ -218,13 +217,13 @@ export default function HomeScreen() {
   );
 
   /** Randomized greeting message (changes per session) */
-  const [greeting] = useState<string>(getRandomGreeting("athlete"));
+  const [greeting] = useState<string>(getRandomGreeting('athlete'));
   if (IS_TEST_LOGGING_ENABLED) {
-    console.log("[ATHLETE HOME] Greeting:", greeting);
+    console.log('[ATHLETE HOME] Greeting:', greeting);
   }
 
   /** UI filter: TODAY (today only) or WEEK (next 7 days) */
-  const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
+  const [filter, setFilter] = useState<'TODAY' | 'WEEK'>('WEEK');
 
   /** Current time for tracking window calculation (updates every minute) */
   const [now, setNow] = useState(new Date());
@@ -251,7 +250,7 @@ export default function HomeScreen() {
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
     if (!cards?.length) return [];
-    if (filter === "TODAY") {
+    if (filter === 'TODAY') {
       return cards.filter(
         (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
       );
@@ -276,7 +275,7 @@ export default function HomeScreen() {
     const eventId = card?.meta?.eventId;
     // TODO: Route to athlete performance screen instead of coach
     router.push({
-      pathname: "/(app)/(app-coach)/performance",
+      pathname: '/(app)/(app-coach)/performance',
       params: eventId ? { sessionId: eventId } : {},
     });
   };
@@ -292,7 +291,7 @@ export default function HomeScreen() {
     const eventId = card?.meta?.eventId;
     if (!eventId) return;
     router.push({
-      pathname: "/calendar",
+      pathname: '/calendar',
       params: { focusEventId: eventId },
     });
   };
@@ -311,8 +310,8 @@ export default function HomeScreen() {
     return filteredCards.map((c) => {
       const start = c?.time?.startTime ? new Date(c.time.startTime) : null;
       const suffix = start
-        ? ` • ${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
-        : "";
+        ? ` • ${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+        : '';
       return {
         ...c,
         meta: (c as any).meta,
@@ -335,18 +334,18 @@ export default function HomeScreen() {
    *    - Session cards grouped by date
    *    - Empty state if no sessions
    */
-    return (
+  return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#ffffff" }}
+      style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContainer}
-        style={{ backgroundColor: isDark ? "#000000" : "#ffffff" }}
+        style={{ backgroundColor: isDark ? '#000000' : '#ffffff' }}
       >
         <View
           style={[
             styles.topContainer,
-            { backgroundColor: isDark ? "#000000" : "#ffffff" },
+            { backgroundColor: isDark ? '#000000' : '#ffffff' },
           ]}
         >
           {/* Personalized greeting */}
@@ -361,7 +360,7 @@ export default function HomeScreen() {
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>
                 <Text
-                  style={{ color: isDark ? "#f9fafb" : "#111827" }}
+                  style={{ color: isDark ? '#f9fafb' : '#111827' }}
                   className="text-lg font-medium"
                 >
                   Upcoming Sessions ({filteredCards.length})
@@ -379,7 +378,7 @@ export default function HomeScreen() {
                   {cardsForUI.length > 0 ? (
                     <SessionCardMapperByDate
                       childrenProps={{
-                        title: "Upcoming Sessions",
+                        title: 'Upcoming Sessions',
                         sessionCards: cardsForUI.map((c) => ({
                           ...c,
                           showActions: false,
@@ -392,17 +391,17 @@ export default function HomeScreen() {
                     /* Empty State - No sessions found */
                     <View className="flex flex-row items-center justify-center gap-2">
                       <Text
-                        style={{ color: isDark ? "#e5e7eb" : "#111827" }}
+                        style={{ color: isDark ? '#e5e7eb' : '#111827' }}
                         className="text-md text-center"
                       >
-                        {filter === "TODAY"
-                          ? "No sessions for Today"
-                          : "No sessions in the next 7 days"}
+                        {filter === 'TODAY'
+                          ? 'No sessions for Today'
+                          : 'No sessions in the next 7 days'}
                       </Text>
                       <FontAwesome6
                         name="beer-mug-empty"
                         size={14}
-                        color={isDark ? "white" : "black"}
+                        color={isDark ? 'white' : 'black'}
                       />
                     </View>
                   )}
@@ -413,7 +412,7 @@ export default function HomeScreen() {
             <AccordionItem value="bluetoothButton">
               <AccordionTrigger>
                 <Text
-                  style={{ color: isDark ? "#f9fafb" : "#111827" }}
+                  style={{ color: isDark ? '#f9fafb' : '#111827' }}
                   className="text-lg font-medium"
                 >
                   Bluetooth Data
@@ -422,14 +421,14 @@ export default function HomeScreen() {
               <AccordionContent>
                 <TouchableOpacity
                   onPress={() =>
-                    router.push("/(app)/(app-athlete)/connectDevice")
+                    router.push('/(app)/(app-athlete)/connectDevice')
                   }
-                  className={`p-4 rounded-lg mb-4 flex-row items-center justify-center gap-2 ${
-                    isDark ? "bg-teal-600" : "bg-blue-500"
+                  className={`mb-4 flex-row items-center justify-center gap-2 rounded-lg p-4 ${
+                    isDark ? 'bg-teal-600' : 'bg-blue-500'
                   }`}
                 >
                   <FontAwesome6 name="bluetooth" size={18} color="white" />
-                  <Text className="text-white font-semibold text-base">
+                  <Text className="text-base font-semibold text-white">
                     Connect Your Device
                   </Text>
                 </TouchableOpacity>
@@ -440,7 +439,7 @@ export default function HomeScreen() {
             <AccordionItem value="weeklyGoal">
               <AccordionTrigger>
                 <Text
-                  style={{ color: isDark ? "#f9fafb" : "#111827" }}
+                  style={{ color: isDark ? '#f9fafb' : '#111827' }}
                   className="text-lg font-medium"
                 >
                   Weekly Goals
@@ -450,7 +449,7 @@ export default function HomeScreen() {
                 {/* Weekly Goal Component */}
                 <View
                   className={`rounded-xl p-3 ${
-                    isDark ? "bg-slate-900" : "bg-white"
+                    isDark ? 'bg-slate-900' : 'bg-white'
                   }`}
                 >
                   <WeeklyGoalScreen />

@@ -1,6 +1,6 @@
-import { DeleteTeamOptions } from "@/firebase/firestoreTypes";
-import { AthleteListItem } from "@/types/athleteTypes";
-import { Team, TeamSession } from "@/types/teamsTypes";
+import { DeleteTeamOptions } from '@/firebase/firestoreTypes';
+import { AthleteListItem } from '@/types/athleteTypes';
+import { Team, TeamSession } from '@/types/teamsTypes';
 import firestore, {
   addDoc,
   arrayRemove,
@@ -22,15 +22,15 @@ import firestore, {
   updateDoc,
   where,
   writeBatch,
-} from "@react-native-firebase/firestore";
-import * as Sentry from "@sentry/react-native";
+} from '@react-native-firebase/firestore';
+import * as Sentry from '@sentry/react-native';
 import {
   FirebaseBaseDocument,
   FirebaseDocumentSnapshot,
   FirebaseReturnedDocument,
   FirebaseTeamSessionDoc,
   IConvertDataToDBFormat,
-} from "../types/dbTypes";
+} from '../types/dbTypes';
 
 // ============================================================================
 // FIRESTORE FUNCTION CALL TRACKING
@@ -118,7 +118,7 @@ function trackFunctionCall(functionName: string, details?: any) {
 
   console.log(
     `[Firestore] ${functionName} called (${firestoreCallCounts[functionName]}x)`,
-    details ? details : ""
+    details ? details : ''
   );
 }
 
@@ -165,7 +165,7 @@ export function resetFirestoreCallCounts() {
   Object.keys(firestoreCallCounts).forEach((key) => {
     firestoreCallCounts[key] = 0;
   });
-  console.log("[Firestore] Call counters reset");
+  console.log('[Firestore] Call counters reset');
 }
 
 /**
@@ -199,26 +199,26 @@ export function resetFirestoreCallCounts() {
  * // ========================================
  */
 export function logFirestoreCallSummary() {
-  console.log("========================================");
-  console.log("FIRESTORE FUNCTION CALL SUMMARY");
-  console.log("========================================");
+  console.log('========================================');
+  console.log('FIRESTORE FUNCTION CALL SUMMARY');
+  console.log('========================================');
 
   const sortedCounts = Object.entries(firestoreCallCounts)
     .sort((a, b) => b[1] - a[1])
     .filter(([, count]) => count > 0);
 
   if (sortedCounts.length === 0) {
-    console.log("No Firestore functions have been called yet.");
+    console.log('No Firestore functions have been called yet.');
   } else {
     sortedCounts.forEach(([name, count]) => {
       console.log(`${name.padEnd(35)} : ${count}x`);
     });
 
     const total = sortedCounts.reduce((sum, [, count]) => sum + count, 0);
-    console.log("----------------------------------------");
+    console.log('----------------------------------------');
     console.log(`TOTAL CALLS: ${total}`);
   }
-  console.log("========================================");
+  console.log('========================================');
 }
 
 // ============================================================================
@@ -235,7 +235,7 @@ export function logFirestoreCallSummary() {
 //
 // See firebase/FIRESTORE_LOGGING.md for complete documentation.
 // ============================================================================
-if (typeof global !== "undefined") {
+if (typeof global !== 'undefined') {
   (global as any).firestoreStats = {
     getCounts: getFirestoreCallCounts,
     reset: resetFirestoreCallCounts,
@@ -243,10 +243,10 @@ if (typeof global !== "undefined") {
   };
 
   // Log helpful startup message to guide developers
-  console.log("📊 Firestore call tracking enabled!");
-  console.log("💡 Use global.firestoreStats.summary() to view stats");
-  console.log("🔄 Use global.firestoreStats.reset() to reset counters");
-  console.log("📖 Full docs: firebase/FIRESTORE_LOGGING.md");
+  console.log('📊 Firestore call tracking enabled!');
+  console.log('💡 Use global.firestoreStats.summary() to view stats');
+  console.log('🔄 Use global.firestoreStats.reset() to reset counters');
+  console.log('📖 Full docs: firebase/FIRESTORE_LOGGING.md');
 }
 
 // ============================================================================
@@ -257,13 +257,13 @@ if (typeof global !== "undefined") {
 // ============================================================================
 
 export const DB = getFirestore();
-export const DB_COLLECTION_AUTHUSERS = collection(DB, "authUsers");
-export const DB_COLLECTION_TEAMS = collection(DB, "teams");
-export const DB_COLLECTION_TEAMSESSIONS = collection(DB, "teamSessions");
-export const DB_COLLECTION_CONVERSATIONS = collection(DB, "conversations");
-export const DB_COLLECTION_EVENTS = collection(DB, "events");
-export const DB_COLLECTION_COACHES = collection(DB, "coaches");
-export const DB_COLLECTION_USERS = collection(DB, "users");
+export const DB_COLLECTION_AUTHUSERS = collection(DB, 'authUsers');
+export const DB_COLLECTION_TEAMS = collection(DB, 'teams');
+export const DB_COLLECTION_TEAMSESSIONS = collection(DB, 'teamSessions');
+export const DB_COLLECTION_CONVERSATIONS = collection(DB, 'conversations');
+export const DB_COLLECTION_EVENTS = collection(DB, 'events');
+export const DB_COLLECTION_COACHES = collection(DB, 'coaches');
+export const DB_COLLECTION_USERS = collection(DB, 'users');
 
 // ============================================================================
 // CORE FIRESTORE OPERATIONS
@@ -301,7 +301,7 @@ export const getDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument) | null> => {
-  trackFunctionCall("getDocument", { collection: pCollection, docId });
+  trackFunctionCall('getDocument', { collection: pCollection, docId });
 
   try {
     const docRef = doc(DB, pCollection, docId);
@@ -330,8 +330,8 @@ export const getDocument = async <T>(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "get-document",
+        feature: 'firestore',
+        action: 'get-document',
         collection: pCollection,
       },
       extra: {
@@ -374,7 +374,7 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
   ),
   isTest: boolean = false
 ): Promise<(T & FirebaseReturnedDocument)[]> => {
-  trackFunctionCall("getDocuments", { collection: pCollection });
+  trackFunctionCall('getDocuments', { collection: pCollection });
 
   try {
     const snapshot = await getDocs(queryConstraints);
@@ -401,8 +401,8 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "get-documents",
+        feature: 'firestore',
+        action: 'get-documents',
         collection: pCollection,
       },
     });
@@ -480,7 +480,7 @@ export const listenToCollection = <T = FirebaseReturnedDocument>(
   isTest: boolean = false,
   mapperFunction?: (data: any, id: string) => T
 ) => {
-  trackFunctionCall("listenToCollection", { collection: pCollection });
+  trackFunctionCall('listenToCollection', { collection: pCollection });
 
   try {
     if (isTest) {
@@ -554,8 +554,8 @@ export const listenToCollection = <T = FirebaseReturnedDocument>(
           );
           Sentry.captureException(snapshotError, {
             tags: {
-              feature: "firestore",
-              action: "listen-to-collection-snapshot",
+              feature: 'firestore',
+              action: 'listen-to-collection-snapshot',
               collection: pCollection,
             },
           });
@@ -571,8 +571,8 @@ export const listenToCollection = <T = FirebaseReturnedDocument>(
         );
         Sentry.captureException(error, {
           tags: {
-            feature: "firestore",
-            action: "listen-to-collection-error",
+            feature: 'firestore',
+            action: 'listen-to-collection-error',
             collection: pCollection,
           },
         });
@@ -589,8 +589,8 @@ export const listenToCollection = <T = FirebaseReturnedDocument>(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "listen-to-collection-setup",
+        feature: 'firestore',
+        action: 'listen-to-collection-setup',
         collection: pCollection,
       },
     });
@@ -620,7 +620,7 @@ export const listenToCollectionWithRef = <T = FirebaseReturnedDocument>(
   collectionRef: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>,
   mapperFunction?: (data: any, id: string) => T
 ) => {
-  trackFunctionCall("listenToCollectionWithRef", {
+  trackFunctionCall('listenToCollectionWithRef', {
     collection: collectionRef.path,
   });
 
@@ -666,8 +666,8 @@ export const listenToCollectionWithRef = <T = FirebaseReturnedDocument>(
           );
           Sentry.captureException(snapshotError, {
             tags: {
-              feature: "firestore",
-              action: "listen-to-collection-ref-snapshot",
+              feature: 'firestore',
+              action: 'listen-to-collection-ref-snapshot',
               collection: collectionRef.path,
             },
           });
@@ -681,8 +681,8 @@ export const listenToCollectionWithRef = <T = FirebaseReturnedDocument>(
         );
         Sentry.captureException(error, {
           tags: {
-            feature: "firestore",
-            action: "listen-to-collection-ref-error",
+            feature: 'firestore',
+            action: 'listen-to-collection-ref-error',
             collection: collectionRef.path,
           },
         });
@@ -697,8 +697,8 @@ export const listenToCollectionWithRef = <T = FirebaseReturnedDocument>(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "listen-to-collection-ref-setup",
+        feature: 'firestore',
+        action: 'listen-to-collection-ref-setup',
         collection: collectionRef.path,
       },
     });
@@ -732,12 +732,12 @@ export const addDocument = async <T extends FirebaseBaseDocument>(
   isTest: boolean = false,
   autoTimestamp: boolean = true
 ): Promise<string> => {
-  trackFunctionCall("addDocument", { collection: pCollection });
+  trackFunctionCall('addDocument', { collection: pCollection });
 
   // Validation: Ensure object has data
   if (!object || Object.keys(object).length === 0) {
     const error = new Error(`Cannot add empty document to ${pCollection}`);
-    console.error("[addDocument]", error.message);
+    console.error('[addDocument]', error.message);
     throw error;
   }
 
@@ -771,8 +771,8 @@ export const addDocument = async <T extends FirebaseBaseDocument>(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "add-document",
+        feature: 'firestore',
+        action: 'add-document',
         collection: pCollection,
       },
       extra: {
@@ -800,7 +800,7 @@ export const addDocumentWithQuery = async <T extends FirebaseBaseDocument>(
   pQuery: QueryConstraint,
   isTest: boolean = false
 ): Promise<string> => {
-  trackFunctionCall("addDocumentWithQuery");
+  trackFunctionCall('addDocumentWithQuery');
 
   const { id, ...otherItems } = object;
   const docRef = await addDoc(pQuery, { ...otherItems });
@@ -849,18 +849,18 @@ export const setDocument = async <T>(
   isTest: boolean = false,
   options: { merge?: boolean } = {}
 ) => {
-  trackFunctionCall("setDocument", {
+  trackFunctionCall('setDocument', {
     collection: pCollection,
     docId: object.id,
     merge: options.merge,
   });
 
   // Validation: Ensure document has valid ID
-  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+  if (!object.id || typeof object.id !== 'string' || object.id.trim() === '') {
     const error = new Error(
       `Invalid document ID for setDocument in ${pCollection}: ${object.id}`
     );
-    console.error("[setDocument]", error.message);
+    console.error('[setDocument]', error.message);
     throw error;
   }
 
@@ -870,7 +870,7 @@ export const setDocument = async <T>(
       console.log(
         `[setDocument] Setting document in ${pCollection}:`,
         `\n  ID: ${object.id}`,
-        `\n  Merge: ${options.merge ? "Yes" : "No"}`
+        `\n  Merge: ${options.merge ? 'Yes' : 'No'}`
       );
       originalFetch = await getDocument(object.id, pCollection, false);
     }
@@ -902,8 +902,8 @@ export const setDocument = async <T>(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "set-document",
+        feature: 'firestore',
+        action: 'set-document',
         collection: pCollection,
       },
       extra: {
@@ -959,18 +959,18 @@ export const updateDocument = async <
   pQuery: FirebaseFirestoreTypes.Query<T> = query(collection(DB, pCollection)),
   isTest: boolean = false
 ) => {
-  trackFunctionCall("updateDocument", {
+  trackFunctionCall('updateDocument', {
     collection: pCollection,
     docId: object.id,
-    fieldsUpdated: Object.keys(object).filter((k) => k !== "id"),
+    fieldsUpdated: Object.keys(object).filter((k) => k !== 'id'),
   });
 
   // Validation: Ensure document has valid ID
-  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+  if (!object.id || typeof object.id !== 'string' || object.id.trim() === '') {
     const error = new Error(
       `Invalid document ID for updateDocument in ${pCollection}: ${object.id}`
     );
-    console.error("[updateDocument]", error.message);
+    console.error('[updateDocument]', error.message);
     throw error;
   }
 
@@ -989,7 +989,7 @@ export const updateDocument = async <
       console.log(
         `[updateDocument] Updating document in ${pCollection}:`,
         `\n  ID: ${id}`,
-        `\n  Fields: ${Object.keys(updateData).join(", ")}`
+        `\n  Fields: ${Object.keys(updateData).join(', ')}`
       );
       originalFetch = await getDocument(id, pCollection, false);
     }
@@ -1023,7 +1023,7 @@ export const updateDocument = async <
     }
   } catch (error: any) {
     // Enhanced error message for common issues
-    if (error?.code === "not-found") {
+    if (error?.code === 'not-found') {
       console.error(
         `[updateDocument] ❌ Document ${id} not found in ${pCollection}`
       );
@@ -1036,8 +1036,8 @@ export const updateDocument = async <
 
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "update-document",
+        feature: 'firestore',
+        action: 'update-document',
         collection: pCollection,
       },
       extra: {
@@ -1074,17 +1074,17 @@ export const deleteDocument = async <T>(
   pCollection: string,
   isTest: boolean = false
 ) => {
-  trackFunctionCall("deleteDocument", {
+  trackFunctionCall('deleteDocument', {
     collection: pCollection,
     docId: object.id,
   });
 
   // Validation: Ensure document has valid ID
-  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+  if (!object.id || typeof object.id !== 'string' || object.id.trim() === '') {
     const error = new Error(
       `Invalid document ID for deleteDocument in ${pCollection}: ${object.id}`
     );
-    console.error("[deleteDocument]", error.message);
+    console.error('[deleteDocument]', error.message);
     throw error;
   }
 
@@ -1119,7 +1119,7 @@ export const deleteDocument = async <T>(
     }
   } catch (error: any) {
     // Enhanced error message for common issues
-    if (error?.code === "not-found") {
+    if (error?.code === 'not-found') {
       console.warn(
         `[deleteDocument] ⚠️ Document ${object.id} not found in ${pCollection} (may already be deleted)`
       );
@@ -1134,8 +1134,8 @@ export const deleteDocument = async <T>(
 
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "delete-document",
+        feature: 'firestore',
+        action: 'delete-document',
         collection: pCollection,
       },
       extra: {
@@ -1169,17 +1169,17 @@ export const deleteDocumentWithColRef = async <T>(
   pCollection: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>,
   isTest: boolean = false
 ) => {
-  trackFunctionCall("deleteDocumentWithColRef", {
+  trackFunctionCall('deleteDocumentWithColRef', {
     collection: pCollection.path,
     docId: object.id,
   });
 
   // Validation: Ensure document has valid ID
-  if (!object.id || typeof object.id !== "string" || object.id.trim() === "") {
+  if (!object.id || typeof object.id !== 'string' || object.id.trim() === '') {
     const error = new Error(
       `Invalid document ID for deleteDocumentWithColRef: ${object.id}`
     );
-    console.error("[deleteDocumentWithColRef]", error.message);
+    console.error('[deleteDocumentWithColRef]', error.message);
     throw error;
   }
 
@@ -1213,7 +1213,7 @@ export const deleteDocumentWithColRef = async <T>(
     }
   } catch (error: any) {
     // Enhanced error message for common issues
-    if (error?.code === "not-found") {
+    if (error?.code === 'not-found') {
       console.warn(
         `[deleteDocumentWithColRef] ⚠️ Document ${object.id} not found in ${pCollection.path} (may already be deleted)`
       );
@@ -1228,8 +1228,8 @@ export const deleteDocumentWithColRef = async <T>(
 
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "delete-document-with-ref",
+        feature: 'firestore',
+        action: 'delete-document-with-ref',
         collection: pCollection.path,
       },
       extra: {
@@ -1279,11 +1279,11 @@ function normalizeTimeArg(time: any): [Date, Date] {
  */
 function normalizeLocationArg(loc: any): [string, string, string] {
   if (Array.isArray(loc)) {
-    return [String(loc[0] ?? ""), String(loc[1] ?? ""), String(loc[2] ?? "")];
+    return [String(loc[0] ?? ''), String(loc[1] ?? ''), String(loc[2] ?? '')];
   }
-  const name = loc?.locationName ?? loc?.name ?? "";
-  const lat = loc?.latitude ?? loc?.lat ?? "";
-  const lng = loc?.longitude ?? loc?.lng ?? "";
+  const name = loc?.locationName ?? loc?.name ?? '';
+  const lat = loc?.latitude ?? loc?.lat ?? '';
+  const lng = loc?.longitude ?? loc?.lng ?? '';
   return [String(name), String(lat), String(lng)];
 }
 
@@ -1357,26 +1357,26 @@ export async function getTeamSessionsForTeamsInMonth(
   monthStart: Date,
   monthEndInclusive: Date
 ): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
-  trackFunctionCall("getTeamSessionsForTeamsInMonth", {
+  trackFunctionCall('getTeamSessionsForTeamsInMonth', {
     teamCount: teamIds.length,
-    monthStart: monthStart.toISOString().split("T")[0],
-    monthEnd: monthEndInclusive.toISOString().split("T")[0],
+    monthStart: monthStart.toISOString().split('T')[0],
+    monthEnd: monthEndInclusive.toISOString().split('T')[0],
   });
 
   // Validation: Empty array check
   if (!teamIds || teamIds.length === 0) {
-    console.log("[getTeamSessionsForTeamsInMonth] No team IDs provided");
+    console.log('[getTeamSessionsForTeamsInMonth] No team IDs provided');
     return [];
   }
 
   // Validation: Date check
   if (!(monthStart instanceof Date) || !(monthEndInclusive instanceof Date)) {
-    console.error("[getTeamSessionsForTeamsInMonth] Invalid date parameters");
+    console.error('[getTeamSessionsForTeamsInMonth] Invalid date parameters');
     return [];
   }
 
   if (monthStart > monthEndInclusive) {
-    console.error("[getTeamSessionsForTeamsInMonth] Start date after end date");
+    console.error('[getTeamSessionsForTeamsInMonth] Start date after end date');
     return [];
   }
 
@@ -1389,17 +1389,17 @@ export async function getTeamSessionsForTeamsInMonth(
       try {
         const qx = query(
           DB_COLLECTION_TEAMSESSIONS,
-          where("teamId", "in", ids),
-          where("startAt", ">=", s),
-          where("startAt", "<=", e),
-          orderBy("startAt", "asc")
+          where('teamId', 'in', ids),
+          where('startAt', '>=', s),
+          where('startAt', '<=', e),
+          orderBy('startAt', 'asc')
         ) as FirebaseFirestoreTypes.Query<
           FirebaseTeamSessionDoc & FirebaseReturnedDocument
         >;
 
         return await getDocuments<
           FirebaseTeamSessionDoc & FirebaseReturnedDocument
-        >("teamSessions", qx);
+        >('teamSessions', qx);
       } catch (chunkError) {
         console.error(
           `[getTeamSessionsForTeamsInMonth] Error querying chunk:`,
@@ -1433,8 +1433,8 @@ export async function getTeamSessionsForTeamsInMonth(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "get-team-sessions-month",
+        feature: 'firestore',
+        action: 'get-team-sessions-month',
       },
       extra: {
         teamCount: teamIds.length,
@@ -1463,21 +1463,21 @@ export async function getTeamSessionsForTeamsInMonth(
 export async function getTeamsForMember(
   uid: string
 ): Promise<(Team & FirebaseReturnedDocument)[]> {
-  trackFunctionCall("getTeamsForMember", { uid });
+  trackFunctionCall('getTeamsForMember', { uid });
 
   // Validation: Check for valid uid
-  if (!uid || typeof uid !== "string" || uid.trim() === "") {
-    console.error("[getTeamsForMember] Invalid user ID provided:", uid);
+  if (!uid || typeof uid !== 'string' || uid.trim() === '') {
+    console.error('[getTeamsForMember] Invalid user ID provided:', uid);
     return [];
   }
 
   try {
     const q = query(
       DB_COLLECTION_TEAMS,
-      where("memberIds", "array-contains", uid)
+      where('memberIds', 'array-contains', uid)
     ) as FirebaseFirestoreTypes.Query<Team & FirebaseReturnedDocument>;
 
-    return await getDocuments<Team & FirebaseReturnedDocument>("teams", q);
+    return await getDocuments<Team & FirebaseReturnedDocument>('teams', q);
   } catch (error) {
     console.error(
       `[getTeamsForMember] Error fetching teams for user ${uid}:`,
@@ -1485,8 +1485,8 @@ export async function getTeamsForMember(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "get-teams-for-member",
+        feature: 'firestore',
+        action: 'get-teams-for-member',
       },
       extra: {
         uid,
@@ -1577,26 +1577,26 @@ export async function getTeamSessionsForTeamsOnDay(
   dayStart: Date,
   dayEndExclusive: Date
 ): Promise<(FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]> {
-  trackFunctionCall("getTeamSessionsForTeamsOnDay", {
+  trackFunctionCall('getTeamSessionsForTeamsOnDay', {
     teamCount: teamIds.length,
-    day: dayStart.toISOString().split("T")[0],
+    day: dayStart.toISOString().split('T')[0],
   });
 
   // Validation: Empty array check
   if (!teamIds || teamIds.length === 0) {
-    console.log("[getTeamSessionsForTeamsOnDay] No team IDs provided");
+    console.log('[getTeamSessionsForTeamsOnDay] No team IDs provided');
     return [];
   }
 
   // Validation: Date check
   if (!(dayStart instanceof Date) || !(dayEndExclusive instanceof Date)) {
-    console.error("[getTeamSessionsForTeamsOnDay] Invalid date parameters");
+    console.error('[getTeamSessionsForTeamsOnDay] Invalid date parameters');
     return [];
   }
 
   if (dayStart >= dayEndExclusive) {
     console.error(
-      "[getTeamSessionsForTeamsOnDay] Start date not before end date"
+      '[getTeamSessionsForTeamsOnDay] Start date not before end date'
     );
     return [];
   }
@@ -1610,17 +1610,17 @@ export async function getTeamSessionsForTeamsOnDay(
       try {
         const qx = query(
           DB_COLLECTION_TEAMSESSIONS,
-          where("teamId", "in", ids),
-          where("startAt", ">=", s),
-          where("startAt", "<", e),
-          orderBy("startAt", "asc")
+          where('teamId', 'in', ids),
+          where('startAt', '>=', s),
+          where('startAt', '<', e),
+          orderBy('startAt', 'asc')
         ) as FirebaseFirestoreTypes.Query<
           FirebaseTeamSessionDoc & FirebaseReturnedDocument
         >;
 
         return await getDocuments<
           FirebaseTeamSessionDoc & FirebaseReturnedDocument
-        >("teamSessions", qx);
+        >('teamSessions', qx);
       } catch (chunkError) {
         console.error(
           `[getTeamSessionsForTeamsOnDay] Error querying chunk:`,
@@ -1654,8 +1654,8 @@ export async function getTeamSessionsForTeamsOnDay(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "get-team-sessions-day",
+        feature: 'firestore',
+        action: 'get-team-sessions-day',
       },
       extra: {
         teamCount: teamIds.length,
@@ -1677,8 +1677,8 @@ export async function getTeamSessionsForTeamsOnDay(
 export async function createTeamSession(
   input: TeamSession & FirebaseBaseDocument
 ): Promise<void> {
-  trackFunctionCall("createTeamSession", { teamId: input.id });
-  addDocument(input, "teams");
+  trackFunctionCall('createTeamSession', { teamId: input.id });
+  addDocument(input, 'teams');
 }
 
 /**
@@ -1714,20 +1714,20 @@ function uniq<T>(arr: T[]): T[] {
 export async function getTeamsByCoachOrMemberIds(
   candidateIds: string[]
 ): Promise<(Team & FirebaseReturnedDocument)[]> {
-  trackFunctionCall("getTeamsByCoachOrMemberIds", {
+  trackFunctionCall('getTeamsByCoachOrMemberIds', {
     idCount: candidateIds?.length || 0,
   });
 
   // Validation and sanitization
   if (!candidateIds || !Array.isArray(candidateIds)) {
-    console.warn("[getTeamsByCoachOrMemberIds] Invalid input: not an array");
+    console.warn('[getTeamsByCoachOrMemberIds] Invalid input: not an array');
     return [];
   }
 
-  const ids = uniq(candidateIds.filter((id) => id && typeof id === "string"));
+  const ids = uniq(candidateIds.filter((id) => id && typeof id === 'string'));
 
   if (ids.length === 0) {
-    console.log("[getTeamsByCoachOrMemberIds] No valid IDs provided");
+    console.log('[getTeamsByCoachOrMemberIds] No valid IDs provided');
     return [];
   }
 
@@ -1743,28 +1743,28 @@ export async function getTeamsByCoachOrMemberIds(
   try {
     const qByCoach = query<Team & FirebaseReturnedDocument>(
       DB_COLLECTION_TEAMS,
-      where("coachId", "in", take)
+      where('coachId', 'in', take)
     );
     const qByMember = query<Team & FirebaseReturnedDocument>(
       DB_COLLECTION_TEAMS,
-      where("memberIds", "array-contains-any", take)
+      where('memberIds', 'array-contains-any', take)
     );
 
     // Execute both queries in parallel
     const [byCoach, byMember] = await Promise.all([
-      getDocuments<Team & FirebaseReturnedDocument>("teams", qByCoach).catch(
+      getDocuments<Team & FirebaseReturnedDocument>('teams', qByCoach).catch(
         (err) => {
           console.error(
-            "[getTeamsByCoachOrMemberIds] Error in coach query:",
+            '[getTeamsByCoachOrMemberIds] Error in coach query:',
             err
           );
           return [];
         }
       ),
-      getDocuments<Team & FirebaseReturnedDocument>("teams", qByMember).catch(
+      getDocuments<Team & FirebaseReturnedDocument>('teams', qByMember).catch(
         (err) => {
           console.error(
-            "[getTeamsByCoachOrMemberIds] Error in member query:",
+            '[getTeamsByCoachOrMemberIds] Error in member query:',
             err
           );
           return [];
@@ -1782,8 +1782,8 @@ export async function getTeamsByCoachOrMemberIds(
     console.error(`[getTeamsByCoachOrMemberIds] Error fetching teams:`, error);
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "get-teams-by-coach-or-member",
+        feature: 'firestore',
+        action: 'get-teams-by-coach-or-member',
       },
       extra: {
         idCount: ids.length,
@@ -1808,7 +1808,7 @@ export type WithId<T> = T & { id: string };
  *
  * @template T - The document schema type.
  */
-export type NewDoc<T> = Omit<T, "id" | "createdAt" | "updatedAt"> & {
+export type NewDoc<T> = Omit<T, 'id' | 'createdAt' | 'updatedAt'> & {
   createdAt?: FirebaseFirestoreTypes.Timestamp;
   updatedAt?: FirebaseFirestoreTypes.Timestamp;
 };
@@ -1840,19 +1840,19 @@ export async function deleteTeamAndUnassignMembers(
   teamId: string,
   opts: DeleteTeamOptions = {}
 ): Promise<{ updatedCount: number; deletedTeamId: string }> {
-  trackFunctionCall("deleteTeamAndUnassignMembers", { teamId });
+  trackFunctionCall('deleteTeamAndUnassignMembers', { teamId });
 
   const {
-    teamCollectionName = "teams",
-    userCollectionName = "authUsers",
-    userTeamIdField = "teamId",
+    teamCollectionName = 'teams',
+    userCollectionName = 'authUsers',
+    userTeamIdField = 'teamId',
     autoTimestampUpdatedAt = true,
   } = opts;
 
   // 1) Fetch all users assigned to this team
   const usersCol = collection(DB, userCollectionName);
   const qSnap = await getDocs(
-    query(usersCol, where(userTeamIdField, "==", teamId)) as any
+    query(usersCol, where(userTeamIdField, '==', teamId)) as any
   );
 
   // 2) Batch update users (respecting the 500 write limit)
@@ -1913,7 +1913,7 @@ export async function listDocsByFieldIn<T>(
   values: readonly unknown[],
   mapDoc: (data: FirebaseFirestoreTypes.DocumentData, id: string) => T
 ): Promise<T[]> {
-  trackFunctionCall("listDocsByFieldIn", {
+  trackFunctionCall('listDocsByFieldIn', {
     collection: collectionName,
     field,
     valueCount: values.length,
@@ -1933,7 +1933,7 @@ export async function listDocsByFieldIn<T>(
     getDocs(
       query(
         colRef,
-        where(field, "in", vals as unknown[])
+        where(field, 'in', vals as unknown[])
       ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>
     )
   );
@@ -1965,9 +1965,9 @@ export async function listDocsByFieldInWithId<T extends FirebaseBaseDocument>(
   collectionName: string,
   field: string,
   values: readonly unknown[],
-  mapDoc?: (data: Omit<T, "id">, id: string) => T
+  mapDoc?: (data: Omit<T, 'id'>, id: string) => T
 ): Promise<T[]> {
-  trackFunctionCall("listDocsByFieldInWithId", {
+  trackFunctionCall('listDocsByFieldInWithId', {
     collection: collectionName,
     field,
     valueCount: values.length,
@@ -1975,7 +1975,7 @@ export async function listDocsByFieldInWithId<T extends FirebaseBaseDocument>(
 
   return listDocsByFieldIn<T>(collectionName, field, values, (data, id) =>
     mapDoc
-      ? mapDoc(data as Omit<T, "id">, id)
+      ? mapDoc(data as Omit<T, 'id'>, id)
       : ({ ...(data as object), id } as T)
   );
 }
@@ -2013,18 +2013,18 @@ export type GetAthletesOptions = {
 export async function getAthletesLite(
   opts: GetAthletesOptions = {}
 ): Promise<AthleteListItem[]> {
-  const { collectionName = "authUsers", roleField = "role" } = opts;
+  const { collectionName = 'authUsers', roleField = 'role' } = opts;
 
-  trackFunctionCall("getAthletesLite", {
+  trackFunctionCall('getAthletesLite', {
     collection: collectionName,
   });
 
   try {
-    const roles = ["athlete", "ATHLETE"];
+    const roles = ['athlete', 'ATHLETE'];
     const colRef = collection(DB, collectionName);
     const q = query(
       colRef,
-      where(roleField, "in", roles)
+      where(roleField, 'in', roles)
     ) as FirebaseFirestoreTypes.Query<FirebaseFirestoreTypes.DocumentData>;
 
     const snap = await getDocs(q);
@@ -2039,9 +2039,9 @@ export async function getAthletesLite(
           const data = d.data();
           athletes.push({
             id: d.id,
-            email: (data.email as string) ?? "",
+            email: (data.email as string) ?? '',
             teamId: (data.teamId as string | null) ?? null,
-            name: (data.displayName as string) ?? (data.name as string) ?? "",
+            name: (data.displayName as string) ?? (data.name as string) ?? '',
             displayName: data.displayName as string | undefined,
           });
         } catch (docError) {
@@ -2062,8 +2062,8 @@ export async function getAthletesLite(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "get-athletes-lite",
+        feature: 'firestore',
+        action: 'get-athletes-lite',
       },
       extra: {
         collectionName,
@@ -2093,23 +2093,23 @@ export async function addMemberToTeam(
   teamId: string,
   userId: string
 ): Promise<void> {
-  trackFunctionCall("addMemberToTeam", { teamId, userId });
+  trackFunctionCall('addMemberToTeam', { teamId, userId });
 
   // Validation
-  if (!teamId || typeof teamId !== "string" || teamId.trim() === "") {
-    const error = new Error("Invalid team ID for addMemberToTeam");
-    console.error("[addMemberToTeam]", error.message);
+  if (!teamId || typeof teamId !== 'string' || teamId.trim() === '') {
+    const error = new Error('Invalid team ID for addMemberToTeam');
+    console.error('[addMemberToTeam]', error.message);
     throw error;
   }
 
-  if (!userId || typeof userId !== "string" || userId.trim() === "") {
-    const error = new Error("Invalid user ID for addMemberToTeam");
-    console.error("[addMemberToTeam]", error.message);
+  if (!userId || typeof userId !== 'string' || userId.trim() === '') {
+    const error = new Error('Invalid user ID for addMemberToTeam');
+    console.error('[addMemberToTeam]', error.message);
     throw error;
   }
 
   try {
-    const ref = doc(DB, "teams", teamId);
+    const ref = doc(DB, 'teams', teamId);
     const payload = {
       memberIds: firestore.FieldValue.arrayUnion(userId),
       updatedAt: Timestamp.now(),
@@ -2123,8 +2123,8 @@ export async function addMemberToTeam(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "add-member-to-team",
+        feature: 'firestore',
+        action: 'add-member-to-team',
       },
       extra: {
         teamId,
@@ -2155,23 +2155,23 @@ export async function removeMemberFromTeam(
   teamId: string,
   userId: string
 ): Promise<void> {
-  trackFunctionCall("removeMemberFromTeam", { teamId, userId });
+  trackFunctionCall('removeMemberFromTeam', { teamId, userId });
 
   // Validation
-  if (!teamId || typeof teamId !== "string" || teamId.trim() === "") {
-    const error = new Error("Invalid team ID for removeMemberFromTeam");
-    console.error("[removeMemberFromTeam]", error.message);
+  if (!teamId || typeof teamId !== 'string' || teamId.trim() === '') {
+    const error = new Error('Invalid team ID for removeMemberFromTeam');
+    console.error('[removeMemberFromTeam]', error.message);
     throw error;
   }
 
-  if (!userId || typeof userId !== "string" || userId.trim() === "") {
-    const error = new Error("Invalid user ID for removeMemberFromTeam");
-    console.error("[removeMemberFromTeam]", error.message);
+  if (!userId || typeof userId !== 'string' || userId.trim() === '') {
+    const error = new Error('Invalid user ID for removeMemberFromTeam');
+    console.error('[removeMemberFromTeam]', error.message);
     throw error;
   }
 
   try {
-    const ref = doc(DB, "teams", teamId);
+    const ref = doc(DB, 'teams', teamId);
     const payload = {
       memberIds: firestore.FieldValue.arrayRemove(userId),
       updatedAt: Timestamp.now(),
@@ -2185,8 +2185,8 @@ export async function removeMemberFromTeam(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "remove-member-from-team",
+        feature: 'firestore',
+        action: 'remove-member-from-team',
       },
       extra: {
         teamId,
@@ -2246,7 +2246,7 @@ export async function createTeamSessionDoc(input: {
   coachNote?: string;
   createdBy: string;
 }): Promise<string> {
-  trackFunctionCall("createTeamSessionDoc", {
+  trackFunctionCall('createTeamSessionDoc', {
     teamId: input.teamId,
     title: input.title,
   });
@@ -2254,32 +2254,32 @@ export async function createTeamSessionDoc(input: {
   // Validation: Required fields
   if (!input.teamId || !input.teamName || !input.title || !input.createdBy) {
     const error = new Error(
-      "Missing required fields for createTeamSessionDoc: teamId, teamName, title, createdBy"
+      'Missing required fields for createTeamSessionDoc: teamId, teamName, title, createdBy'
     );
-    console.error("[createTeamSessionDoc]", error.message);
+    console.error('[createTeamSessionDoc]', error.message);
     throw error;
   }
 
   // Validation: Date objects
   if (!(input.startAt instanceof Date) || !(input.endAt instanceof Date)) {
     const error = new Error(
-      "Invalid dates for createTeamSessionDoc: startAt and endAt must be Date objects"
+      'Invalid dates for createTeamSessionDoc: startAt and endAt must be Date objects'
     );
-    console.error("[createTeamSessionDoc]", error.message);
+    console.error('[createTeamSessionDoc]', error.message);
     throw error;
   }
 
   // Validation: Start before end
   if (input.startAt >= input.endAt) {
     const error = new Error(
-      "Invalid dates for createTeamSessionDoc: startAt must be before endAt"
+      'Invalid dates for createTeamSessionDoc: startAt must be before endAt'
     );
-    console.error("[createTeamSessionDoc]", error.message);
+    console.error('[createTeamSessionDoc]', error.message);
     throw error;
   }
 
   try {
-    const colRef = firestore().collection("teamSessions");
+    const colRef = firestore().collection('teamSessions');
     const docRef = colRef.doc();
     const id = docRef.id;
 
@@ -2292,8 +2292,8 @@ export async function createTeamSessionDoc(input: {
       cardTitle: (input.cardTitle ?? input.title).trim(),
       startAt: Timestamp.fromDate(input.startAt),
       endAt: Timestamp.fromDate(input.endAt),
-      location: (input.location ?? "").trim(),
-      coachNote: (input.coachNote ?? "").trim(),
+      location: (input.location ?? '').trim(),
+      coachNote: (input.coachNote ?? '').trim(),
       createdBy: input.createdBy.trim(),
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
@@ -2308,8 +2308,8 @@ export async function createTeamSessionDoc(input: {
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "create-team-session-doc",
+        feature: 'firestore',
+        action: 'create-team-session-doc',
       },
       extra: {
         teamId: input.teamId,
@@ -2368,15 +2368,15 @@ export async function updateTeamSessionDoc(
     createdBy: string;
   }>
 ) {
-  trackFunctionCall("updateTeamSessionDoc", {
+  trackFunctionCall('updateTeamSessionDoc', {
     sessionId: id,
     fields: Object.keys(patch),
   });
 
   // Validation: Session ID required
-  if (!id || typeof id !== "string" || id.trim() === "") {
-    const error = new Error("Invalid session ID for updateTeamSessionDoc");
-    console.error("[updateTeamSessionDoc]", error.message);
+  if (!id || typeof id !== 'string' || id.trim() === '') {
+    const error = new Error('Invalid session ID for updateTeamSessionDoc');
+    console.error('[updateTeamSessionDoc]', error.message);
     throw error;
   }
 
@@ -2405,9 +2405,9 @@ export async function updateTeamSessionDoc(
     if (patch.endAt !== undefined)
       toSave.endAt = Timestamp.fromDate(patch.endAt);
     if (patch.location !== undefined)
-      toSave.location = (patch.location ?? "").trim();
+      toSave.location = (patch.location ?? '').trim();
     if (patch.coachNote !== undefined)
-      toSave.coachNote = (patch.coachNote ?? "").trim();
+      toSave.coachNote = (patch.coachNote ?? '').trim();
     if (patch.createdBy !== undefined)
       toSave.createdBy = patch.createdBy.trim();
 
@@ -2418,13 +2418,13 @@ export async function updateTeamSessionDoc(
       toSave.startAt.toMillis() >= toSave.endAt.toMillis()
     ) {
       const error = new Error(
-        "Invalid dates for updateTeamSessionDoc: startAt must be before endAt"
+        'Invalid dates for updateTeamSessionDoc: startAt must be before endAt'
       );
-      console.error("[updateTeamSessionDoc]", error.message);
+      console.error('[updateTeamSessionDoc]', error.message);
       throw error;
     }
 
-    return updateDocument<FirebaseTeamSessionDoc>(toSave, "teamSessions");
+    return updateDocument<FirebaseTeamSessionDoc>(toSave, 'teamSessions');
   } catch (error) {
     console.error(
       `[updateTeamSessionDoc] ❌ Error updating session ${id}:`,
@@ -2432,8 +2432,8 @@ export async function updateTeamSessionDoc(
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "update-team-session-doc",
+        feature: 'firestore',
+        action: 'update-team-session-doc',
       },
       extra: {
         sessionId: id,
@@ -2460,17 +2460,17 @@ export async function updateTeamSessionDoc(
  * await deleteTeamSessionDoc("session_123");
  */
 export async function deleteTeamSessionDoc(id: string) {
-  trackFunctionCall("deleteTeamSessionDoc", { sessionId: id });
+  trackFunctionCall('deleteTeamSessionDoc', { sessionId: id });
 
   // Validation: Session ID required
-  if (!id || typeof id !== "string" || id.trim() === "") {
-    const error = new Error("Invalid session ID for deleteTeamSessionDoc");
-    console.error("[deleteTeamSessionDoc]", error.message);
+  if (!id || typeof id !== 'string' || id.trim() === '') {
+    const error = new Error('Invalid session ID for deleteTeamSessionDoc');
+    console.error('[deleteTeamSessionDoc]', error.message);
     throw error;
   }
 
   try {
-    return deleteDocument({ id }, "teamSessions");
+    return deleteDocument({ id }, 'teamSessions');
   } catch (error) {
     console.error(
       `[deleteTeamSessionDoc] ❌ Error deleting session ${id}:`,
@@ -2478,8 +2478,8 @@ export async function deleteTeamSessionDoc(id: string) {
     );
     Sentry.captureException(error, {
       tags: {
-        feature: "firestore",
-        action: "delete-team-session-doc",
+        feature: 'firestore',
+        action: 'delete-team-session-doc',
       },
       extra: {
         sessionId: id,
@@ -2507,12 +2507,12 @@ export async function updateAuthUserNameByEmail(
   email: string,
   name: string
 ): Promise<void> {
-  const trimmed = (name ?? "").trim();
-  if (!trimmed) throw new Error("Name cannot be empty");
-  if (!email) throw new Error("Email is required to update auth user");
+  const trimmed = (name ?? '').trim();
+  if (!trimmed) throw new Error('Name cannot be empty');
+  if (!email) throw new Error('Email is required to update auth user');
 
-  const colRef = DB.collection("authUsers");
-  const qSnap = await colRef.where("email", "==", email).limit(1).get();
+  const colRef = DB.collection('authUsers');
+  const qSnap = await colRef.where('email', '==', email).limit(1).get();
 
   if (qSnap.empty) {
     throw new Error(`No authUsers document found for email: ${email}`);
@@ -2528,9 +2528,9 @@ export async function updateAuthUserNameByEmail(
   };
 
   console.log(
-    "[updateAuthUserNameByEmail] Updating doc:",
+    '[updateAuthUserNameByEmail] Updating doc:',
     ref.path,
-    "with",
+    'with',
     payload
   );
 
@@ -2538,9 +2538,9 @@ export async function updateAuthUserNameByEmail(
 
   const after = await ref.get();
   console.log(
-    "[updateAuthUserNameByEmail] After update exists=",
+    '[updateAuthUserNameByEmail] After update exists=',
     after.exists,
-    "data=",
+    'data=',
     after.data()
   );
 }
@@ -2552,10 +2552,13 @@ export async function updateAuthUserNameByEmail(
  * @param userId - The Firestore authUsers document ID
  * @param value - true to enable, false to disable notifications
  */
-export async function updateNotificationPreference(userId: string, value: boolean) {
-  const ref = doc(DB, "authUsers", userId);
+export async function updateNotificationPreference(
+  userId: string,
+  value: boolean
+) {
+  const ref = doc(DB, 'authUsers', userId);
   await updateDoc(ref, {
-    "preferences.notifications": value,
+    'preferences.notifications': value,
     updatedAt: Timestamp.now(),
   });
 }
@@ -2568,7 +2571,7 @@ export async function updateNotificationPreference(userId: string, value: boolea
  * @param token - FCM device token
  */
 export async function registerDeviceToken(userId: string, token: string) {
-  const ref = doc(DB, "authUsers", userId);
+  const ref = doc(DB, 'authUsers', userId);
 
   await updateDoc(ref, {
     fcmTokens: arrayUnion(token),
@@ -2583,7 +2586,7 @@ export async function registerDeviceToken(userId: string, token: string) {
  * @param token - FCM device token to remove
  */
 export async function removeDeviceToken(userId: string, token: string) {
-  const ref = doc(DB, "authUsers", userId);
+  const ref = doc(DB, 'authUsers', userId);
 
   await updateDoc(ref, {
     fcmTokens: arrayRemove(token),

@@ -1,7 +1,7 @@
-import { SmartMessageDisplayer } from "@/components/ui/SmartMessageDisplayer";
-import React from "react";
-import { Text, View } from "react-native";
-import { UserMenu } from "./user-menu-TP-APP";
+import { SmartMessageDisplayer } from '@/components/ui/SmartMessageDisplayer';
+import React from 'react';
+import { Text, View } from 'react-native';
+import { UserMenu } from './user-menu-TP-APP';
 
 type Props = {
   name: string | null;
@@ -9,12 +9,18 @@ type Props = {
   greeting: string;
 };
 
-export default function GreetingRow({ name, greeting, isDark }: Props & { isDark: boolean }) {
+export default function GreetingRow({
+  name,
+  greeting,
+  isDark,
+}: Props & { isDark: boolean }) {
   return (
     <View className="flex-row items-center justify-between ">
       <View className="flex-1">
-        <SmartMessageDisplayer name={name ?? ""} isDark={isDark} />
-          <Text style={{ fontSize: 14, color: isDark ? "#d1d5db" : "#6b7280", }}>{greeting}</Text>
+        <SmartMessageDisplayer name={name ?? ''} isDark={isDark} />
+        <Text style={{ fontSize: 14, color: isDark ? '#d1d5db' : '#6b7280' }}>
+          {greeting}
+        </Text>
       </View>
       <UserMenu />
     </View>

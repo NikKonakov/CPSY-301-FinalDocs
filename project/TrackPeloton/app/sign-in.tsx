@@ -10,23 +10,17 @@
  * @module app/sign-in
  */
 
-import { useSession } from "@/context/authContext";
-import "@/global.css";
-import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
-import * as WebBrowser from "expo-web-browser";
-import React from "react";
-import {
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useSession } from '@/context/authContext';
+import '@/global.css';
+import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
+import * as WebBrowser from 'expo-web-browser';
+import React from 'react';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 // Complete any pending authentication sessions from WebBrowser
 WebBrowser.maybeCompleteAuthSession();
 
-const PRIMARY_COLOR = "#468189";
+const PRIMARY_COLOR = '#468189';
 
 /**
  * Login Page Component
@@ -39,14 +33,13 @@ export default function LoginPage() {
 
   return (
     <View style={styles.container}>
-
       {/* ---- Top Teal Strip ---- */}
       <View style={styles.topStrip} />
 
       {/* ---- Middle White Area (Logo + Name Only) ---- */}
       <View style={styles.middleWhiteArea}>
         <Image
-          source={require("../assets/images/small_logo.png")}
+          source={require('../assets/images/small_logo.png')}
           style={styles.logo}
           resizeMode="contain"
         />
@@ -81,11 +74,10 @@ const styles = StyleSheet.create({
 
   /* ---------- White Center Area ---------- */
   middleWhiteArea: {
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
     height: 150,
-  
   },
   logo: {
     width: 100,
@@ -93,7 +85,7 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 30,
-    fontWeight: "800",
+    fontWeight: '800',
     color: PRIMARY_COLOR,
     letterSpacing: 1,
     marginBottom: 15,
@@ -106,13 +98,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingTop: 30,
-    alignItems: "center",
+    alignItems: 'center',
     paddingHorizontal: 30,
   },
   subtitle: {
     fontSize: 15,
-    fontWeight: "500", 
-    color: "#E3F4F4",
+    fontWeight: '500',
+    color: '#E3F4F4',
     marginBottom: 10,
   },
   googleButton: {
@@ -121,7 +113,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 12,
-    color: "#E0F2F2",
+    color: '#E0F2F2',
     marginTop: 10,
   },
 });

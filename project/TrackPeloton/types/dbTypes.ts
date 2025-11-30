@@ -1,7 +1,7 @@
-import { SessionCardLocation, SessionCardTime } from "@/components/SessionCard";
-import type { Timestamp } from "@react-native-firebase/firestore";
+import { SessionCardLocation, SessionCardTime } from '@/components/SessionCard';
+import type { Timestamp } from '@react-native-firebase/firestore';
 
-export type RoleGlobal = "COACH" | "ATHLETE";
+export type RoleGlobal = 'COACH' | 'ATHLETE';
 
 export interface FirebaseTeamSessionDoc extends FirebaseBaseDocument {
   teamId: string;
@@ -60,7 +60,7 @@ export interface FirebaseEvent {
   startTime: Date; // Firestore Timestamp
   endTime: Date; // Firestore Timestamp
 
-  status: "active" | "cancelled" | "completed";
+  status: 'active' | 'cancelled' | 'completed';
   category: string;
   maxParticipants: number;
   currentParticipants: number;
@@ -78,7 +78,7 @@ export interface FirebaseEventParticipant {
   userName: string;
   email: string;
   joinedAt: Date;
-  status: "confirmed" | "pending" | "cancelled";
+  status: 'confirmed' | 'pending' | 'cancelled';
   notes?: string;
 }
 //Extended athlete type, for coach
@@ -114,7 +114,7 @@ export interface FirebaseAthlete extends FirebaseBaseUser {
 }
 
 export interface FirebaseBaseUser extends FirebaseReturnedDocument {
-  role: "athlete" | "coach" | "admin";
+  role: 'athlete' | 'coach' | 'admin';
   email: string;
   name: string;
   createdAt: Date;
@@ -167,8 +167,7 @@ export interface FirebaseReturnedDocument {
   id: string;
 }
 
-export interface FirebaseReturnedDocumentWithDates
-  extends FirebaseReturnedDocument {
+export interface FirebaseReturnedDocumentWithDates extends FirebaseReturnedDocument {
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -183,9 +182,9 @@ export interface FirebaseBaseDocument {
 // For updating documents (id required, timestamps auto-updated)
 export type FirebaseUpdateDocument<T extends FirebaseBaseDocument> = Pick<
   T,
-  "id"
+  'id'
 > &
-  Partial<Omit<T, "id" | "createdAt" | "updatedAt">> & {
+  Partial<Omit<T, 'id' | 'createdAt' | 'updatedAt'>> & {
     updatedAt?: Timestamp;
   };
 

@@ -5,14 +5,14 @@
 // EXAMPLE 1: Chat Context with useCallback & useMemo
 // ============================================
 
-import { ChatX, Message } from "@/types/messengerTypes";
-import React, { useCallback, useMemo, useState } from "react";
+import { ChatX, Message } from '@/types/messengerTypes';
+import React, { useCallback, useMemo, useState } from 'react';
 
 export function ChatContextExample() {
   const [conversations, setConversations] = useState<Map<string, ChatX>>(
     new Map()
   );
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState('');
 
   // ✅ useCallback: Function reference stays same unless conversations changes
   const getConversation = useCallback(
@@ -39,7 +39,7 @@ export function ChatContextExample() {
 
   // ✅ useMemo: Only recalculate filtered chats when needed
   const filteredConversations = useMemo(() => {
-    console.log("Filtering conversations..."); // Will only log when deps change
+    console.log('Filtering conversations...'); // Will only log when deps change
     const convArray = Array.from(conversations.values());
     if (!searchTerm) return convArray;
 
@@ -50,7 +50,7 @@ export function ChatContextExample() {
 
   // ✅ useMemo: Expensive sort operation
   const sortedConversations = useMemo(() => {
-    console.log("Sorting conversations...");
+    console.log('Sorting conversations...');
     return filteredConversations.sort((a, b) => {
       const aTime = a.lastMessageTime || a.updatedAt;
       const bTime = b.lastMessageTime || b.updatedAt;
@@ -74,15 +74,15 @@ export function MessageListExample({
   messages,
   currentUserId,
 }: MessageListProps) {
-  const [filter, setFilter] = useState<"all" | "mine" | "others">("all");
+  const [filter, setFilter] = useState<'all' | 'mine' | 'others'>('all');
 
   // ✅ useMemo: Filter messages only when messages or filter changes
   const filteredMessages = useMemo(() => {
-    console.log("Filtering messages...");
+    console.log('Filtering messages...');
     switch (filter) {
-      case "mine":
+      case 'mine':
         return messages.filter((msg) => msg.senderId === currentUserId);
-      case "others":
+      case 'others':
         return messages.filter((msg) => msg.senderId !== currentUserId);
       default:
         return messages;
@@ -91,7 +91,7 @@ export function MessageListExample({
 
   // ✅ useMemo: Count statistics (expensive calculation)
   const stats = useMemo(() => {
-    console.log("Calculating stats...");
+    console.log('Calculating stats...');
     return {
       total: messages.length,
       mine: messages.filter((m) => m.senderId === currentUserId).length,
@@ -102,7 +102,7 @@ export function MessageListExample({
   // ✅ useCallback: Handler function for child components
   const handleMessageClick = useCallback(
     (messageId: string) => {
-      console.log("Message clicked:", messageId);
+      console.log('Message clicked:', messageId);
       // Do something with the message
     },
     [] // No dependencies
@@ -130,14 +130,14 @@ function PerformanceExample() {
 
   // ❌ WITHOUT useMemo - Runs on EVERY render (even when count changes)
   const slowCalculationBad = () => {
-    console.log("❌ Calculating without useMemo...");
+    console.log('❌ Calculating without useMemo...');
     return items.reduce((sum, item) => sum + item, 0);
   };
   const resultBad = slowCalculationBad(); // Runs every render!
 
   // ✅ WITH useMemo - Only runs when items change
   const resultGood = useMemo(() => {
-    console.log("✅ Calculating with useMemo...");
+    console.log('✅ Calculating with useMemo...');
     return items.reduce((sum, item) => sum + item, 0);
   }, [items]); // Only recalculates if items change
 
@@ -156,7 +156,7 @@ function PerformanceExample() {
 
 export function ContextExample() {
   const [user, setUser] = useState(null);
-  const [theme, setTheme] = useState("dark");
+  const [theme, setTheme] = useState('dark');
 
   // ❌ Bad - New object on every render, causes all consumers to re-render
   const valueBad = {
@@ -204,7 +204,7 @@ export function ContextExample() {
 
 export function ChatScreenOptimized({ chatId }: { chatId: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
 
   // ✅ useCallback: Stable function reference for Firestore listener
   const handleNewMessage = useCallback((newMessage: Message) => {
@@ -223,7 +223,7 @@ export function ChatScreenOptimized({ chatId }: { chatId: string }) {
   const messagesByDate = useMemo(() => {
     const grouped = new Map<string, Message[]>();
     searchResults.forEach((msg) => {
-      const date = msg.createdAt?.toDate().toLocaleDateString() || "Unknown";
+      const date = msg.createdAt?.toDate().toLocaleDateString() || 'Unknown';
       if (!grouped.has(date)) {
         grouped.set(date, []);
       }
@@ -236,7 +236,7 @@ export function ChatScreenOptimized({ chatId }: { chatId: string }) {
   const handleSendMessage = useCallback(
     (content: string) => {
       // Send message logic
-      console.log("Sending message:", content);
+      console.log('Sending message:', content);
     },
     [chatId]
   );

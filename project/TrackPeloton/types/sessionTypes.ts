@@ -1,4 +1,4 @@
-import { FirebaseBaseDocument } from "./dbTypes";
+import { FirebaseBaseDocument } from './dbTypes';
 
 export type TeamSession = {
   id: string;
@@ -18,7 +18,7 @@ export type TeamSession = {
 
 export type TeamSessionCreate = Omit<
   TeamSession,
-  "id" | "createdAt" | "updatedAt"
+  'id' | 'createdAt' | 'updatedAt'
 >;
 
 export type TeamSessionPatch = Partial<{

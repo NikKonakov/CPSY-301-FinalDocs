@@ -1,29 +1,29 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { Text } from "@/components/ui/text";
-import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/authContext";
-import { useTheme } from "@/context/themeContext";
+} from '@/components/ui/popover';
+import { Text } from '@/components/ui/text';
+import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
+import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
 import {
   logFirestoreCallSummary,
   resetFirestoreCallCounts,
-} from "@/firebase/firestoreFunctions";
-import { cn } from "@/lib/utils";
-import { MOCK_USER } from "@/mock/constants";
-import { FirebaseAuthUser } from "@/types/authTypes";
-import { FontAwesome5, FontAwesome6 } from "@expo/vector-icons";
-import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
-import type { TriggerRef } from "@rn-primitives/popover";
-import { router, useSegments } from "expo-router";
-import { PlusIcon, SettingsIcon } from "lucide-react-native";
-import * as React from "react";
-import { View } from "react-native";
+} from '@/firebase/firestoreFunctions';
+import { cn } from '@/lib/utils';
+import { MOCK_USER } from '@/mock/constants';
+import { FirebaseAuthUser } from '@/types/authTypes';
+import { FontAwesome5, FontAwesome6 } from '@expo/vector-icons';
+import { GoogleSignin, User } from '@react-native-google-signin/google-signin';
+import type { TriggerRef } from '@rn-primitives/popover';
+import { router, useSegments } from 'expo-router';
+import { PlusIcon, SettingsIcon } from 'lucide-react-native';
+import * as React from 'react';
+import { View } from 'react-native';
 
 export function UserMenu() {
   const popoverTriggerRef = React.useRef<TriggerRef>(null);
@@ -31,28 +31,28 @@ export function UserMenu() {
 
   const { signOut, session } = useSession();
   const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
 
   //Extra step to be sure that value would not be null
   const [sessionUser] = React.useState<FirebaseAuthUser>(() => {
     try {
       return JSON.parse(session as string);
     } catch (e) {
-      console.error("[UserMenu] Failed to parse session:", e);
+      console.error('[UserMenu] Failed to parse session:', e);
       return MOCK_USER; // Fallback to mock user if parsing fails
     }
   });
 
   const segments = useSegments() as string[];
   if (IS_TEST_LOGGING_ENABLED) {
-    console.log("[UserMenu] Current Segments are:", segments);
+    console.log('[UserMenu] Current Segments are:', segments);
   }
 
   function switchLayouts() {
-    if (segments.includes("(app-coach)")) {
-      router.push("../(app-athlete)");
+    if (segments.includes('(app-coach)')) {
+      router.push('../(app-athlete)');
     }
-    if (segments.includes("(app-athlete)")) {
+    if (segments.includes('(app-athlete)')) {
       router.back();
     }
   }
@@ -69,17 +69,17 @@ export function UserMenu() {
         align="center"
         side="bottom"
         className={cn(
-          "w-80 p-0",
+          'w-80 p-0',
           isDark
-            ? "bg-neutral-900 border border-white/10"
-            : "bg-white border border-black/10"
+            ? 'border border-white/10 bg-neutral-900'
+            : 'border border-black/10 bg-white'
         )}
       >
         {/* ----- Top User Info Area ----- */}
         <View
           className={cn(
-            "border-b p-3 gap-3",
-            isDark ? "border-white/10" : "border-black/10"
+            'gap-3 border-b p-3',
+            isDark ? 'border-white/10' : 'border-black/10'
           )}
         >
           <View className="flex-row items-center gap-3">
@@ -87,27 +87,27 @@ export function UserMenu() {
             <View className="flex-1">
               <Text
                 className={cn(
-                  "font-medium leading-5",
-                  isDark ? "text-white" : "text-black"
+                  'font-medium leading-5',
+                  isDark ? 'text-white' : 'text-black'
                 )}
               >
                 {user.user.name}
               </Text>
               <Text
                 className={cn(
-                  "text-sm font-normal leading-4",
-                  isDark ? "text-neutral-400" : "text-black/70"
+                  'text-sm font-normal leading-4',
+                  isDark ? 'text-neutral-400' : 'text-black/70'
                 )}
               >
-                Role:{" "}
+                Role:{' '}
                 {sessionUser.role.charAt(0).toUpperCase() +
                   sessionUser.role.slice(1)}
               </Text>
               {user.user.email?.length ? (
                 <Text
                   className={cn(
-                    "text-sm font-normal leading-4",
-                    isDark ? "text-neutral-400" : "text-black/70"
+                    'text-sm font-normal leading-4',
+                    isDark ? 'text-neutral-400' : 'text-black/70'
                   )}
                 >
                   {user.user.email}
@@ -124,27 +124,27 @@ export function UserMenu() {
               variant="outline"
               size="sm"
               className={cn(
-                "flex-1",
+                'flex-1',
                 isDark
-                  ? "border-white/20 bg-neutral-900"
-                  : "border-slate-100 bg-white"
+                  ? 'border-white/20 bg-neutral-900'
+                  : 'border-slate-100 bg-white'
               )}
               onPress={() => {
                 popoverTriggerRef.current?.close();
-                router.push("/(app)/user-profile");
+                router.push('/(app)/user-profile');
               }}
             >
               <Icon
                 as={SettingsIcon}
                 className={cn(
-                  "size-4",
-                  isDark ? "text-white" : "text-slate-900"
+                  'size-4',
+                  isDark ? 'text-white' : 'text-slate-900'
                 )}
               />
               <Text
                 className={cn(
-                  "text-sm",
-                  isDark ? "text-white" : "text-slate-900"
+                  'text-sm',
+                  isDark ? 'text-white' : 'text-slate-900'
                 )}
               >
                 Manage Account
@@ -152,17 +152,17 @@ export function UserMenu() {
             </Button>
 
             {/* Coach Only */}
-            {sessionUser.role === "coach" && (
+            {sessionUser.role === 'coach' && (
               <>
                 {/* Switch Layouts */}
                 <Button
                   variant="outline"
                   size="sm"
                   className={cn(
-                    "flex-1",
+                    'flex-1',
                     isDark
-                      ? "border-white/20 bg-neutral-900"
-                      : "border-slate-100 bg-white"
+                      ? 'border-white/20 bg-neutral-900'
+                      : 'border-slate-100 bg-white'
                   )}
                   onPress={() => {
                     switchLayouts();
@@ -171,17 +171,17 @@ export function UserMenu() {
                   <FontAwesome5
                     name="user-graduate"
                     size={14}
-                    color={isDark ? "#e5e7eb" : "#111827"}
+                    color={isDark ? '#e5e7eb' : '#111827'}
                   />
                   <Text
                     className={cn(
-                      "text-center text-sm",
-                      isDark ? "text-neutral-100" : "text-slate-900"
+                      'text-center text-sm',
+                      isDark ? 'text-neutral-100' : 'text-slate-900'
                     )}
                   >
-                    {segments.includes("(app-athlete)")
-                      ? "Go to Coach Side"
-                      : "Go to Athlete Side"}
+                    {segments.includes('(app-athlete)')
+                      ? 'Go to Coach Side'
+                      : 'Go to Athlete Side'}
                   </Text>
                 </Button>
 
@@ -190,26 +190,26 @@ export function UserMenu() {
                   variant="outline"
                   size="sm"
                   className={cn(
-                    "flex-1 mx-1",
+                    'mx-1 flex-1',
                     isDark
-                      ? "border-white/20 bg-neutral-900"
-                      : "border-slate-100 bg-white"
+                      ? 'border-white/20 bg-neutral-900'
+                      : 'border-slate-100 bg-white'
                   )}
                   onPress={() => {
                     router.push({
-                      pathname: "../athlete-manager",
+                      pathname: '../athlete-manager',
                     });
                   }}
                 >
                   <FontAwesome6
                     name="people-group"
                     size={14}
-                    color={isDark ? "#e5e7eb" : "#111827"}
+                    color={isDark ? '#e5e7eb' : '#111827'}
                   />
                   <Text
                     className={cn(
-                      "text-center text-sm",
-                      isDark ? "text-neutral-100" : "text-slate-900"
+                      'text-center text-sm',
+                      isDark ? 'text-neutral-100' : 'text-slate-900'
                     )}
                   >
                     Go To Athlete Manager
@@ -222,10 +222,10 @@ export function UserMenu() {
                       variant="outline"
                       size="sm"
                       className={cn(
-                        "flex-1 border bg-amber-50",
+                        'flex-1 border bg-amber-50',
                         isDark
-                          ? "border-amber-400 bg-amber-900/20"
-                          : "border-amber-300"
+                          ? 'border-amber-400 bg-amber-900/20'
+                          : 'border-amber-300'
                       )}
                       onPress={() => {
                         logFirestoreCallSummary();
@@ -233,8 +233,8 @@ export function UserMenu() {
                     >
                       <Text
                         className={cn(
-                          "text-center text-xs",
-                          isDark ? "text-amber-200" : "text-amber-800"
+                          'text-center text-xs',
+                          isDark ? 'text-amber-200' : 'text-amber-800'
                         )}
                       >
                         📊 DB Stats
@@ -244,10 +244,10 @@ export function UserMenu() {
                       variant="outline"
                       size="sm"
                       className={cn(
-                        "flex-1 border bg-red-50",
+                        'flex-1 border bg-red-50',
                         isDark
-                          ? "border-red-400 bg-red-900/20"
-                          : "border-red-300"
+                          ? 'border-red-400 bg-red-900/20'
+                          : 'border-red-300'
                       )}
                       onPress={() => {
                         resetFirestoreCallCounts();
@@ -255,8 +255,8 @@ export function UserMenu() {
                     >
                       <Text
                         className={cn(
-                          "text-center text-xs",
-                          isDark ? "text-red-200" : "text-red-800"
+                          'text-center text-xs',
+                          isDark ? 'text-red-200' : 'text-red-800'
                         )}
                       >
                         🔄 Reset
@@ -274,8 +274,8 @@ export function UserMenu() {
           variant="ghost"
           size="lg"
           className={cn(
-            "h-16 justify-start gap-3 rounded-none rounded-b-md px-3 sm:h-14",
-            isDark ? "bg-neutral-900" : "bg-white"
+            'h-16 justify-start gap-3 rounded-none rounded-b-md px-3 sm:h-14',
+            isDark ? 'bg-neutral-900' : 'bg-white'
           )}
           onPress={() => {
             // TODO: Navigate to add account screen
@@ -284,25 +284,25 @@ export function UserMenu() {
           <View className="size-10 items-center justify-center">
             <View
               className={cn(
-                "size-7 items-center justify-center rounded-full border border-dashed",
+                'size-7 items-center justify-center rounded-full border border-dashed',
                 isDark
-                  ? "bg-neutral-800 border-neutral-600"
-                  : "bg-slate-100 border-slate-300"
+                  ? 'border-neutral-600 bg-neutral-800'
+                  : 'border-slate-300 bg-slate-100'
               )}
             >
               <Icon
                 as={PlusIcon}
                 className={cn(
-                  "size-5",
-                  isDark ? "text-neutral-100" : "text-slate-800"
+                  'size-5',
+                  isDark ? 'text-neutral-100' : 'text-slate-800'
                 )}
               />
             </View>
           </View>
           <Text
             className={cn(
-              "text-base",
-              isDark ? "text-neutral-100" : "text-slate-900"
+              'text-base',
+              isDark ? 'text-neutral-100' : 'text-slate-900'
             )}
           >
             Add account
@@ -317,11 +317,11 @@ function UserAvatar({
   className,
   user,
   ...props
-}: Omit<React.ComponentProps<typeof Avatar>, "alt"> & { user: User }) {
+}: Omit<React.ComponentProps<typeof Avatar>, 'alt'> & { user: User }) {
   return (
     <Avatar
       alt={`${user.user.name}'s avatar`}
-      className={cn("size-8", className)}
+      className={cn('size-8', className)}
       {...props}
     >
       <AvatarImage source={{ uri: user.user.photo as string }} />

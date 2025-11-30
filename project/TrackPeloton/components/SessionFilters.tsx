@@ -1,9 +1,9 @@
-import styles from "@/_utils/css";
-import { useTheme } from "@/context/themeContext";
-import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import styles from '@/_utils/css';
+import { useTheme } from '@/context/themeContext';
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 
-type FilterKey = "TODAY" | "WEEK";
+type FilterKey = 'TODAY' | 'WEEK';
 
 type Props = {
   value: FilterKey;
@@ -19,11 +19,11 @@ export default function SessionFilters({
   onChange,
   count,
   showTitle = true,
-  title = "Upcoming Sessions",
+  title = 'Upcoming Sessions',
   isDark: propIsDark,
 }: Props) {
   const { theme } = useTheme();
-  const isDark = propIsDark ?? theme === "dark";
+  const isDark = propIsDark ?? theme === 'dark';
 
   return (
     <View style={styles.sectionHeaderRow}>
@@ -33,7 +33,7 @@ export default function SessionFilters({
           <Text
             style={[
               styles.sectionTitle,
-              { color: isDark ? "#f9fafb" : "#111827" },
+              { color: isDark ? '#f9fafb' : '#111827' },
             ]}
           >
             {title}
@@ -45,8 +45,8 @@ export default function SessionFilters({
               style={[
                 styles.sectionCounter,
                 {
-                  color: isDark ? "#ffffff" : "#ffffff",
-                  backgroundColor: isDark ? "#468189" : "#468189",
+                  color: isDark ? '#ffffff' : '#ffffff',
+                  backgroundColor: isDark ? '#468189' : '#468189',
                   paddingHorizontal: 6,
                   paddingVertical: 2,
                   borderRadius: 10,
@@ -61,7 +61,7 @@ export default function SessionFilters({
 
       {/* 🔥 Filter Buttons */}
       <View style={styles.filterChipsRow}>
-        {(["TODAY", "WEEK"] as const).map((k) => {
+        {(['TODAY', 'WEEK'] as const).map((k) => {
           const selected = value === k;
           return (
             <TouchableOpacity
@@ -72,13 +72,13 @@ export default function SessionFilters({
                 {
                   backgroundColor: selected
                     ? isDark
-                      ? "#468189"
-                      : "#468189"
+                      ? '#468189'
+                      : '#468189'
                     : isDark
-                    ? "#1f2937"
-                    : "#ffffff",
-                    borderColor: isDark ? "#374151" : "#468189",
-                    borderWidth: 1,
+                      ? '#1f2937'
+                      : '#ffffff',
+                  borderColor: isDark ? '#374151' : '#468189',
+                  borderWidth: 1,
                 },
               ]}
             >
@@ -87,15 +87,15 @@ export default function SessionFilters({
                   styles.chipText,
                   selected
                     ? {
-                        color: isDark ? "#fff" : "#ffffff",
-                        fontWeight: "600",
+                        color: isDark ? '#fff' : '#ffffff',
+                        fontWeight: '600',
                       }
                     : {
-                        color: isDark ? "#fff" : "#468189",
+                        color: isDark ? '#fff' : '#468189',
                       },
                 ]}
               >
-                {k === "WEEK" ? "Next 7 Days" : "Today"}
+                {k === 'WEEK' ? 'Next 7 Days' : 'Today'}
               </Text>
             </TouchableOpacity>
           );

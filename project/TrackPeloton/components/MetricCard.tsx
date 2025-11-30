@@ -1,6 +1,6 @@
-import React from "react";
-import { Text, View } from "react-native";
-import { cn } from "@/lib/utils";
+import React from 'react';
+import { Text, View } from 'react-native';
+import { cn } from '@/lib/utils';
 
 type Props = {
   label: string;
@@ -10,15 +10,26 @@ type Props = {
 };
 export default function MetricCard({ label, value, unit, disabled }: Props) {
   return (
-    <View className={cn(
-      "bg-white w-[48%] p-4 mb-3 rounded-2xl items-center shadow shadow-black/10",
-      disabled && "opacity-60 bg-neutral-100"
-    )}>
-      <Text className="text-[12px] text-neutral-500 mb-1 font-medium">{label}</Text>
-      <Text className={cn("text-2xl font-extrabold mb-0.5", disabled && "text-neutral-400")}>
-        {value ?? "--"}
+    <View
+      className={cn(
+        'mb-3 w-[48%] items-center rounded-2xl bg-white p-4 shadow shadow-black/10',
+        disabled && 'bg-neutral-100 opacity-60'
+      )}
+    >
+      <Text className="mb-1 text-[12px] font-medium text-neutral-500">
+        {label}
       </Text>
-      {!!unit && <Text className="text-[11px] text-neutral-400 font-medium">{unit}</Text>}
+      <Text
+        className={cn(
+          'mb-0.5 text-2xl font-extrabold',
+          disabled && 'text-neutral-400'
+        )}
+      >
+        {value ?? '--'}
+      </Text>
+      {!!unit && (
+        <Text className="text-[11px] font-medium text-neutral-400">{unit}</Text>
+      )}
     </View>
   );
 }

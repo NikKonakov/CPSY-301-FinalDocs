@@ -1,7 +1,7 @@
-import { formatTimeDuration } from "@/_utils/bleDataParsers";
-import { liveTrackingStyles } from "@/_utils/css";
-import React from "react";
-import { Text, View } from "react-native";
+import { formatTimeDuration } from '@/_utils/bleDataParsers';
+import { liveTrackingStyles } from '@/_utils/css';
+import React from 'react';
+import { Text, View } from 'react-native';
 
 interface LiveDataGridProps {
   liveData: {

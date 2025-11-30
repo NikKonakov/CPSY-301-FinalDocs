@@ -61,21 +61,21 @@
  * @module app/(app)/(app-coach)/home
  */
 
-import styles from "@/_utils/css";
-import { isNext7Days, isToday } from "@/_utils/dateHelpers";
-import { getRandomGreeting } from "@/_utils/randomGreeting";
-import GreetingRow from "@/components/GreetingRow";
-import { SessionCardProps } from "@/components/SessionCard";
-import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
-import SessionFilters from "@/components/SessionFilters";
-import { IS_TEST_LOGGING_ENABLED } from "@/constants/constants";
-import { useSession } from "@/context/authContext";
-import { useTheme } from "@/context/themeContext";
-import { useTeamSessionsFeed } from "@/hooks/useTeamSessions";
-import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
-import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, Text, View } from "react-native";
+import styles from '@/_utils/css';
+import { isNext7Days, isToday } from '@/_utils/dateHelpers';
+import { getRandomGreeting } from '@/_utils/randomGreeting';
+import GreetingRow from '@/components/GreetingRow';
+import { SessionCardProps } from '@/components/SessionCard';
+import { SessionCardMapperByDate } from '@/components/SessionCardMapper';
+import SessionFilters from '@/components/SessionFilters';
+import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
+import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
+import { useTeamSessionsFeed } from '@/hooks/useTeamSessions';
+import { GoogleSignin, User } from '@react-native-google-signin/google-signin';
+import { router } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { SafeAreaView, ScrollView, Text, View } from 'react-native';
 
 /**
  * mapFS - Transforms Firestore document to SessionCardProps
@@ -120,15 +120,15 @@ export function mapFS(
   const end = d?.endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: d?.title ?? "Untitled Session",
+    cardTitle: d?.title ?? 'Untitled Session',
     time: {
       startTime: start ?? new Date(), // Fallback to current time if missing
       endTime: end ?? new Date(),
     },
     location: d?.location
       ? { locationName: String(d.location), latitude: 0, longitude: 0 }
-      : { locationName: "", latitude: 0, longitude: 0 }, // TODO: Add actual lat/lng from Firestore
-    coachNote: d?.coachNote ?? "",
+      : { locationName: '', latitude: 0, longitude: 0 }, // TODO: Add actual lat/lng from Firestore
+    coachNote: d?.coachNote ?? '',
     timeFormat: 24, // 24-hour time format
     permissionLevel: 3, // Coach permission level
     isTracking: false, // Initial state, will be computed based on time window
@@ -168,7 +168,7 @@ export default function HomeScreen() {
 
   // === THEME ===
   const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
 
   // User data from Google Sign-In for display purposes (name, photo)
   const [googleUserData] = useState<User>(
@@ -176,13 +176,13 @@ export default function HomeScreen() {
   );
 
   // Random greeting message (e.g., "Good morning, coach!")
-  const [greeting] = useState<string>(getRandomGreeting("coach"));
+  const [greeting] = useState<string>(getRandomGreeting('coach'));
   if (IS_TEST_LOGGING_ENABLED) {
-    console.log("[COACH HOME] Greeting:", greeting);
+    console.log('[COACH HOME] Greeting:', greeting);
   }
 
   // Time range filter: determines which sessions to display
-  const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
+  const [filter, setFilter] = useState<'TODAY' | 'WEEK'>('WEEK');
 
   // Firebase authenticated user for Firestore queries and filtering
   const { userData: sessionUser } = useSession();
@@ -190,9 +190,9 @@ export default function HomeScreen() {
   // === DEBUG LOGGING ===
   if (IS_TEST_LOGGING_ENABLED) {
     try {
-      console.log("[COACH HOME] Session user data:", sessionUser);
+      console.log('[COACH HOME] Session user data:', sessionUser);
     } catch (error) {
-      console.log("[COACH HOME] Error fetching session user data:", error);
+      console.log('[COACH HOME] Error fetching session user data:', error);
     }
   }
 
@@ -258,7 +258,7 @@ export default function HomeScreen() {
     // Early return for empty data
     if (!cards?.length) return [];
 
-    if (filter === "TODAY") {
+    if (filter === 'TODAY') {
       // Show only today's sessions (12:00 AM - 11:59 PM today)
       return cards.filter(
         (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
@@ -304,7 +304,7 @@ export default function HomeScreen() {
 
     // Navigate to performance/tracking screen with session ID
     router.push({
-      pathname: "/(app)/(app-coach)/performance",
+      pathname: '/(app)/(app-coach)/performance',
       params: eventId ? { sessionId: eventId } : {},
     });
   };
@@ -336,7 +336,7 @@ export default function HomeScreen() {
 
     // Navigate to calendar with pre-selected session
     router.push({
-      pathname: "/calendar",
+      pathname: '/calendar',
       params: { focusEventId: String(eventId) },
     });
   };
@@ -366,8 +366,8 @@ export default function HomeScreen() {
 
       // Add human-readable date suffix to card title (e.g., "Morning Ride • Jan 15")
       const suffix = start
-        ? ` • ${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
-        : "";
+        ? ` • ${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+        : '';
 
       return {
         ...c, // Preserve all existing card properties
@@ -383,13 +383,19 @@ export default function HomeScreen() {
 
   // === RENDER ===
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#ffffff",}}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}
-      style={{ backgroundColor: isDark ? "#000000" : "#ffffff" }}
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        style={{ backgroundColor: isDark ? '#000000' : '#ffffff' }}
       >
-        <View style={[styles.topContainer,
-        { backgroundColor: isDark ? "#000000" : "#ffffff" },
-        ]}>
+        <View
+          style={[
+            styles.topContainer,
+            { backgroundColor: isDark ? '#000000' : '#ffffff' },
+          ]}
+        >
           {/* 
             Personalized greeting header
             - Displays coach name and profile photo from Google Sign-In
@@ -423,7 +429,7 @@ export default function HomeScreen() {
             // Display session cards grouped by date
             <SessionCardMapperByDate
               childrenProps={{
-                title: "Upcoming Sessions",
+                title: 'Upcoming Sessions',
                 sessionCards: cardsForUI,
                 onStartTracking: startTracking, // Handler for "Start Tracking" button
                 onOpenCalendar: openInCalendar, // Handler for "Open in Calendar" link
@@ -432,17 +438,20 @@ export default function HomeScreen() {
           ) : (
             // Empty state: No sessions match current filter
             <View style={styles.emptyBox}>
-              <Text style={[ 
-                  styles.emptyTitle,
-                  { color: isDark ? "#f9fafb" : "#111827" },
-                ]}
-              >No sessions found</Text>
               <Text
-                  style={[
-                    styles.emptyDesc,
-                    { color: isDark ? "#9ca3af" : "#4b5563" },
-                  ]}
-                >
+                style={[
+                  styles.emptyTitle,
+                  { color: isDark ? '#f9fafb' : '#111827' },
+                ]}
+              >
+                No sessions found
+              </Text>
+              <Text
+                style={[
+                  styles.emptyDesc,
+                  { color: isDark ? '#9ca3af' : '#4b5563' },
+                ]}
+              >
                 Create a session from the Calendar.
               </Text>
             </View>

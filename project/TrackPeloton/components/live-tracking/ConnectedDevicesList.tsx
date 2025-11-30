@@ -1,11 +1,16 @@
-import { liveTrackingStyles } from "@/_utils/css";
-import * as Sentry from "@sentry/react-native";
-import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { liveTrackingStyles } from '@/_utils/css';
+import * as Sentry from '@sentry/react-native';
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+
+interface BLEDevice {
+  id: string;
+  name: string;
+}
 
 interface ConnectedDevicesListProps {
-  devices: any[];
-  onDisconnect: (device: any) => void;
+  devices: BLEDevice[];
+  onDisconnect: (device: BLEDevice) => void;
   onAddSensor: () => void;
   onDisconnectAll: () => void;
 }
@@ -16,12 +21,12 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
   onAddSensor,
   onDisconnectAll,
 }) => {
-  const handleDisconnect = async (device: any) => {
+  const handleDisconnect = async (device: BLEDevice) => {
     try {
       await onDisconnect(device);
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { component: "ConnectedDevicesList", action: "disconnect" },
+        tags: { component: 'ConnectedDevicesList', action: 'disconnect' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
     }
@@ -32,7 +37,7 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
       await onDisconnectAll();
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { component: "ConnectedDevicesList", action: "disconnectAll" },
+        tags: { component: 'ConnectedDevicesList', action: 'disconnectAll' },
         extra: { deviceCount: devices.length },
       });
     }

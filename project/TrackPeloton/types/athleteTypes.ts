@@ -1,4 +1,4 @@
-import type { FirebaseBaseDocument } from "./dbTypes";
+import type { FirebaseBaseDocument } from './dbTypes';
 
 /**
  * Lightweight athlete data type used for displaying basic information in UI lists.

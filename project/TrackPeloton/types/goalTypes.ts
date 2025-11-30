@@ -9,12 +9,12 @@
 /**
  * GoalType - Allowed categories for weekly goals.
  *
- * "distance" → running / cycling distance in km  
- * "duration" → active time in hours or minutes  
- * "sessions" → number of workouts  
+ * "distance" → running / cycling distance in km
+ * "duration" → active time in hours or minutes
+ * "sessions" → number of workouts
  * "custom"   → user-defined goal
  */
-export type GoalType = "distance" | "duration" | "sessions" | "custom";
+export type GoalType = 'distance' | 'duration' | 'sessions' | 'custom';
 
 /**
  * WeeklyGoal - Represents a single weekly training goal.

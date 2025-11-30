@@ -15,12 +15,12 @@
  * @module app/(app)/_layout
  */
 
-import { useSession } from "@/context/authContext";
-import { FirebaseAuthUser } from "@/types/authTypes";
-import { router, Stack } from "expo-router";
-import Drawer from "expo-router/drawer";
-import React from "react";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSession } from '@/context/authContext';
+import { FirebaseAuthUser } from '@/types/authTypes';
+import { router, Stack } from 'expo-router';
+import Drawer from 'expo-router/drawer';
+import React from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 /**
  * Root Drawer Main Layout Component
@@ -54,34 +54,34 @@ const DrawerLayout = () => {
       <Drawer.Screen
         name="index"
         options={{
-          drawerLabel: "Home Page",
-          title: "Home",
-          drawerItemStyle: { display: "none" },
+          drawerLabel: 'Home Page',
+          title: 'Home',
+          drawerItemStyle: { display: 'none' },
         }}
       />
       <Drawer.Screen
         name="(app-coach)"
         options={{
-          drawerLabel: "Coach Side View",
-          title: "Coach",
+          drawerLabel: 'Coach Side View',
+          title: 'Coach',
           headerShown: false,
         }}
       />
       <Drawer.Screen
         name="(app-athlete)"
         options={{
-          drawerLabel: "Athlete Side View",
-          title: "Athlete",
+          drawerLabel: 'Athlete Side View',
+          title: 'Athlete',
           headerShown: false,
         }}
       />
       <Drawer.Screen
         name="(app-coach)/messenger"
-        options={{ drawerItemStyle: { display: "none" } }}
+        options={{ drawerItemStyle: { display: 'none' } }}
       />
       <Drawer.Screen
         name="(app-coach)/performance"
-        options={{ drawerItemStyle: { display: "none" } }}
+        options={{ drawerItemStyle: { display: 'none' } }}
       />
     </Drawer>
   );
@@ -103,9 +103,9 @@ const StackLayout = () => {
   // Parse session data to determine user role
   const firebaseUser = React.useMemo(() => {
     try {
-      return JSON.parse(session || "{}") as FirebaseAuthUser;
+      return JSON.parse(session || '{}') as FirebaseAuthUser;
     } catch (error) {
-      console.error("[app/_layout] Error parsing session:", error);
+      console.error('[app/_layout] Error parsing session:', error);
       return {} as FirebaseAuthUser;
     }
   }, [session]);
@@ -116,10 +116,10 @@ const StackLayout = () => {
   React.useEffect(() => {
     if (!userRole) return;
 
-    if (userRole === "athlete") {
-      router.replace("./(app-athlete)");
-    } else if (userRole === "coach") {
-      router.replace("./(app-coach)");
+    if (userRole === 'athlete') {
+      router.replace('./(app-athlete)');
+    } else if (userRole === 'coach') {
+      router.replace('./(app-coach)');
     }
   }, [userRole]);
 

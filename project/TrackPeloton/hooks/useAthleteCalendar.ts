@@ -1,5 +1,5 @@
-import { DB } from "@/firebase/firestoreFunctions";
-import type { SessionItem } from "@/types/dbTypes";
+import { DB } from '@/firebase/firestoreFunctions';
+import type { SessionItem } from '@/types/dbTypes';
 import {
   collection,
   onSnapshot,
@@ -7,8 +7,8 @@ import {
   query,
   Timestamp,
   where,
-} from "@react-native-firebase/firestore";
-import { useEffect, useMemo, useState } from "react";
+} from '@react-native-firebase/firestore';
+import { useEffect, useMemo, useState } from 'react';
 
 /**
  * Fetches and manages athlete training sessions from Firestore with real-time updates.
@@ -35,7 +35,7 @@ export function useAthleteCalendar(opts: {
   const [sessions, setSessions] = useState<SessionItem[]>([]);
 
   // Create stable string representation for dependency tracking
-  const teamIdsKey = useMemo(() => teamIds.join(","), [teamIds]);
+  const teamIdsKey = useMemo(() => teamIds.join(','), [teamIds]);
   const fromKey = useMemo(() => from.getTime(), [from]);
   const toKey = useMemo(() => to.getTime(), [to]);
 
@@ -72,11 +72,11 @@ export function useAthleteCalendar(opts: {
 
     chunks.forEach((teamChunk) => {
       const q = query(
-        collection(DB, "teamSessions"),
-        where("teamId", "in", teamChunk),
-        where("startAt", "<", endTs),
-        where("endAt", ">", startTs),
-        orderBy("startAt", "asc")
+        collection(DB, 'teamSessions'),
+        where('teamId', 'in', teamChunk),
+        where('startAt', '<', endTs),
+        where('endAt', '>', startTs),
+        orderBy('startAt', 'asc')
       );
 
       const unsub = onSnapshot(q, (snapshot) => {
@@ -84,7 +84,7 @@ export function useAthleteCalendar(opts: {
           const { doc } = change;
           const data = doc.data();
 
-          if (change.type === "removed") {
+          if (change.type === 'removed') {
             sessionMap.delete(doc.id);
           } else {
             sessionMap.set(doc.id, {

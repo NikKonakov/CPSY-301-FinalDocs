@@ -1,21 +1,21 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 
 type Props = {
   label?: string;
-  status?: "connected" | "connecting" | "disconnected";
+  status?: 'connected' | 'connecting' | 'disconnected';
 };
 
 export default function StatusBadge({
-  label = "Live Tracking",
-  status = "disconnected",
+  label = 'Live Tracking',
+  status = 'disconnected',
 }: Props) {
   const bg =
-    status === "connected"
+    status === 'connected'
       ? styles.bgConnected
-      : status === "connecting"
-      ? styles.bgConnecting
-      : styles.bgDisconnected;
+      : status === 'connecting'
+        ? styles.bgConnecting
+        : styles.bgDisconnected;
 
   return (
     <View style={[styles.badge, bg]}>
@@ -31,10 +31,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 12,
-    alignSelf: "flex-start",
+    alignSelf: 'flex-start',
   },
-  text: { color: "#fff", fontWeight: "700", fontSize: 12 },
-  bgConnected: { backgroundColor: "#468189" },
-  bgConnecting: { backgroundColor: "#7BA5AB" },
-  bgDisconnected: { backgroundColor: "#ED6C6C" },
+  text: { color: '#fff', fontWeight: '700', fontSize: 12 },
+  bgConnected: { backgroundColor: '#468189' },
+  bgConnecting: { backgroundColor: '#7BA5AB' },
+  bgDisconnected: { backgroundColor: '#ED6C6C' },
 });
