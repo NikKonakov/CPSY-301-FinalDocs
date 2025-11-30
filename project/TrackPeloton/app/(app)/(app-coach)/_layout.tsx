@@ -24,6 +24,10 @@ import { useTheme } from "@/context/themeContext";
 import { FontAwesome } from "@expo/vector-icons";
 import { PortalHost } from "@rn-primitives/portal";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import {
+  colorScheme,
+  useColorScheme,
+} from "react-native-css-interop/dist/runtime/web/api";
 
 /**
  * Root Tabbed Coach Layout
@@ -54,8 +58,14 @@ function CoachTabLayout() {
   const LIGHT_BG = "#ffffff";
   const DARK_BG = "#000000";
 
+  const HEADER_BG_LIGHT = "#ffffff";
+  const HEADER_BG_DARK = "#020617";
+  const HEADER_TEXT_LIGHT = "#020617";
+  const HEADER_TEXT_DARK = "#f9fafb";
+
   const activeColor = isDark ? "#ffffff" : "#468189";
   const inactiveColor = isDark ? "#9ca3af" : "#94a3b8";
+
   return (
     <Tabs
       screenOptions={{
@@ -112,6 +122,14 @@ function CoachTabLayout() {
             />
           ),
           headerShown: true,
+          headerStyle: {
+            backgroundColor: isDark ? HEADER_BG_DARK : HEADER_BG_LIGHT,
+          },
+          headerTitleStyle: {
+            color: isDark ? HEADER_TEXT_DARK : HEADER_TEXT_LIGHT,
+          },
+          headerTintColor: isDark ? HEADER_TEXT_DARK : HEADER_TEXT_LIGHT,
+          headerShadowVisible: false,
         }}
       />
       <Tabs.Screen

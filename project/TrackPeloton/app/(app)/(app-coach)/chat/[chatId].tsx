@@ -48,6 +48,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useTheme } from "@/context/themeContext";
+import { cn } from "@/lib/utils";
 
 /** Default avatar URL for users without profile pictures */
 const DEFAULT_AVATAR_URL =
@@ -76,6 +78,9 @@ export default function ChatScreen() {
 
   /** Current authenticated user */
   const sessionUser = useSession().userData as FirebaseAuthUser;
+
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   // === CHAT DATA ===
   /** Get conversation data from ChatContext */
@@ -166,7 +171,7 @@ export default function ChatScreen() {
 
   // === RENDER ===
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className={cn("flex-1", isDark ? "bg-slate-950" : "bg-gray-50")}>
       {/* Loading State */}
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -175,7 +180,14 @@ export default function ChatScreen() {
       ) : error ? (
         /* Error State */
         <View className="flex-1 items-center justify-center">
-          <Text className="text-red-600 text-base">{error}</Text>
+          <Text
+            className={cn(
+              "text-base",
+              isDark ? "text-red-400" : "text-red-600"
+            )}
+          >
+            {error}
+          </Text>
         </View>
       ) : (
         /* Message List */
@@ -186,7 +198,14 @@ export default function ChatScreen() {
           {messages.length === 0 ? (
             /* Empty State */
             <View className="items-center mt-10">
-              <Text className="text-gray-400 text-base">No messages yet</Text>
+              <Text
+                className={cn(
+                  "text-base",
+                  isDark ? "text-slate-500" : "text-gray-400"
+                )}
+              >
+                No messages yet
+              </Text>
             </View>
           ) : (
             /* Message Bubbles */
@@ -195,7 +214,10 @@ export default function ChatScreen() {
               return (
                 <View
                   key={msg.id}
-                  className={`mb-4 flex-row items-end ${isSelf ? "justify-end" : "justify-start"}`}
+                  className={cn(
+                    "mb-4 flex-row items-end",
+                    isSelf ? "justify-end" : "justify-start"
+                  )}
                 >
                   {/* Avatar for other users */}
                   {!isSelf && (
@@ -209,32 +231,50 @@ export default function ChatScreen() {
 
                   {/* Message Bubble */}
                   <View
-                    className={`max-w-[70%] py-2 px-3 rounded-2xl shadow-sm mb-0.5 ${
+                    className={cn(
+                      "max-w-[70%] py-2 px-3 rounded-2xl shadow-sm mb-0.5",
                       isSelf
-                        ? "bg-teal-700 ml-2 rounded-br-none"
-                        : "bg-blue-100 mr-2 rounded-tl-none"
-                    }`}
+                        ? isDark
+                          ? "bg-teal-600 ml-2 rounded-br-none"
+                          : "bg-teal-700 ml-2 rounded-br-none"
+                        : isDark
+                          ? "bg-slate-800 mr-2 rounded-tl-none"
+                          : "bg-blue-100 mr-2 rounded-tl-none"
+                    )}
                   >
                     {/* Sender name for other users */}
                     {!isSelf && (
-                      <Text className="text-xs font-bold text-gray-500 mb-0.5">
+                      <Text
+                        className={cn(
+                          "text-xs font-bold mb-0.5",
+                          isDark ? "text-white" : "text-gray-500"
+                        )}
+                      >
                         {msg.senderName}
                       </Text>
                     )}
 
                     {/* Message content */}
                     <Text
-                      className={
+                      className={cn(
+                        "text-base",
                         isSelf
-                          ? "text-white text-base"
-                          : "text-gray-900 text-base"
-                      }
+                          ? "text-white"
+                          : isDark
+                            ? "text-slate-50"
+                            : "text-gray-900"
+                      )}
                     >
                       {msg.content || "Error loading message"}
                     </Text>
 
                     {/* Timestamp */}
-                    <Text className="text-xs text-gray-400 mt-1 text-right">
+                    <Text
+                      className={cn(
+                        "text-xs mt-1 text-right",
+                        isDark ? "text-white" : "text-gray-400"
+                      )}
+                    >
                       {msg.createdAt?.toDate().toLocaleString() || ""}
                     </Text>
                   </View>
@@ -246,10 +286,23 @@ export default function ChatScreen() {
       )}
 
       {/* Message Input Bar */}
-      <View className="flex-row items-center bg-white px-4 py-2 border-t border-gray-200 mb-4">
+      <View
+        className={cn(
+          "flex-row items-center px-4 py-2 border-t mb-4",
+          isDark
+            ? "bg-slate-900 border-slate-700"
+            : "bg-white border-gray-200"
+        )}
+      >
         <TextInput
-          className="flex-1 border border-gray-200 rounded-full px-3 py-2 bg-gray-100 text-base mr-2"
+          className={cn(
+            "flex-1 rounded-full px-3 py-2 text-base mr-2 border",
+            isDark
+              ? "bg-slate-900 border-slate-600 text-slate-100"
+              : "bg-gray-100 border-gray-200 text-gray-900"
+          )}
           placeholder="Type a message..."
+          placeholderTextColor={isDark ? "#9CA3AF" : "#9CA3AF"}
           value={input}
           onChangeText={setInput}
         />
