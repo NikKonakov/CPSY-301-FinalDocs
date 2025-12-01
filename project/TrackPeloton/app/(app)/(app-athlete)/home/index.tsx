@@ -168,39 +168,62 @@ function mapFS(
  * @returns {JSX.Element} Athlete home dashboard
  */
 export default function HomeScreen() {
+  console.log('[ATHLETE HOME] Component mounting...');
+
   /**
    * Current user profile from Google Sign-In
    * */
-  const [googleUserData] = useState<User | null>(GoogleSignin.getCurrentUser());
+  const [googleUserData] = useState<User | null>(() => {
+    const user = GoogleSignin.getCurrentUser();
+    console.log(
+      '[ATHLETE HOME] Google user data:',
+      user ? 'User found' : 'No user'
+    );
+    return user;
+  });
   /**
    * Authentificated User Data
    */
   const { userData } = useSession();
   const USER_ID = userData?.id;
+  console.log('[ATHLETE HOME] User ID:', USER_ID);
 
   // Dark Mode
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  console.log('[ATHLETE HOME] Theme:', theme);
 
   const [teamIds, setTeamIds] = useState<string[]>([]);
   useEffect(() => {
+    console.log(
+      '[ATHLETE HOME] useEffect teamIds triggered, USER_ID:',
+      USER_ID
+    );
     const fetchData = async () => {
       if (USER_ID) {
-        const ids = async () => {
-          let docs = await getDocuments(
-            'teams',
-            query<TeamSession>(
-              collection(DB, 'teams'),
-              where('memberIds', 'array-contains', USER_ID)
-            )
-          );
-          return docs.map((d) => d.id);
-        };
-        console.log('Fetching team IDs', await ids());
-        console.log('UID:', USER_ID);
-        setTeamIds(await ids());
+        try {
+          console.log('[ATHLETE HOME] Fetching teams for user:', USER_ID);
+          const ids = async () => {
+            let docs = await getDocuments(
+              'teams',
+              query<TeamSession>(
+                collection(DB, 'teams'),
+                where('memberIds', 'array-contains', USER_ID)
+              )
+            );
+            console.log('[ATHLETE HOME] Teams documents fetched:', docs.length);
+            return docs.map((d) => d.id);
+          };
+          const teamIdList = await ids();
+          console.log('[ATHLETE HOME] Fetched team IDs:', teamIdList);
+          console.log('[ATHLETE HOME] UID:', USER_ID);
+          setTeamIds(teamIdList);
+        } catch (error) {
+          console.error('[ATHLETE HOME] Error fetching team IDs:', error);
+          setTeamIds([]);
+        }
       } else {
-        console.log('No UID found, cannot fetch team IDs');
+        console.log('[ATHLETE HOME] No UID found, cannot fetch team IDs');
         setTeamIds([]);
       }
     };
@@ -208,11 +231,16 @@ export default function HomeScreen() {
   }, [USER_ID]);
 
   const { sessions } = useUpcomingSessionsForTeams({ teamIds });
+  console.log('[ATHLETE HOME] Sessions loaded:', sessions?.length || 0);
 
-  const cards = useMemo<SessionCardProps[]>(
-    () => (sessions || []).map(mapFS),
-    [sessions]
-  );
+  const cards = useMemo<SessionCardProps[]>(() => {
+    console.log(
+      '[ATHLETE HOME] Mapping sessions to cards, count:',
+      sessions?.length || 0
+    );
+    return (sessions || []).map(mapFS);
+  }, [sessions]);
+  console.log('[ATHLETE HOME] Cards created:', cards.length);
 
   /** Randomized greeting message (changes per session) */
   const [greeting] = useState<string>(getRandomGreeting('athlete'));
@@ -247,16 +275,29 @@ export default function HomeScreen() {
 
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
-    if (!cards?.length) return [];
+    console.log(
+      '[ATHLETE HOME] Filtering cards, filter:',
+      filter,
+      'total cards:',
+      cards?.length
+    );
+    if (!cards?.length) {
+      console.log('[ATHLETE HOME] No cards to filter');
+      return [];
+    }
     if (filter === 'TODAY') {
-      return cards.filter(
+      const filtered = cards.filter(
         (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
       );
+      console.log('[ATHLETE HOME] TODAY filter result:', filtered.length);
+      return filtered;
     }
     // "WEEK"
-    return cards.filter(
+    const filtered = cards.filter(
       (c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))
     );
+    console.log('[ATHLETE HOME] WEEK filter result:', filtered.length);
+    return filtered;
   }, [cards, filter]);
 
   /**
@@ -337,6 +378,13 @@ export default function HomeScreen() {
    *    - Session cards grouped by date
    *    - Empty state if no sessions
    */
+  console.log(
+    '[ATHLETE HOME] Rendering, filteredCards:',
+    filteredCards.length,
+    'cardsForUI:',
+    cardsForUI.length
+  );
+
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}

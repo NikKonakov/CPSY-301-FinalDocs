@@ -178,16 +178,24 @@ export function mapFS(
  * @returns {JSX.Element} Rendered coach home dashboard with session cards
  */
 export default function HomeScreen() {
+  console.log('[COACH HOME] Component mounting...');
+
   // === STATE INITIALIZATION ===
 
   // === THEME ===
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  console.log('[COACH HOME] Theme:', theme);
 
   // User data from Google Sign-In for display purposes (name, photo)
-  const [googleUserData] = useState<User>(
-    GoogleSignin.getCurrentUser() as User
-  );
+  const [googleUserData] = useState<User>(() => {
+    const user = GoogleSignin.getCurrentUser() as User;
+    console.log(
+      '[COACH HOME] Google user data:',
+      user ? 'User found' : 'No user'
+    );
+    return user;
+  });
 
   // Random greeting message (e.g., "Good morning, coach!")
   const [greeting] = useState<string>(getRandomGreeting('coach'));
@@ -214,12 +222,17 @@ export default function HomeScreen() {
   const { sessions } = useTeamSessionsFeed({
     createdBy: sessionUser?.id ?? null,
   });
+  console.log('[COACH HOME] Sessions loaded:', sessions?.length || 0);
 
   // Transform Firestore documents to SessionCardProps
-  const cards = useMemo<SessionCardProps[]>(
-    () => (sessions || []).map(mapFS),
-    [sessions]
-  );
+  const cards = useMemo<SessionCardProps[]>(() => {
+    console.log(
+      '[COACH HOME] Mapping sessions to cards, count:',
+      sessions?.length || 0
+    );
+    return (sessions || []).map(mapFS);
+  }, [sessions]);
+  console.log('[COACH HOME] Cards created:', cards.length);
 
   // === CURRENT TIME TRACKING ===
   // Current time state: updates every minute to recalculate tracking window availability
@@ -403,6 +416,13 @@ export default function HomeScreen() {
   }, [filteredCards, now]);
 
   // === RENDER ===
+  console.log(
+    '[COACH HOME] Rendering, filteredCards:',
+    filteredCards.length,
+    'cardsForUI:',
+    cardsForUI.length
+  );
+
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}

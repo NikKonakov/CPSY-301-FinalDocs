@@ -1,3 +1,4 @@
+import MyPerformanceCard from '@/components/myPerformanceCard';
 import {
   Select,
   SelectContent,
@@ -42,6 +43,10 @@ export default function Performance() {
     latitudeDelta: 0.05, // Zoom level
     longitudeDelta: 0.05,
   };
+
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
+    null
+  );
 
   const ref = React.useRef<TriggerRef>(null);
   const insets = useSafeAreaInsets();
@@ -146,30 +151,51 @@ export default function Performance() {
             )}
           </View>
         </View>
+
         {/* Performance Sessions List */}
-        <Select>
-          <SelectTrigger
-            ref={ref}
-            className="w-[180px]"
-            onTouchStart={onTouchStart}
-          >
+        <Select
+          onValueChange={(option) => {
+            setSelectedSessionId(option?.value || null);
+          }}
+        >
+          <SelectTrigger className="w-full" onTouchStart={onTouchStart}>
             <SelectValue placeholder="Select a training session" />
           </SelectTrigger>
-          <SelectContent insets={contentInsets} className="w-[180px]">
+          <SelectContent insets={contentInsets} className="w-full">
             <SelectGroup>
               <SelectLabel>Training Sessions</SelectLabel>
               {trainingSessions.map((session) => {
+                let date: Date = session.trainingDate || new Date(1970, 0, 1);
                 return (
                   <SelectItem
                     key={session.id}
-                    label={`Session at ${session.createdAt?.toDate().toLocaleDateString()}`}
+                    label={`Session at ${date.toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}`}
                     value={session.id}
-                  ></SelectItem>
+                  />
                 );
               })}
             </SelectGroup>
           </SelectContent>
         </Select>
+        {selectedSessionId ? (
+          <View className="mb-4 mt-4">
+            <MyPerformanceCard
+              {...trainingSessions.find((s) => s.id === selectedSessionId)!}
+            />
+          </View>
+        ) : (
+          <View className="mt-6 items-center rounded-xl border border-dashed border-red-400 bg-red-50/20 p-6">
+            <Text className="text-lg text-red-400">
+              Please select a training session to view performance details.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
