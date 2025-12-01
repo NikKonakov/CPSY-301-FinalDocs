@@ -10,11 +10,14 @@ export const SmartMessageDisplayer = ({
   name: string | null;
   isDark: boolean;
 }) => {
+  const timeOfDay = getCurrentTimeOfDay();
+  const displayName = name ?? 'Coach';
+
   return (
     <Text
       style={[styles.greetingText, { color: isDark ? '#ffffff' : '#111827' }]}
     >
-      Good {getCurrentTimeOfDay()}, {name ?? 'Coach'}!
+      {`Good ${timeOfDay}, ${displayName}!`}
     </Text>
   );
 };

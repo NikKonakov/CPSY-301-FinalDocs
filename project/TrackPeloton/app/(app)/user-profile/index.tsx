@@ -30,7 +30,6 @@ import {
   View,
 } from 'react-native';
 
-// TODO: Add dark mode in other pages
 // TODO: Add privacy settings page
 
 export default function UserProfileScreen() {
@@ -144,16 +143,31 @@ export default function UserProfileScreen() {
 
   if (loading)
     return (
-      <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>
-        Loading profile…
-      </Text>
+      <View
+        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
+      >
+        <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>
+          Loading profile…
+        </Text>
+      </View>
     );
-  if (error) return <Text className="p-4 text-red-500">{error}</Text>;
+  if (error)
+    return (
+      <View
+        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
+      >
+        <Text className="p-4 text-red-500">{error}</Text>
+      </View>
+    );
   if (!user)
     return (
-      <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>
-        No user found
-      </Text>
+      <View
+        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
+      >
+        <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>
+          No user found
+        </Text>
+      </View>
     );
 
   return (

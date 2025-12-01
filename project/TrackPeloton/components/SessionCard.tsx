@@ -79,7 +79,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
             { color: isDark ? '#f9fafb' : '#111827' },
           ]}
         >
-          {cardTitle}
+          {cardTitle || 'Untitled Session'}
         </Text>
       </View>
 
@@ -100,7 +100,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
       ) : null}
 
       {/* Time */}
-      {time ? (
+      {time?.startTime && time?.endTime ? (
         <View style={styles.sessionDetailRow}>
           <FontAwesome6 name="clock" size={15} color="#4b7b7c" />
           <Text

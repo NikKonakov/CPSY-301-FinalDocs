@@ -2,6 +2,7 @@ import { SessionCardProps } from '@/components/SessionCard';
 import { FirebaseAuthUser } from '@/types/authTypes';
 import { Athlete } from '@/types/liveTrackingTypes';
 import { Timestamp } from '@react-native-firebase/firestore';
+import { User } from '@react-native-google-signin/google-signin';
 
 // Re-export performance data
 export * from './performanceData';
@@ -179,6 +180,20 @@ export const MOCK_USER: FirebaseAuthUser = {
   id: 'user_12345',
   updatedAt: Timestamp.now(),
   createdAt: Timestamp.now(),
+};
+
+export const MOCK_GOOGLE_USER: User = {
+  user: {
+    id: 'user_12345',
+    name: 'John Doe',
+    email: 'mockUser@example.com',
+    photo: 'https://example.com/photo.jpg',
+    familyName: 'Doe',
+    givenName: 'John',
+  },
+  scopes: ['email', 'profile', 'openid'],
+  idToken: 'mock_id_token_12345',
+  serverAuthCode: null,
 };
 
 export const MOCK_ATHLETE_LIVE_TRACKING: Athlete[] = [

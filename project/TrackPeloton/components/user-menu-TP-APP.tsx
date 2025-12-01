@@ -48,13 +48,26 @@ export function UserMenu() {
     console.log('[UserMenu] Current Segments are:', segments);
   }
 
-  function switchLayouts() {
-    if (segments.includes('(app-coach)')) {
-      router.push('../(app-athlete)');
+  const switchLayouts = React.useCallback(() => {
+    try {
+      if (segments.includes('(app-coach)')) {
+        // Use replace instead of push to avoid navigation stack issues
+        router.replace('/(app)/(app-athlete)/home');
+      } else if (segments.includes('(app-athlete)')) {
+        router.replace('/(app)/(app-coach)/home');
+      }
+    } catch (error) {
+      console.error('[UserMenu] Navigation error in switchLayouts:', error);
     }
-    if (segments.includes('(app-athlete)')) {
-      router.back();
-    }
+  }, [segments]);
+
+  // Early return if user is not available
+  if (!user?.user?.name) {
+    return (
+      <Button variant="ghost" size="icon" className="size-8 rounded-full">
+        <View className="size-14 rounded-full bg-neutral-300" />
+      </Button>
+    );
   }
 
   return (
@@ -99,9 +112,7 @@ export function UserMenu() {
                   isDark ? 'text-neutral-400' : 'text-black/70'
                 )}
               >
-                Role:{' '}
-                {sessionUser.role.charAt(0).toUpperCase() +
-                  sessionUser.role.slice(1)}
+                {`Role: ${sessionUser.role.charAt(0).toUpperCase() + sessionUser.role.slice(1)}`}
               </Text>
               {user.user.email?.length ? (
                 <Text
@@ -130,8 +141,15 @@ export function UserMenu() {
                   : 'border-slate-100 bg-white'
               )}
               onPress={() => {
-                popoverTriggerRef.current?.close();
-                router.push('/(app)/user-profile');
+                try {
+                  popoverTriggerRef.current?.close();
+                  router.push('/(app)/user-profile');
+                } catch (error) {
+                  console.error(
+                    '[UserMenu] Navigation error to user-profile:',
+                    error
+                  );
+                }
               }}
             >
               <Icon
@@ -165,7 +183,12 @@ export function UserMenu() {
                       : 'border-slate-100 bg-white'
                   )}
                   onPress={() => {
-                    switchLayouts();
+                    try {
+                      popoverTriggerRef.current?.close();
+                      switchLayouts();
+                    } catch (error) {
+                      console.error('[UserMenu] Switch layouts error:', error);
+                    }
                   }}
                 >
                   <FontAwesome5
@@ -196,9 +219,15 @@ export function UserMenu() {
                       : 'border-slate-100 bg-white'
                   )}
                   onPress={() => {
-                    router.push({
-                      pathname: '../athlete-manager',
-                    });
+                    try {
+                      popoverTriggerRef.current?.close();
+                      router.push('/(app)/athlete-manager');
+                    } catch (error) {
+                      console.error(
+                        '[UserMenu] Navigation error to athlete-manager:',
+                        error
+                      );
+                    }
                   }}
                 >
                   <FontAwesome6
@@ -318,6 +347,10 @@ function UserAvatar({
   user,
   ...props
 }: Omit<React.ComponentProps<typeof Avatar>, 'alt'> & { user: User }) {
+  if (!user?.user?.name) {
+    return null;
+  }
+
   return (
     <Avatar
       alt={`${user.user.name}'s avatar`}

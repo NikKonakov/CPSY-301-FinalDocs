@@ -18,7 +18,6 @@
 import { useSession } from '@/context/authContext';
 import { FirebaseAuthUser } from '@/types/authTypes';
 import { router, Stack } from 'expo-router';
-import Drawer from 'expo-router/drawer';
 import React from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -39,53 +38,6 @@ const RootDrawerMainLayout = () => {
 };
 
 export default RootDrawerMainLayout;
-
-/**
- * Drawer Layout Component (Currently Disabled)
- * Alternative navigation using drawer menu
- * TODO: Enable when drawer navigation is needed
- *
- * @returns {JSX.Element} Drawer navigator
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const DrawerLayout = () => {
-  return (
-    <Drawer>
-      <Drawer.Screen
-        name="index"
-        options={{
-          drawerLabel: 'Home Page',
-          title: 'Home',
-          drawerItemStyle: { display: 'none' },
-        }}
-      />
-      <Drawer.Screen
-        name="(app-coach)"
-        options={{
-          drawerLabel: 'Coach Side View',
-          title: 'Coach',
-          headerShown: false,
-        }}
-      />
-      <Drawer.Screen
-        name="(app-athlete)"
-        options={{
-          drawerLabel: 'Athlete Side View',
-          title: 'Athlete',
-          headerShown: false,
-        }}
-      />
-      <Drawer.Screen
-        name="(app-coach)/messenger"
-        options={{ drawerItemStyle: { display: 'none' } }}
-      />
-      <Drawer.Screen
-        name="(app-coach)/performance"
-        options={{ drawerItemStyle: { display: 'none' } }}
-      />
-    </Drawer>
-  );
-};
 
 /**
  * Stack Layout Component

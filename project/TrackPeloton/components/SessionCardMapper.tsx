@@ -24,27 +24,33 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
   return (
     <View>
       <ScrollView style={styles.scrollViewBox}>
-        {listOfCards.map((card) => (
-          <SessionCard
-            key={
-              card.meta?.eventId ??
-              `${card.cardTitle}-${new Date(card.time.startTime).getTime()}`
-            }
-            cardTitle={card.cardTitle}
-            time={card.time}
-            location={card.location}
-            coachNote={card.coachNote}
-            timeFormat={card.timeFormat}
-            permissionLevel={card.permissionLevel}
-            isTracking={card.isTracking}
-            meta={card.meta}
-            teamName={card.teamName}
-            teamColor={card.teamColor}
-            onStartTracking={props.onStartTracking}
-            onOpenCalendar={props.onOpenCalendar}
-            showActions={card.showActions}
-          />
-        ))}
+        {listOfCards.map((card, index) => {
+          const startTime = card?.time?.startTime;
+          const timestamp =
+            startTime instanceof Date && !isNaN(startTime.getTime())
+              ? startTime.getTime()
+              : Date.now();
+          const fallbackKey = `${card?.cardTitle || 'session'}-${timestamp}-${index}`;
+
+          return (
+            <SessionCard
+              key={card?.meta?.eventId ?? fallbackKey}
+              cardTitle={card.cardTitle}
+              time={card.time}
+              location={card.location}
+              coachNote={card.coachNote}
+              timeFormat={card.timeFormat}
+              permissionLevel={card.permissionLevel}
+              isTracking={card.isTracking}
+              meta={card.meta}
+              teamName={card.teamName}
+              teamColor={card.teamColor}
+              onStartTracking={props.onStartTracking}
+              onOpenCalendar={props.onOpenCalendar}
+              showActions={card.showActions}
+            />
+          );
+        })}
       </ScrollView>
     </View>
   );

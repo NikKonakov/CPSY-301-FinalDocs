@@ -34,6 +34,30 @@ export type TeamSessionPatch = Partial<{
   createdBy: string;
 }>;
 
+/**
+ * Geographic coordinate point
+ */
+export type Coordinate = {
+  latitude: number;
+  longitude: number;
+};
+
+/**
+ * Polyline configuration for map routes
+ */
+export type MapPolyline = {
+  /** Array of coordinates forming the line */
+  coordinates: Coordinate[];
+  /** Optional unique identifier */
+  id?: string;
+  /** Line width in pixels */
+  width?: number;
+  /** Line color (hex, rgb, rgba) */
+  color?: string;
+  /** Follow Earth's curvature */
+  geodesic?: boolean;
+};
+
 export interface MyPerformanceCardProps extends FirebaseBaseDocument {
   // Training session date
   trainingDate?: Date | null;
@@ -51,6 +75,9 @@ export interface MyPerformanceCardProps extends FirebaseBaseDocument {
 
   // Coach feedback
   coachFeedback?: string | null;
+
+  // Route data
+  routeCoordinates?: Coordinate[];
 
   // Optional units customization
   powerUnit?: string;

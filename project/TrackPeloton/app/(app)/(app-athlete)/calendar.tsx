@@ -14,14 +14,14 @@ import {
   getTeamsForMember,
 } from '@/firebase/firestoreFunctions';
 import styles from '@/styles/calendar.styles';
-import type { FirebaseAthleteUser, FirebaseAuthUser } from '@/types/authTypes';
+import type { FirebaseAthleteUser } from '@/types/authTypes';
 import { DaySession, MonthDotMap } from '@/types/calendarTypes';
 import type { FirebaseReturnedDocument } from '@/types/dbTypes';
 import type { Team } from '@/types/teamsTypes';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Calendar as MyCalendar } from 'react-native-calendars';
+import { Calendar } from 'react-native-calendars';
 
 // Load all teams for a given athlete
 export async function loadAthleteTeams(
@@ -109,14 +109,7 @@ export async function loadDaySessions(
 export default function AthleteCalendarScreen() {
   const TODAY = toLocalYmd(new Date());
 
-  const { userData } = useSession() as {
-    userData: FirebaseAuthUser[] | FirebaseAuthUser | undefined;
-  };
-  const sessionUserBase = Array.isArray(userData) ? userData[0] : userData;
-  const sessionUser =
-    sessionUserBase?.role === 'athlete'
-      ? (sessionUserBase as FirebaseAthleteUser & FirebaseReturnedDocument)
-      : undefined;
+  const { userData: sessionUser } = useSession();
 
   const [selectedDate, setSelectedDate] = useState(TODAY);
   const [visibleMonth, setVisibleMonth] = useState(TODAY);
@@ -146,19 +139,9 @@ export default function AthleteCalendarScreen() {
 
     (async () => {
       // If user session data is not yet loaded, show loading state and clear any previous error
-      if (!sessionUserBase) {
+      if (!sessionUser) {
         setLoading(true);
         setErr(null);
-        return;
-      }
-
-      // If user is not an athlete, show error
-      if (sessionUserBase.role !== 'athlete') {
-        setErr('Not an athlete');
-        setLoading(false);
-        setTeams([]);
-        setSessions([]);
-        setMarkedDots({});
         return;
       }
 
@@ -167,9 +150,7 @@ export default function AthleteCalendarScreen() {
         setErr(null);
 
         // Load teams
-        const ts = await loadAthleteTeams(
-          sessionUser as FirebaseAthleteUser & FirebaseReturnedDocument
-        );
+        const ts = await getTeamsForMember(sessionUser?.id as string);
         if (cancelled) return;
         setTeams(ts);
 
@@ -191,9 +172,13 @@ export default function AthleteCalendarScreen() {
     return () => {
       cancelled = true;
     };
-    // dependencies: sessionUserBase changes (login/logout or role change)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionUserBase?.id, sessionUserBase?.role]);
+  }, [
+    selectedDate,
+    sessionUser,
+    sessionUser?.id,
+    sessionUser?.role,
+    visibleMonth,
+  ]);
 
   // update month dots when teams or visible month changes
   useEffect(() => {
@@ -242,7 +227,7 @@ export default function AthleteCalendarScreen() {
         </View>
       </View>
 
-      <MyCalendar
+      <Calendar
         style={{ backgroundColor: isDark ? '#020617' : '#ffffff' }}
         key={`${visibleMonth}-${theme}`}
         current={selectedDate}

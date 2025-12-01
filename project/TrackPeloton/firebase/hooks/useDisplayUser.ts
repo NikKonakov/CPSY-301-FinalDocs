@@ -141,18 +141,22 @@ export function useDisplayUser() {
         try {
           const teams = await getTeamsByCoachOrMemberIds([merged.id]);
           const myTeam = (teams ?? []).find(
-            (t: Record<string, unknown>) =>
+            (t) =>
               Array.isArray(t?.memberIds) && t.memberIds.includes(merged.id)
           );
           merged.teamName = myTeam?.name ?? undefined;
-        } catch {
+        } catch (teamErr) {
           // Team retrieval failure is not critical
+          console.warn('[useDisplayUser] Failed to load team:', teamErr);
         }
       }
 
       setUser(merged);
     } catch (e: unknown) {
-      setError(e?.message ?? 'Failed to load user');
+      const errorMessage =
+        e instanceof Error ? e.message : 'Failed to load user';
+      console.error('[useDisplayUser] Error loading user:', e);
+      setError(errorMessage);
       setUser(null);
     } finally {
       setLoading(false);
@@ -171,12 +175,18 @@ async function queryFirstByField<T = Record<string, unknown>>(
   field: string,
   value: unknown
 ): Promise<(T & FirebaseReturnedDocument) | null> {
-  const snap = await DB.collection(collectionPath)
-    .where(field, '==', value)
-    .limit(1)
-    .get();
+  try {
+    const snap = await DB.collection(collectionPath)
+      .where(field, '==', value)
+      .limit(1)
+      .get();
 
-  if (snap.empty) return null;
-  const doc = snap.docs[0];
-  return { id: doc.id, ...(doc.data() as T) };
+    if (snap.empty) return null;
+    const doc = snap.docs[0];
+    if (!doc) return null;
+    return { id: doc.id, ...(doc.data() as T) };
+  } catch (error) {
+    console.error('[queryFirstByField] Error:', error);
+    return null;
+  }
 }

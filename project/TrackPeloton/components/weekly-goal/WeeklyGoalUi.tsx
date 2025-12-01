@@ -20,27 +20,27 @@
  * @component
  */
 
-import React from 'react';
 import type { WeeklyGoal } from '@/types/goalTypes';
 import {
-  MaterialCommunityIcons,
   MaterialCommunityIcons as Icon,
+  MaterialCommunityIcons,
 } from '@expo/vector-icons';
+import React from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
   Modal,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
-import { PRESET_GOALS, COLORS } from '@/mock/weeklyGoalData';
 import {
-  useWeeklyGoalLogic,
   getCurrentWeekRange,
+  useWeeklyGoalLogic,
 } from '@/components/weekly-goal/weeklyGoal';
 import { useTheme } from '@/context/themeContext';
+import { COLORS, PRESET_GOALS } from '@/mock/weeklyGoalData';
 
 export default function WeeklyGoalUi() {
   const {
@@ -362,7 +362,7 @@ export default function WeeklyGoalUi() {
                 {over && (
                   <Text className="mt-1 text-xs font-semibold text-green-600">
                     🎉 Over-achieved by {Math.round(goal.current - goal.target)}{' '}
-                    {goal.unit}!
+                    {goal.unit || 'units'}!
                   </Text>
                 )}
               </View>

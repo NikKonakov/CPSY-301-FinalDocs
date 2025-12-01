@@ -1,3 +1,4 @@
+import MapPanel from '@/components/MapPanel';
 import MyPerformanceCard from '@/components/myPerformanceCard';
 import {
   Select,
@@ -11,10 +12,9 @@ import {
 import { useTheme } from '@/context/themeContext';
 import { MOCK_TRAINING_SESSIONS } from '@/mock/performanceData';
 import { NOSE_CREEK_LOOP } from '@/mock/route_loops';
-import { MyPerformanceCardProps } from '@/types/sessionTypes';
+import { MapPolyline, MyPerformanceCardProps } from '@/types/sessionTypes';
 import { TriggerRef } from '@rn-primitives/popover';
-import { GoogleMaps } from 'expo-maps';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, SafeAreaView, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,9 +25,6 @@ export default function Performance() {
     MOCK_TRAINING_SESSIONS
   );
 
-  /** Map error state */
-  const [mapError] = useState<string | null>(null);
-
   // === MAP SETUP ===
   /**
    * Calculate midpoint of route for initial map camera position
@@ -35,6 +32,7 @@ export default function Performance() {
    */
   const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
   const midPoint = NOSE_CREEK_LOOP[midIndex];
+  const [trackLines, setTrackLines] = useState<MapPolyline[] | null>(null);
 
   /** Initial map region centered on route midpoint */
   const initialRegion = {
@@ -78,6 +76,15 @@ export default function Performance() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
+  useEffect(() => {
+    const polyline: MapPolyline = {
+      coordinates: NOSE_CREEK_LOOP,
+      color: isDark ? '#4c9aff' : '#007aff',
+      width: 4,
+    };
+    setTrackLines([polyline]);
+  }, [isDark]);
+
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: isDark ? '#020617' : '#ffffff' }}
@@ -101,56 +108,11 @@ export default function Performance() {
           {currentDate}
         </Text>
 
-        {/* Map Container */}
-        <View
-          className={`mb-6 overflow-hidden rounded-2xl shadow-sm ${
-            isDark ? 'bg-slate-900' : 'bg-white'
-          }`}
-        >
-          <View className={`h-64 ${isDark ? 'bg-slate-950' : 'bg-gray-100'}`}>
-            {mapError ? (
-              <View
-                className={`flex-1 items-center justify-center p-5 ${
-                  isDark ? 'bg-red-950' : 'bg-red-50'
-                }`}
-              >
-                <Text
-                  className={`mb-2 text-lg font-bold ${
-                    isDark ? 'text-red-200' : 'text-red-600'
-                  }`}
-                >
-                  ❌ Map Error
-                </Text>
-                <Text
-                  className={`mb-3 text-center text-sm ${
-                    isDark ? 'text-red-100' : 'text-red-800'
-                  }`}
-                >
-                  {mapError}
-                </Text>
-                <Text
-                  className={`text-center text-xs italic ${
-                    isDark ? 'text-slate-300' : 'text-gray-600'
-                  }`}
-                >
-                  Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3)
-                  Maps SDK is enabled
-                </Text>
-              </View>
-            ) : (
-              <GoogleMaps.View
-                style={{ flex: 1, width: '100%', height: '100%' }}
-                cameraPosition={{
-                  coordinates: {
-                    latitude: initialRegion.latitude,
-                    longitude: initialRegion.longitude,
-                  },
-                  zoom: 14,
-                }}
-              />
-            )}
-          </View>
-        </View>
+        {/* Map Panel */}
+        <MapPanel
+          region={initialRegion}
+          polylines={trackLines ? trackLines : []}
+        />
 
         {/* Performance Sessions List */}
         <Select

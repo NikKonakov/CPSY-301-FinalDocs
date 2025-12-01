@@ -75,6 +75,7 @@ import { useSession } from '@/context/authContext';
 import { useTheme } from '@/context/themeContext';
 import { DB, getDocuments } from '@/firebase/firestoreFunctions';
 import { useUpcomingSessionsForTeams } from '@/hooks/useTeamSessions';
+import { MOCK_GOOGLE_USER } from '@/mock/constants';
 import { FirebaseTeamSessionDoc } from '@/types/dbTypes';
 import { TeamSession } from '@/types/sessionTypes';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -113,24 +114,41 @@ import {
 function mapFS(
   doc: FirebaseTeamSessionDoc
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const start = doc?.startAt?.toDate?.() as Date | undefined;
-  const end = doc?.endAt?.toDate?.() as Date | undefined;
+  try {
+    const start = doc?.startAt?.toDate?.() as Date | undefined;
+    const end = doc?.endAt?.toDate?.() as Date | undefined;
 
-  return {
-    cardTitle: doc?.title ?? 'TBD',
-    time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
-    location: doc?.location
-      ? { locationName: String(doc.location), latitude: 0, longitude: 0 }
-      : { locationName: '', latitude: 0, longitude: 0 },
-    coachNote: doc?.coachNote ?? '',
-    timeFormat: 24,
-    permissionLevel: 1,
-    isTracking: false,
-    teamName: doc?.teamName,
-    teamColor: doc?.teamColor,
-    meta: { eventId: doc?.id },
-    showActions: false,
-  };
+    return {
+      cardTitle: doc?.title ?? 'TBD',
+      time: {
+        startTime: start && !isNaN(start.getTime()) ? start : new Date(),
+        endTime: end && !isNaN(end.getTime()) ? end : new Date(),
+      },
+      location: doc?.location
+        ? { locationName: String(doc.location), latitude: 0, longitude: 0 }
+        : { locationName: '', latitude: 0, longitude: 0 },
+      coachNote: doc?.coachNote ?? '',
+      timeFormat: 24,
+      permissionLevel: 1,
+      isTracking: false,
+      teamName: doc?.teamName ?? undefined,
+      teamColor: doc?.teamColor ?? undefined,
+      meta: { eventId: doc?.id ?? undefined },
+      showActions: false,
+    };
+  } catch (error) {
+    console.error('[mapFS] Error mapping session:', error, doc);
+    return {
+      cardTitle: 'Error Loading Session',
+      time: { startTime: new Date(), endTime: new Date() },
+      location: { locationName: '', latitude: 0, longitude: 0 },
+      coachNote: '',
+      timeFormat: 24,
+      permissionLevel: 1,
+      isTracking: false,
+      showActions: false,
+    };
+  }
 }
 
 /**
@@ -179,7 +197,7 @@ export default function HomeScreen() {
       '[ATHLETE HOME] Google user data:',
       user ? 'User found' : 'No user'
     );
-    return user;
+    return user ? user : (MOCK_GOOGLE_USER as User);
   });
   /**
    * Authentificated User Data
@@ -401,20 +419,24 @@ export default function HomeScreen() {
         >
           {/* Personalized greeting */}
           <GreetingRow
-            name={googleUserData ? googleUserData.user.name : 'User'}
+            name={googleUserData?.user?.name || 'User'}
             greeting={greeting}
             isDark={isDark}
           />
 
           {/* Collapsible Sessions Section */}
-          <Accordion type="multiple" collapsable defaultValue="sessionsFilters">
+          <Accordion
+            type="multiple"
+            collapsable
+            defaultValue={['sessionsFilters']}
+          >
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>
                 <Text
                   style={{ color: isDark ? '#f9fafb' : '#111827' }}
                   className="text-lg font-medium"
                 >
-                  Upcoming Sessions ({filteredCards.length})
+                  Upcoming Sessions ({String(filteredCards.length)})
                 </Text>
               </AccordionTrigger>
               <AccordionContent>
@@ -452,7 +474,7 @@ export default function HomeScreen() {
                       <FontAwesome6
                         name="beer-mug-empty"
                         size={14}
-                        color={isDark ? 'white' : 'black'}
+                        color={isDark ? '#e5e7eb' : '#111827'}
                       />
                     </View>
                   )}
