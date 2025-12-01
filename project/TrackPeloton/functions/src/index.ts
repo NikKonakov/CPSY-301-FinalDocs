@@ -1,5 +1,5 @@
 import * as admin from 'firebase-admin';
-import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, type FirestoreEvent } from 'firebase-functions/v2/firestore';
 import fetch from 'node-fetch';
 
 if (!admin.apps.length) {
@@ -17,7 +17,7 @@ const db = admin.firestore();
  */
 export const sendPushOnNewMessage = onDocumentCreated(
   'conversations/{chatId}/messages/{messageId}',
-  async (event: FirebaseFirestore.DocumentSnapshot) => {
+  async (event: FirestoreEvent<admin.firestore.QueryDocumentSnapshot | undefined>) => {
     const chatId = event.params.chatId as string;
     const snapshot = event.data;
 

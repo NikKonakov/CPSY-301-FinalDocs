@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Text } from '@/components/ui/text';
 import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
+import { ROUTES } from '@/constants/routes';
 import { useSession } from '@/context/authContext';
 import { useTheme } from '@/context/themeContext';
 import { logFirestoreCallSummary, resetFirestoreCallCounts } from '@/firebase/firestoreFunctions';
@@ -52,9 +53,9 @@ export function UserMenu() {
     try {
       if (segments.includes('(app-coach)')) {
         // Use replace instead of push to avoid navigation stack issues
-        router.replace('/(app)/(app-athlete)/home');
+        router.replace(ROUTES.APP.ATHLETE.HOME);
       } else if (segments.includes('(app-athlete)')) {
-        router.replace('/(app)/(app-coach)/home');
+        router.replace(ROUTES.APP.COACH.HOME);
       }
     } catch (error) {
       console.error('[UserMenu] Navigation error in switchLayouts:', error);
@@ -131,7 +132,7 @@ export function UserMenu() {
               onPress={() => {
                 try {
                   popoverTriggerRef.current?.close();
-                  router.push('/(app)/user-profile');
+                  router.push(ROUTES.APP.USER_PROFILE);
                 } catch (error) {
                   console.error('[UserMenu] Navigation error to user-profile:', error);
                 }
@@ -192,7 +193,7 @@ export function UserMenu() {
                   onPress={() => {
                     try {
                       popoverTriggerRef.current?.close();
-                      router.push('/(app)/athlete-manager');
+                      router.push(ROUTES.APP.ATHLETE_MANAGER);
                     } catch (error) {
                       console.error('[UserMenu] Navigation error to athlete-manager:', error);
                     }
