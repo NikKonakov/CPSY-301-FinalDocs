@@ -30,18 +30,6 @@ import { useTheme } from '@/context/themeContext';
 import { COLORS, PRESET_GOALS } from '@/mock/weeklyGoalData';
 
 export default function WeeklyGoalUi() {
-  console.log('[WeeklyGoalUi] Component function called');
-
-  let hookResult;
-  try {
-    console.log('[WeeklyGoalUi] Calling useWeeklyGoalLogic...');
-    hookResult = useWeeklyGoalLogic();
-    console.log('[WeeklyGoalUi] useWeeklyGoalLogic returned successfully');
-  } catch (error) {
-    console.error('[WeeklyGoalUi] Error in useWeeklyGoalLogic:', error);
-    throw error;
-  }
-
   const {
     goals,
     stats,
@@ -63,17 +51,11 @@ export default function WeeklyGoalUi() {
     updateGoal,
     deleteGoal,
     addPresetGoal,
-  } = hookResult;
-
-  console.log('[WeeklyGoalUi] Goals loaded:', goals?.length || 0);
-  console.log('[WeeklyGoalUi] Stats:', JSON.stringify(stats));
+  } = useWeeklyGoalLogic();
 
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const placeholderColor = isDark ? '#9CA3AF' : '#6B7280';
-
-  console.log('[WeeklyGoalUi] Theme:', theme);
-  console.log('[WeeklyGoalUi] About to return JSX');
 
   // Using View instead of ScrollView to avoid nested ScrollView crash on Android
   // This component is rendered inside a parent ScrollView in athlete home
@@ -215,16 +197,6 @@ export default function WeeklyGoalUi() {
         </View>
       ) : (
         goals.map((goal, index) => {
-          console.log(`[WeeklyGoalUi] Rendering goal ${index}:`, {
-            id: goal.id,
-            title: goal.title,
-            current: goal.current,
-            target: goal.target,
-            unit: goal.unit,
-            icon: goal.icon,
-            color: goal.color,
-          });
-
           const progress = Math.min((goal.current / goal.target) * 100, 100);
           const over = goal.current > goal.target;
 
