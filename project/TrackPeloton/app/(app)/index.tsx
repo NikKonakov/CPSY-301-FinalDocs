@@ -41,23 +41,25 @@ const isNext7Days = (d: Date) => {
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const d: any = doc.data();
-  const start = d?.startAt?.toDate?.() as Date | undefined;
-  const end = d?.endAt?.toDate?.() as Date | undefined;
+  const d = doc.data();
+  const startAt = d?.startAt as FirebaseFirestoreTypes.Timestamp | undefined;
+  const endAt = d?.endAt as FirebaseFirestoreTypes.Timestamp | undefined;
+  const start = startAt?.toDate() as Date | undefined;
+  const end = endAt?.toDate() as Date | undefined;
 
   return {
-    cardTitle: d?.title,
+    cardTitle: String(d?.title ?? ''),
     time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
     location: d?.location
       ? { locationName: String(d.location), latitude: 0, longitude: 0 }
       : { locationName: '', latitude: 0, longitude: 0 },
-    coachNote: d?.coachNote ?? '',
+    coachNote: String(d?.coachNote ?? ''),
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
-    teamName: d?.teamName,
-    teamColor: d?.teamColor ?? d?.color,
-    meta: { eventId: d?.eventId },
+    teamName: String(d?.teamName ?? ''),
+    teamColor: String(d?.teamColor ?? d?.color ?? ''),
+    meta: { eventId: String(d?.eventId ?? '') },
   };
 }
 
@@ -143,7 +145,7 @@ export default function HomeScreen() {
     );
   }, [cards, filter]);
 
-  const startTracking = (card: any) => {
+  const startTracking = (card: SessionCardProps & { id?: string }) => {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return;
     const eventId = card?.meta?.eventId;
@@ -154,7 +156,7 @@ export default function HomeScreen() {
     });
   };
 
-  const openInCalendar = (card: any) => {
+  const openInCalendar = (card: SessionCardProps) => {
     const eventId = card?.meta?.eventId;
     if (!eventId) return;
     router.push({
@@ -171,9 +173,14 @@ export default function HomeScreen() {
         : '';
       return {
         ...c,
-        meta: (c as any).meta,
-        teamName: (c as any).teamName,
-        teamColor: (c as any).teamColor,
+        meta:
+          'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined,
+        teamName:
+          'teamName' in c ? (c as { teamName?: string }).teamName : undefined,
+        teamColor:
+          'teamColor' in c
+            ? (c as { teamColor?: string }).teamColor
+            : undefined,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
       };

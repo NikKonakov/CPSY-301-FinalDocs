@@ -36,7 +36,7 @@ export interface WeeklyGoal {
   target: number;
   current: number;
   unit: string;
-  icon: any;
+  icon: string;
   color: string;
   completed: boolean;
 }
@@ -57,7 +57,7 @@ export interface PresetGoal {
   target: number;
   unit: string;
   type: GoalType;
-  icon: any;
+  icon: string;
   color: string;
   label?: string;
 }

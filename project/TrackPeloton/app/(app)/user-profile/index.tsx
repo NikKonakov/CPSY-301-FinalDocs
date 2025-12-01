@@ -106,8 +106,9 @@ export default function UserProfileScreen() {
             try {
               setSigningOut(true);
               await signOut();
-            } catch (e: any) {
-              Alert.alert('Sign out failed', e?.message ?? 'Unknown error');
+            } catch (e: unknown) {
+              const message = e instanceof Error ? e.message : 'Unknown error';
+              Alert.alert('Sign out failed', message);
             } finally {
               setSigningOut(false);
             }
@@ -134,8 +135,8 @@ export default function UserProfileScreen() {
 
       Alert.alert('Success', 'Name updated successfully.');
       setIsEditingName(false);
-    } catch (e: any) {
-      Alert.alert('Update Failed', e?.message ?? 'Unknown error');
+    } catch (e: unknown) {
+      Alert.alert('Update Failed', (e as Error)?.message ?? 'Unknown error');
     } finally {
       setSavingName(false);
     }

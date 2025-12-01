@@ -111,7 +111,10 @@ const firestoreCallCounts: Record<string, number> = {
  * trackFunctionCall('getDocument', { collection: 'teams', docId: 'abc123' })
  * // Output: [Firestore] getDocument called (1x) { collection: 'teams', docId: 'abc123' }
  */
-function trackFunctionCall(functionName: string, details?: any) {
+function trackFunctionCall(
+  functionName: string,
+  details?: Record<string, unknown> | undefined
+) {
   if (firestoreCallCounts[functionName] !== undefined) {
     firestoreCallCounts[functionName]++;
   }
@@ -236,7 +239,7 @@ export function logFirestoreCallSummary() {
 // See firebase/FIRESTORE_LOGGING.md for complete documentation.
 // ============================================================================
 if (typeof global !== 'undefined') {
-  (global as any).firestoreStats = {
+  (global as unknown as { firestoreStats: unknown }).firestoreStats = {
     getCounts: getFirestoreCallCounts,
     reset: resetFirestoreCallCounts,
     summary: logFirestoreCallSummary,
@@ -380,12 +383,14 @@ export const getDocuments = async <T extends FirebaseReturnedDocument>(
     const snapshot = await getDocs(queryConstraints);
     const returnedCollection: (T & FirebaseReturnedDocument)[] = [];
 
-    snapshot.forEach((docSnap: any) => {
-      returnedCollection.push({
-        ...(docSnap.data() as T),
-        id: docSnap.id,
-      });
-    });
+    snapshot.forEach(
+      (docSnap: FirebaseFirestoreTypes.QueryDocumentSnapshot) => {
+        returnedCollection.push({
+          ...(docSnap.data() as T),
+          id: docSnap.id,
+        });
+      }
+    );
     if (isTest) {
       console.log(`Collection Snapshot`, snapshot);
       console.log(
@@ -478,7 +483,7 @@ export const listenToCollection = <T = FirebaseReturnedDocument>(
     collection(DB, pCollection)
   ),
   isTest: boolean = false,
-  mapperFunction?: (data: any, id: string) => T
+  mapperFunction?: (data: Record<string, unknown>, id: string) => T
 ) => {
   trackFunctionCall('listenToCollection', { collection: pCollection });
 
@@ -515,29 +520,33 @@ export const listenToCollection = <T = FirebaseReturnedDocument>(
 
           // Transform documents with optional mapper
           const returnedCollection: T[] = [];
-          snapshot.forEach((returnedDoc: FirebaseDocumentSnapshot<any>) => {
-            try {
-              const docData = returnedDoc.data();
-              const docId = returnedDoc.id;
+          snapshot.forEach(
+            (
+              returnedDoc: FirebaseDocumentSnapshot<Record<string, unknown>>
+            ) => {
+              try {
+                const docData = returnedDoc.data();
+                const docId = returnedDoc.id;
 
-              if (mapperFunction) {
-                // Use custom mapper if provided
-                returnedCollection.push(mapperFunction(docData, docId));
-              } else {
-                // Default: spread data and add id
-                returnedCollection.push({
-                  ...docData,
-                  id: docId,
-                } as T);
+                if (mapperFunction) {
+                  // Use custom mapper if provided
+                  returnedCollection.push(mapperFunction(docData, docId));
+                } else {
+                  // Default: spread data and add id
+                  returnedCollection.push({
+                    ...docData,
+                    id: docId,
+                  } as T);
+                }
+              } catch (docError) {
+                console.error(
+                  `[listenToCollection] Error processing document ${returnedDoc.id}:`,
+                  docError
+                );
+                // Continue processing other documents
               }
-            } catch (docError) {
-              console.error(
-                `[listenToCollection] Error processing document ${returnedDoc.id}:`,
-                docError
-              );
-              // Continue processing other documents
             }
-          });
+          );
 
           // Invoke callback with transformed data
           setterFunction(returnedCollection);
@@ -618,7 +627,7 @@ export const listenToCollection = <T = FirebaseReturnedDocument>(
 export const listenToCollectionWithRef = <T = FirebaseReturnedDocument>(
   callback: (data: T[]) => void,
   collectionRef: FirebaseFirestoreTypes.CollectionReference<FirebaseFirestoreTypes.DocumentData>,
-  mapperFunction?: (data: any, id: string) => T
+  mapperFunction?: (data: Record<string, unknown>, id: string) => T
 ) => {
   trackFunctionCall('listenToCollectionWithRef', {
     collection: collectionRef.path,
@@ -636,27 +645,29 @@ export const listenToCollectionWithRef = <T = FirebaseReturnedDocument>(
           }
 
           const returnedCollection: T[] = [];
-          snapshot.forEach((returnedDoc: any) => {
-            try {
-              const docData = returnedDoc.data();
-              const docId = returnedDoc.id;
+          snapshot.forEach(
+            (returnedDoc: FirebaseFirestoreTypes.QueryDocumentSnapshot) => {
+              try {
+                const docData = returnedDoc.data();
+                const docId = returnedDoc.id;
 
-              if (mapperFunction) {
-                returnedCollection.push(mapperFunction(docData, docId));
-              } else {
-                returnedCollection.push({
-                  ...docData,
-                  id: docId,
-                } as T);
+                if (mapperFunction) {
+                  returnedCollection.push(mapperFunction(docData, docId));
+                } else {
+                  returnedCollection.push({
+                    ...docData,
+                    id: docId,
+                  } as T);
+                }
+              } catch (docError) {
+                console.error(
+                  `[listenToCollectionWithRef] Error processing document ${returnedDoc.id}:`,
+                  docError
+                );
+                // Continue processing other documents
               }
-            } catch (docError) {
-              console.error(
-                `[listenToCollectionWithRef] Error processing document ${returnedDoc.id}:`,
-                docError
-              );
-              // Continue processing other documents
             }
-          });
+          );
 
           callback(returnedCollection);
         } catch (snapshotError) {
@@ -745,7 +756,7 @@ export const addDocument = async <T extends FirebaseBaseDocument>(
     const { id, ...otherItems } = object;
 
     // Add timestamps if enabled
-    const dataToAdd: any = { ...otherItems };
+    const dataToAdd: Record<string, unknown> = { ...otherItems };
     if (autoTimestamp) {
       const now = Timestamp.now();
       if (!dataToAdd.createdAt) dataToAdd.createdAt = now;
@@ -876,7 +887,7 @@ export const setDocument = async <T>(
     }
 
     // Add/update timestamp
-    const dataToSet: any = {
+    const dataToSet: Record<string, unknown> = {
       ...object,
       updatedAt: Timestamp.now(),
     };
@@ -998,7 +1009,7 @@ export const updateDocument = async <
     const docRef = doc(pQuery);
 
     // Add updatedAt timestamp
-    const dataToUpdate: any = {
+    const dataToUpdate: Record<string, unknown> = {
       ...updateData,
       updatedAt: Timestamp.now(),
     };
@@ -1021,7 +1032,7 @@ export const updateDocument = async <
         newFetch
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Enhanced error message for common issues
     if (error?.code === 'not-found') {
       console.error(
@@ -1117,7 +1128,7 @@ export const deleteDocument = async <T>(
         originalFetch
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Enhanced error message for common issues
     if (error?.code === 'not-found') {
       console.warn(
@@ -1211,7 +1222,7 @@ export const deleteDocumentWithColRef = async <T>(
         originalFetch?.data()
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Enhanced error message for common issues
     if (error?.code === 'not-found') {
       console.warn(
@@ -1248,7 +1259,7 @@ export const deleteDocumentWithColRef = async <T>(
  * @param {unknown} x - The value to convert into a Date.
  * @returns {Date} A valid Date object derived from the input.
  */
-function toDate(x: any): Date {
+function toDate(x: unknown): Date {
   return x instanceof Date ? x : new Date(x);
 }
 
@@ -1259,7 +1270,7 @@ function toDate(x: any): Date {
  * @param {unknown} time - A time input, which can be an array [start, end] or an object with date fields.
  * @returns {[Date, Date]} A tuple representing the normalized start and end times.
  */
-function normalizeTimeArg(time: any): [Date, Date] {
+function normalizeTimeArg(time: unknown): [Date, Date] {
   if (Array.isArray(time)) {
     const [s, e] = time;
     return [toDate(s), toDate(e)];
@@ -1277,7 +1288,7 @@ function normalizeTimeArg(time: any): [Date, Date] {
  * @param {unknown} loc - A location input, which can be an array or an object with name/lat/lng properties.
  * @returns {[string, string, string]} A tuple containing [locationName, latitude, longitude].
  */
-function normalizeLocationArg(loc: any): [string, string, string] {
+function normalizeLocationArg(loc: unknown): [string, string, string] {
   if (Array.isArray(loc)) {
     return [String(loc[0] ?? ''), String(loc[1] ?? ''), String(loc[2] ?? '')];
   }
@@ -1852,7 +1863,10 @@ export async function deleteTeamAndUnassignMembers(
   // 1) Fetch all users assigned to this team
   const usersCol = collection(DB, userCollectionName);
   const qSnap = await getDocs(
-    query(usersCol, where(userTeamIdField, '==', teamId)) as any
+    query(
+      usersCol,
+      where(userTeamIdField, '==', teamId)
+    ) as FirebaseFirestoreTypes.Query
   );
 
   // 2) Batch update users (respecting the 500 write limit)

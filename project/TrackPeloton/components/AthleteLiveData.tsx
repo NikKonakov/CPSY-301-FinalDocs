@@ -8,11 +8,9 @@
  * Only fetches data when an athlete is selected from the dropdown.
  */
 
-import { formatTimeDuration } from '@/_utils/bleDataParsers';
 import { getDocument } from '@/firebase/firestoreFunctions';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 
 interface LiveDataMetrics {
   heartRate: number;
@@ -85,7 +83,10 @@ export default function AthleteLiveData({
       );
 
       // Read data from Firebase (read-only)
-      const data = await getDocument<any>(athleteId, 'liveData');
+      const data = await getDocument<Record<string, unknown>>(
+        athleteId,
+        'liveData'
+      );
 
       if (data) {
         // Map Firebase data to component state
@@ -119,9 +120,9 @@ export default function AthleteLiveData({
         setError(null);
         onDataUpdate?.(null);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[AthleteLiveData] Error fetching liveData:', err);
-      setError(err.message || 'Failed to fetch live data');
+      setError((err as Error).message || 'Failed to fetch live data');
       setHasData(false);
       setLoading(false);
       onDataUpdate?.(null);
@@ -248,4 +249,4 @@ export default function AthleteLiveData({
   return null;
 }
 
-export type { LiveDataMetrics, AthleteLiveDataProps };
+export type { AthleteLiveDataProps, LiveDataMetrics };

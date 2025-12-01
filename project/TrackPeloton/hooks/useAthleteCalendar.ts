@@ -2,6 +2,7 @@ import { DB } from '@/firebase/firestoreFunctions';
 import type { SessionItem } from '@/types/dbTypes';
 import {
   collection,
+  FirebaseFirestoreTypes,
   onSnapshot,
   orderBy,
   query,
@@ -80,24 +81,26 @@ export function useAthleteCalendar(opts: {
       );
 
       const unsub = onSnapshot(q, (snapshot) => {
-        snapshot.docChanges().forEach((change: any) => {
-          const { doc } = change;
-          const data = doc.data();
+        snapshot
+          .docChanges()
+          .forEach((change: FirebaseFirestoreTypes.DocumentChange) => {
+            const { doc } = change;
+            const data = doc.data();
 
-          if (change.type === 'removed') {
-            sessionMap.delete(doc.id);
-          } else {
-            sessionMap.set(doc.id, {
-              id: doc.id,
-              teamId: data.teamId,
-              title: data.title,
-              startAt: data.startAt.toDate(),
-              endAt: data.endAt.toDate(),
-              location: data.location,
-              coachNote: data.coachNote,
-            });
-          }
-        });
+            if (change.type === 'removed') {
+              sessionMap.delete(doc.id);
+            } else {
+              sessionMap.set(doc.id, {
+                id: doc.id,
+                teamId: data.teamId,
+                title: data.title,
+                startAt: data.startAt.toDate(),
+                endAt: data.endAt.toDate(),
+                location: data.location,
+                coachNote: data.coachNote,
+              });
+            }
+          });
         updateSessions();
       });
 

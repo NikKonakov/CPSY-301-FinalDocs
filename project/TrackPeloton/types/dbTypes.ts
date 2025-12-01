@@ -1,5 +1,8 @@
 import { SessionCardLocation, SessionCardTime } from '@/components/SessionCard';
-import type { Timestamp } from '@react-native-firebase/firestore';
+import type {
+  FirebaseFirestoreTypes,
+  Timestamp,
+} from '@react-native-firebase/firestore';
 
 export type RoleGlobal = 'COACH' | 'ATHLETE';
 
@@ -159,7 +162,7 @@ export interface FirebaseDocumentSnapshot<T> {
   id: string; // document ID from DB
   _data: T;
   _exists: boolean;
-  _ref: any; //TODO: Update object's value to correct reference of db
+  _ref: FirebaseFirestoreTypes.DocumentReference; //TODO: Update object's value to correct reference of db
   data(): T; // returns the data of the document
 }
 

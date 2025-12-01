@@ -18,10 +18,10 @@
  */
 import { useState, useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
-// Goal Types
-export type GoalType = 'distance' | 'duration' | 'sessions' | 'custom';
 import { COLORS, PRESET_GOALS, INITIAL_GOALS } from '@/mock/weeklyGoalData';
 import type { WeeklyGoal, PresetGoal } from '@/types/goalTypes';
+// Goal Types
+export type GoalType = 'distance' | 'duration' | 'sessions' | 'custom';
 
 // Calculate week range
 export const getCurrentWeekRange = () => {

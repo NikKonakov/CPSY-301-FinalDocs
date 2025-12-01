@@ -17,7 +17,7 @@ const db = admin.firestore();
  */
 export const sendPushOnNewMessage = onDocumentCreated(
   'conversations/{chatId}/messages/{messageId}',
-  async (event: any) => {
+  async (event: FirebaseFirestore.DocumentSnapshot) => {
     const chatId = event.params.chatId as string;
     const snapshot = event.data;
 
@@ -68,7 +68,7 @@ export const sendPushOnNewMessage = onDocumentCreated(
     for (const userDoc of userDocs) {
       if (!userDoc.exists) continue;
 
-      const userData = userDoc.data() as any;
+      const userData = userDoc.data() as Record<string, unknown>;
 
       const preferences = userData.preferences ?? {};
       const notificationsEnabled =

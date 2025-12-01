@@ -84,10 +84,13 @@ import { BleManager } from 'react-native-ble-plx';
  *
  * @see {@link https://github.com/dotintent/react-native-ble-plx BLE PLX Documentation}
  */
+// Device type from react-native-ble-plx
+type Device = import('react-native-ble-plx').Device;
+
 export const useBluetooth = () => {
   const bleManagerRef = useRef(new BleManager());
-  const [devices, setDevices] = useState<any[]>([]);
-  const [connectedDevices, setConnectedDevices] = useState<any[]>([]);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [connectedDevices, setConnectedDevices] = useState<Device[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [permissionsGranted, setPermissionsGranted] = useState(false);
 
@@ -171,7 +174,7 @@ export const useBluetooth = () => {
    * - Case-insensitive matching
    * - Includes combo speed/cadence sensors
    */
-  const isWahooSpeedCadenceSensor = (device: any): boolean => {
+  const isWahooSpeedCadenceSensor = (device: Device | null): boolean => {
     if (!device || !device.name) return false;
 
     const deviceName = device.name.toLowerCase();
@@ -240,7 +243,7 @@ export const useBluetooth = () => {
     bleManagerRef.current.startDeviceScan(
       null,
       null,
-      (error: any, device: any) => {
+      (error: BleError | null, device: Device | null) => {
         if (error) {
           setIsScanning(false);
           Sentry.captureException(error, {
@@ -251,7 +254,7 @@ export const useBluetooth = () => {
 
         // Filter: Only add Wahoo speed/cadence sensors to the device list
         if (device && device.name && isWahooSpeedCadenceSensor(device)) {
-          setDevices((prevDevices: any[]) => {
+          setDevices((prevDevices: Device[]) => {
             const exists = prevDevices.some((d) => d.id === device.id);
             if (!exists) {
               return [...prevDevices, device];
@@ -309,7 +312,7 @@ export const useBluetooth = () => {
    * }
    * ```
    */
-  const connectToDevice = async (device: any): Promise<boolean> => {
+  const connectToDevice = async (device: Device): Promise<boolean> => {
     try {
       Sentry.addBreadcrumb({
         category: 'bluetooth',
@@ -349,7 +352,7 @@ export const useBluetooth = () => {
    * - Safe to call even if device is not connected
    * - Handles errors gracefully
    */
-  const disconnectDevice = async (device: any) => {
+  const disconnectDevice = async (device: Device) => {
     try {
       await device.cancelConnection();
       setConnectedDevices((prev) => prev.filter((d) => d.id !== device.id));

@@ -26,10 +26,14 @@
 import { parseYmd, toLocalYmd, weekdayName } from '@/_utils/timeUtils';
 
 import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
 import styles from '@/styles/calendar.styles';
 import type { FirebaseAuthUser } from '@/types/authTypes';
 import { CalendarDate, DaySession, MonthDotMap } from '@/types/calendarTypes';
-import type { FirebaseReturnedDocument } from '@/types/dbTypes';
+import type {
+  FirebaseReturnedDocument,
+  FirebaseTeamSessionDoc,
+} from '@/types/dbTypes';
 import type { Team } from '@/types/teamsTypes';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -44,7 +48,6 @@ import {
   View,
 } from 'react-native';
 import { Calendar as MyCalendar } from 'react-native-calendars';
-import { useTheme } from '@/context/themeContext';
 
 import {
   createTeamSessionDoc,
@@ -74,7 +77,7 @@ const ONE_HOUR = 60 * ONE_MINUTE;
  * @param {Date} d - Date to convert
  * @returns {string} Date string in YYYY-MM-DD format
  */
-const ymdFromDate = (d: Date) => toLocalYmd(d);
+const _ymdFromDate = (d: Date) => toLocalYmd(d);
 
 /**
  * Calculate the difference in minutes between two Date objects
@@ -266,32 +269,32 @@ export default function CalendarScreen() {
   /** Error message from team loading */
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
   /** Lookup map of team metadata for sessions */
-  const [sessionTeams, setSessionTeams] = useState<
+  const [_sessionTeams, _setSessionTeams] = useState<
     Record<string, { name: string; color?: string }>
   >({});
 
   /** Memoized team name lookup by ID */
-  const nameById = React.useMemo(
+  const _nameById = React.useMemo(
     () => Object.fromEntries(coachTeams.map((t) => [t.id, t.name])),
     [coachTeams]
   );
 
   /** Memoized team color lookup by ID (with default fallback) */
-  const teamColorById = React.useMemo(
+  const _teamColorById = React.useMemo(
     () =>
       Object.fromEntries(coachTeams.map((t) => [t.id, t.color ?? '#468189'])),
     [coachTeams]
   );
 
   /** Memoized color lookup (without fallback) */
-  const colorById = React.useMemo(
+  const _colorById = React.useMemo(
     () => Object.fromEntries(coachTeams.map((t) => [t.id, t.color])),
     [coachTeams]
   );
 
   // === CALENDAR STATE ===
   /** Device calendar ID for syncing events */
-  const [calendarId, setCalendarId] = useState<string | null>(null);
+  const [_calendarId, _setCalendarId] = useState<string | null>(null);
   /** Currently selected date in YYYY-MM-DD format */
   const [selectedDate, setSelectedDate] = useState<string>(TODAY);
   /** Whether a date is actively selected */
@@ -299,7 +302,17 @@ export default function CalendarScreen() {
   /** Currently visible month in YYYY-MM-DD format */
   const [visibleMonth, setVisibleMonth] = useState<string>(TODAY);
   /** Marked dates object for calendar indicators/dots */
-  const [marked, setMarked] = useState<Record<string, any>>({});
+  const [marked, setMarked] = useState<
+    Record<
+      string,
+      {
+        marked?: boolean;
+        dotColor?: string;
+        selected?: boolean;
+        selectedColor?: string;
+      }
+    >
+  >({});
   const [sessions, setSessions] = useState<DaySession[]>([]);
   const [savedBanner, setSavedBanner] = useState(false);
 
@@ -370,7 +383,15 @@ export default function CalendarScreen() {
         coachTeams,
         yyyyMmDd
       );
-      const newMarked: Record<string, any> = {};
+      const newMarked: Record<
+        string,
+        {
+          marked?: boolean;
+          dots?: unknown[];
+          selected?: boolean;
+          selectedColor?: string;
+        }
+      > = {};
       for (const [day, v] of Object.entries(dots)) {
         newMarked[day] = { marked: true, dots: v.dots };
       }
@@ -383,7 +404,6 @@ export default function CalendarScreen() {
           ...(newMarked[sel] || {}),
           selected: true,
           selectedColor: '#468189',
-          selectedTextColor: '#ffffff',
         };
       }
 
@@ -421,7 +441,10 @@ export default function CalendarScreen() {
     if (!focusEventId) return;
     if (appliedFocusIdRef.current === String(focusEventId)) return;
 
-    const doc = await getDocument<any>(String(focusEventId), 'teamSessions');
+    const doc = await getDocument<FirebaseTeamSessionDoc>(
+      String(focusEventId),
+      'teamSessions'
+    );
     const ts = doc?.startAt;
     const startAt: Date | null = ts?.toDate
       ? ts.toDate()
@@ -586,9 +609,9 @@ export default function CalendarScreen() {
       await refreshMonthDots(visibleMonth, selectedDate, true);
       setSavedBanner(true);
       setTimeout(() => setSavedBanner(false), 1500);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
-      Alert.alert('Failed to save', e?.message ?? String(e));
+      Alert.alert('Failed to save', (e as Error)?.message ?? String(e));
     }
   }
 
@@ -606,9 +629,9 @@ export default function CalendarScreen() {
               await deleteTeamSessionDoc(s.id);
               await refreshDayList(selectedDate);
               await refreshMonthDots(visibleMonth, selectedDate, true);
-            } catch (e: any) {
+            } catch (e: unknown) {
               console.error(e);
-              Alert.alert('Delete failed', e?.message ?? String(e));
+              Alert.alert('Delete failed', (e as Error)?.message ?? String(e));
             }
           },
         },

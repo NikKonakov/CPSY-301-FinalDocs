@@ -37,6 +37,9 @@ import {
   View,
 } from 'react-native';
 
+// Device type is globally available from react-native-ble-plx
+type Device = import('react-native-ble-plx').Device;
+
 /**
  * Connect Device Component
  * Main interface for Bluetooth device connection and management
@@ -140,9 +143,9 @@ export default function ConnectDevice() {
    * Connects to a Bluetooth device and starts monitoring
    * Automatically starts a session if this is the first device
    *
-   * @param {any} device - BLE device object to connect
+   * @param {Device} device - BLE device object to connect
    */
-  const handleConnectDevice = async (device: any) => {
+  const handleConnectDevice = async (device: Device) => {
     try {
       setTrackingStatus('connecting');
       const success = await connectToDevice(device);

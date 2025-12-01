@@ -3,17 +3,15 @@ import * as Sentry from '@sentry/react-native';
 import React from 'react';
 import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
-interface BLEDevice {
-  id: string;
-  name?: string;
-}
+// Device type from react-native-ble-plx
+type Device = import('react-native-ble-plx').Device;
 
 interface DeviceModalProps {
   visible: boolean;
-  devices: BLEDevice[];
+  devices: Device[];
   isScanning: boolean;
   onClose: () => void;
-  onConnectDevice: (device: BLEDevice) => void;
+  onConnectDevice: (device: Device) => void;
 }
 
 const DeviceModal: React.FC<DeviceModalProps> = ({
@@ -23,7 +21,7 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
   onClose,
   onConnectDevice,
 }) => {
-  const handleConnect = (device: BLEDevice) => {
+  const handleConnect = (device: Device) => {
     try {
       onConnectDevice(device);
     } catch (error) {

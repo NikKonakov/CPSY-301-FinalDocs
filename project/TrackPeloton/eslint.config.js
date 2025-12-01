@@ -2,6 +2,8 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended');
+const typescriptEslint = require('@typescript-eslint/eslint-plugin');
+const typescriptParser = require('@typescript-eslint/parser');
 
 module.exports = defineConfig([
   // Base Expo configuration
@@ -20,7 +22,23 @@ module.exports = defineConfig([
       'android/*',
       'ios/*',
       'web-build/*',
+      '_examples/*',
     ],
+
+    languageOptions: {
+      parser: typescriptParser,
+      parserOptions: {
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+    },
+
+    plugins: {
+      '@typescript-eslint': typescriptEslint,
+    },
 
     rules: {
       // === TypeScript strict type rules ===
@@ -46,7 +64,8 @@ module.exports = defineConfig([
       'react-hooks/exhaustive-deps': 'warn',
 
       // === General code rules ===
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      //Uncomment after the development phase is over
+      // 'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-unused-vars': 'off', // using TypeScript version
       '@typescript-eslint/no-unused-vars': [
         'warn',

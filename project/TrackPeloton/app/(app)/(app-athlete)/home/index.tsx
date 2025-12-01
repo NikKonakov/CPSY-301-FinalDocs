@@ -69,6 +69,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordionAthlete';
+import WeeklyGoalScreen from '@/components/weekly-goal/WeeklyGoalUi';
 import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
 import { useSession } from '@/context/authContext';
 import { useTheme } from '@/context/themeContext';
@@ -88,7 +89,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import WeeklyGoalScreen from '@/components/weekly-goal/WeeklyGoalUi';
 
 /**
  * mapFS - Transforms Firestore document to SessionCardProps
@@ -171,9 +171,7 @@ export default function HomeScreen() {
   /**
    * Current user profile from Google Sign-In
    * */
-  const [googleUserData] = useState<User>(
-    GoogleSignin.getCurrentUser() as User
-  );
+  const [googleUserData] = useState<User | null>(GoogleSignin.getCurrentUser());
   /**
    * Authentificated User Data
    */
@@ -269,7 +267,7 @@ export default function HomeScreen() {
    *
    * @param card - Session card with metadata
    */
-  const startTracking = (card: any) => {
+  const startTracking = (card: SessionCardProps) => {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return;
     const eventId = card?.meta?.eventId;
@@ -287,7 +285,7 @@ export default function HomeScreen() {
    *
    * @param card - Session card with event ID
    */
-  const openInCalendar = (card: any) => {
+  const openInCalendar = (card: SessionCardProps) => {
     const eventId = card?.meta?.eventId;
     if (!eventId) return;
     router.push({
@@ -314,9 +312,14 @@ export default function HomeScreen() {
         : '';
       return {
         ...c,
-        meta: (c as any).meta,
-        teamName: (c as any).teamName,
-        teamColor: (c as any).teamColor,
+        meta:
+          'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined,
+        teamName:
+          'teamName' in c ? (c as { teamName?: string }).teamName : undefined,
+        teamColor:
+          'teamColor' in c
+            ? (c as { teamColor?: string }).teamColor
+            : undefined,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // Enable tracking within 30 min
       };
@@ -350,7 +353,7 @@ export default function HomeScreen() {
         >
           {/* Personalized greeting */}
           <GreetingRow
-            name={googleUserData.user.name}
+            name={googleUserData ? googleUserData.user.name : 'User'}
             greeting={greeting}
             isDark={isDark}
           />

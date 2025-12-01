@@ -26,9 +26,10 @@ export async function registerForPushNotificationsAsync(): Promise<string> {
   // 3) get project ID (EAS project)
   const projectId =
     // SDK 50+ way
-    (Constants?.expoConfig?.extra as any)?.eas?.projectId ??
+    (Constants?.expoConfig?.extra as Record<string, unknown> | undefined)?.eas
+      ?.projectId ??
     // fallback for older way
-    (Constants as any)?.easConfig?.projectId;
+    (Constants as Record<string, unknown> | undefined)?.easConfig?.projectId;
 
   if (!projectId) {
     throw new Error(

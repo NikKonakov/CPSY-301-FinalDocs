@@ -187,7 +187,7 @@ export function useTeamSessionsFeed(params: UseFeedParams) {
     collection = query(collection, orderBy('startAt', 'asc'));
 
     const unsub = listenToCollection(
-      (docs: any[]) => {
+      (docs: FirebaseTeamSessionDoc[]) => {
         setSessions(docs);
         setLoading(false);
       },
@@ -276,7 +276,10 @@ export function useFocusDateBySessionId(
     let canceled = false;
 
     (async () => {
-      const doc = await getDocument<any>(String(focusEventId), 'teamSessions');
+      const doc = await getDocument<FirebaseTeamSessionDoc>(
+        String(focusEventId),
+        'teamSessions'
+      );
       const ts = doc?.startAt;
       const startAt: Date | null = ts?.toDate
         ? ts.toDate()
@@ -385,7 +388,9 @@ type UseUpcomingForTeamsParams = {
 export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
   const { teamIds, dateFrom: pFrom, dateTo } = params;
 
-  const [sessions, setSessions] = React.useState<any[]>([]);
+  const [sessions, setSessions] = React.useState<
+    (FirebaseTeamSessionDoc & FirebaseReturnedDocument)[]
+  >([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<unknown>(null);
 
@@ -400,7 +405,10 @@ export function useUpcomingSessionsForTeams(params: UseUpcomingForTeamsParams) {
 
     // eslint-disable-next-line @typescript-eslint/array-type
     let unsubs: Array<() => void> = [];
-    const all = new Map<string, any>();
+    const all = new Map<
+      string,
+      FirebaseTeamSessionDoc & FirebaseReturnedDocument
+    >();
     const wire = () => {
       const arr = Array.from(all.values());
       arr.sort((a, b) => {

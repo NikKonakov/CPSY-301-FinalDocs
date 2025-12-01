@@ -22,7 +22,10 @@
 
 import React from 'react';
 import type { WeeklyGoal } from '@/types/goalTypes';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import {
+  MaterialCommunityIcons,
+  MaterialCommunityIcons as Icon,
+} from '@expo/vector-icons';
 import {
   View,
   Text,
@@ -32,7 +35,6 @@ import {
   Modal,
 } from 'react-native';
 
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { PRESET_GOALS, COLORS } from '@/mock/weeklyGoalData';
 import {
   useWeeklyGoalLogic,

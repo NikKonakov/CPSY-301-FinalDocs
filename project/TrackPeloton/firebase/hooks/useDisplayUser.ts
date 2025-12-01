@@ -39,7 +39,7 @@ function mergeDisplayUser(
 ): DisplayUser | null {
   const id =
     sessionUser?.id ??
-    (sessionUser as any)?.user?.id ??
+    sessionUser?.user?.id ??
     googleUser?.user?.id ??
     authDoc?.id ??
     null;
@@ -66,7 +66,7 @@ function mergeDisplayUser(
     role,
     photoUrl:
       sessionUser?.user?.photo ??
-      (sessionUser as any)?.photoURL ??
+      (sessionUser as { photoURL?: string | null } | null)?.photoURL ??
       authDoc?.photoUrl ??
       googleUser?.user?.photo ??
       null,
@@ -86,7 +86,7 @@ export function useDisplayUser() {
 
   const uid =
     sessionUser?.id ??
-    (sessionUser as any)?.user?.id ??
+    (sessionUser as { user?: { id?: string } })?.user?.id ??
     googleUser?.user?.id ??
     null;
 
@@ -133,14 +133,15 @@ export function useDisplayUser() {
         return;
       }
 
-      if (sessionUser?.role) merged.role = sessionUser.role as any;
+      if (sessionUser?.role)
+        merged.role = sessionUser.role as DisplayUser['role'];
 
       // 3) if athlete, attach team name
       if (merged.role === 'athlete') {
         try {
           const teams = await getTeamsByCoachOrMemberIds([merged.id]);
           const myTeam = (teams ?? []).find(
-            (t: any) =>
+            (t: Record<string, unknown>) =>
               Array.isArray(t?.memberIds) && t.memberIds.includes(merged.id)
           );
           merged.teamName = myTeam?.name ?? undefined;
@@ -150,7 +151,7 @@ export function useDisplayUser() {
       }
 
       setUser(merged);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setError(e?.message ?? 'Failed to load user');
       setUser(null);
     } finally {
@@ -165,10 +166,10 @@ export function useDisplayUser() {
   return { loading, error, user, refresh: load };
 }
 
-async function queryFirstByField<T = any>(
+async function queryFirstByField<T = Record<string, unknown>>(
   collectionPath: string,
   field: string,
-  value: any
+  value: unknown
 ): Promise<(T & FirebaseReturnedDocument) | null> {
   const snap = await DB.collection(collectionPath)
     .where(field, '==', value)

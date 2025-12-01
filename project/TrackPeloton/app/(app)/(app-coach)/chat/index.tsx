@@ -46,6 +46,7 @@ import { SkeletonPreview } from '@/components/ui/skeletonUserPrevuiew';
 import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
 import { useSession } from '@/context/authContext';
 import { useChatContext } from '@/context/chatContext';
+import { useTheme } from '@/context/themeContext';
 import {
   addDocument,
   DB,
@@ -55,7 +56,6 @@ import {
 import { FirebaseAuthUser } from '@/types/authTypes';
 import { Chat, ChatX, Message } from '@/types/messengerTypes';
 import { Team } from '@/types/teamsTypes';
-import { useTheme } from '@/context/themeContext';
 import { FontAwesome } from '@expo/vector-icons';
 import {
   collection,
@@ -499,7 +499,8 @@ export default function Messenger() {
             ),
             (msgSnapshot) => {
               const messages = msgSnapshot.docs.map(
-                (doc: any) => ({ ...doc.data(), id: doc.id }) as Message
+                (doc: FirebaseFirestoreTypes.QueryDocumentSnapshot) =>
+                  ({ ...doc.data(), id: doc.id }) as Message
               );
 
               // Update messages for this specific conversation

@@ -238,7 +238,7 @@ export default function ChatLayout() {
           {/* Individual chat screen with custom header */}
           <Stack.Screen
             name="[chatId]"
-            options={({ route }: any) => {
+            options={({ route }: { route: { params: { chatId: string } } }) => {
               const chatId = route.params?.chatId || '';
               const name = route.params?.name || 'Chat';
 

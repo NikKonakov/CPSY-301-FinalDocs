@@ -1,4 +1,4 @@
-import { FirebaseBaseDocument } from './dbTypes';
+import { FirebaseBaseDocument, Timestamp } from './dbTypes';
 
 export interface TeamSession extends FirebaseBaseDocument {
   teamId: string;
@@ -19,7 +19,7 @@ export interface Team extends FirebaseBaseDocument {
   coachId: string;
   color: string;
   description?: string | undefined;
-  createdAt: any;
-  updatedAt: any;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
   memberIds: string[];
 }

@@ -72,6 +72,11 @@ import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
 import { useSession } from '@/context/authContext';
 import { useTheme } from '@/context/themeContext';
 import { useTeamSessionsFeed } from '@/hooks/useTeamSessions';
+import type {
+  FirebaseReturnedDocument,
+  FirebaseTeamSessionDoc,
+} from '@/types/dbTypes';
+import type { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 import { GoogleSignin, User } from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -112,15 +117,24 @@ import { SafeAreaView, ScrollView, Text, View } from 'react-native';
  * // Returns: [{ cardTitle: "Morning Ride", time: { startTime: Date(...), endTime: Date(...) }, ... }]
  */
 export function mapFS(
-  doc: any
+  doc:
+    | FirebaseFirestoreTypes.QueryDocumentSnapshot
+    | (FirebaseTeamSessionDoc & FirebaseReturnedDocument)
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const d: any = doc;
+  // Handle both Firestore QueryDocumentSnapshot and plain document objects
+  const d = (
+    'data' in doc && typeof doc.data === 'function' ? doc.data() : doc
+  ) as Record<string, unknown>;
+  const docId = 'id' in doc ? (doc.id as string) : undefined;
+
   // Convert Firestore Timestamps to JavaScript Date objects
-  const start = d?.startAt?.toDate?.() as Date | undefined;
-  const end = d?.endAt?.toDate?.() as Date | undefined;
+  const startAt = d?.startAt as FirebaseFirestoreTypes.Timestamp | undefined;
+  const endAt = d?.endAt as FirebaseFirestoreTypes.Timestamp | undefined;
+  const start = startAt?.toDate?.() as Date | undefined;
+  const end = endAt?.toDate?.() as Date | undefined;
 
   return {
-    cardTitle: d?.title ?? 'Untitled Session',
+    cardTitle: String(d?.title ?? 'Untitled Session'),
     time: {
       startTime: start ?? new Date(), // Fallback to current time if missing
       endTime: end ?? new Date(),
@@ -128,13 +142,13 @@ export function mapFS(
     location: d?.location
       ? { locationName: String(d.location), latitude: 0, longitude: 0 }
       : { locationName: '', latitude: 0, longitude: 0 }, // TODO: Add actual lat/lng from Firestore
-    coachNote: d?.coachNote ?? '',
+    coachNote: String(d?.coachNote ?? ''),
     timeFormat: 24, // 24-hour time format
     permissionLevel: 3, // Coach permission level
     isTracking: false, // Initial state, will be computed based on time window
-    teamName: d?.teamName,
-    teamColor: d?.teamColor ?? d?.color, // Fallback to generic color field
-    meta: { eventId: d?.id ?? d?.eventId }, // Preserve eventId for navigation
+    teamName: String(d?.teamName ?? ''),
+    teamColor: String(d?.teamColor ?? d?.color ?? ''), // Fallback to generic color field
+    meta: { eventId: docId ?? String(d?.eventId ?? '') }, // Preserve eventId for navigation
   };
 }
 
@@ -294,7 +308,7 @@ export default function HomeScreen() {
    * })
    * // Navigates to performance screen with sessionId=session-123
    */
-  const startTracking = (card: any) => {
+  const startTracking = (card: SessionCardProps & { id?: string }) => {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return; // Guard: Require valid start time
 
@@ -330,7 +344,9 @@ export default function HomeScreen() {
    * openInCalendar({ meta: { eventId: "session-456" } })
    * // Navigates to calendar with session-456 highlighted/focused
    */
-  const openInCalendar = (card: any) => {
+  const openInCalendar = (
+    card: SessionCardProps & { id?: string; meta?: { eventId?: string } }
+  ) => {
     const eventId = card?.id ?? card?.meta?.eventId;
     if (!eventId) return; // Guard: Require valid event ID
 
@@ -371,9 +387,14 @@ export default function HomeScreen() {
 
       return {
         ...c, // Preserve all existing card properties
-        meta: (c as any).meta, // Event ID for navigation
-        teamName: (c as any).teamName, // Team name for display
-        teamColor: (c as any).teamColor, // Team color for visual styling
+        meta:
+          'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined, // Event ID for navigation
+        teamName:
+          'teamName' in c ? (c as { teamName?: string }).teamName : undefined, // Team name for display
+        teamColor:
+          'teamColor' in c
+            ? (c as { teamColor?: string }).teamColor
+            : undefined, // Team color for visual styling
         cardTitle: `${c.cardTitle}${suffix}`, // Enhanced title with date
         // Enable "Start Tracking" button if within 30-minute window of start time
         isTracking: start ? isInTrackingWindow(start, now) : false,

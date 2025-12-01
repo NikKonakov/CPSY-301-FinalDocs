@@ -12,7 +12,7 @@ import { Buffer } from 'buffer';
  * @param data - Base64 encoded characteristic value
  * @returns Heart rate in beats per minute (0-300 bpm)
  */
-export const parseHeartRateData = (data: any): number => {
+export const parseHeartRateData = (data: string | null | undefined): number => {
   try {
     if (!data || data.length < 2) return 0;
     const bytes = Buffer.from(data, 'base64');
@@ -41,7 +41,7 @@ export const parseHeartRateData = (data: any): number => {
  * @returns Object containing speed (km/h) and cadence (rpm)
  */
 export const parseSpeedCadenceData = (
-  data: any,
+  data: string | null | undefined,
   enableLogging: boolean = false
 ): { speed: number; cadence: number } => {
   try {
@@ -138,7 +138,7 @@ export const parseSpeedCadenceData = (
  * @param data - Base64 encoded characteristic value
  * @returns Power in watts (0-2000W)
  */
-export const parsePowerData = (data: any): number => {
+export const parsePowerData = (data: string | null | undefined): number => {
   try {
     if (!data || data.length < 4) return 0;
     const bytes = Buffer.from(data, 'base64');
@@ -159,7 +159,7 @@ export const parsePowerData = (data: any): number => {
  * @param data - Base64 encoded characteristic value
  * @returns Battery level percentage (0-100)
  */
-export const parseBatteryData = (data: any): number => {
+export const parseBatteryData = (data: string | null | undefined): number => {
   try {
     if (!data || data.length < 1) return 0;
     const bytes = Buffer.from(data, 'base64');

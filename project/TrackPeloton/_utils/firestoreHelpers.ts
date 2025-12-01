@@ -6,13 +6,13 @@ import {
 
 export function fsQuery(
   collectionRef: FirebaseFirestoreTypes.CollectionReference,
-  ...queryConstraints: any[]
+  ...queryConstraints: FirebaseFirestoreTypes.QueryConstraints[]
 ) {
   return query(collectionRef, ...queryConstraints);
 }
 
 export function mapDataToSessionCard(
-  value: any
+  value: Record<string, unknown>
 ): SessionCardProps & { id?: string } {
   const id = value?.id ?? value?.doc?.id ?? value?.ref?.id ?? undefined;
 

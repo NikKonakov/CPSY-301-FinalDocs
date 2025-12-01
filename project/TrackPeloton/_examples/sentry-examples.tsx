@@ -68,7 +68,12 @@ export const captureMessageWithContext = () => {
 // 3. SET USER CONTEXT
 // ============================================
 
-export const setUserContext = (user: any) => {
+export const setUserContext = (user: {
+  id: string;
+  email?: string;
+  name?: string;
+  role?: string;
+}) => {
   Sentry.setUser({
     id: user.id,
     email: user.email,
@@ -105,7 +110,10 @@ export const trackNavigation = (screenName: string) => {
 };
 
 // User action breadcrumb
-export const trackUserAction = (action: string, data?: any) => {
+export const trackUserAction = (
+  action: string,
+  data?: Record<string, unknown>
+) => {
   Sentry.addBreadcrumb({
     message: action,
     category: 'user-action',
@@ -127,11 +135,11 @@ export const setCustomTags = () => {
 // 6. SET EXTRA CONTEXT
 // ============================================
 
-export const setExtraContext = (key: string, value: any) => {
+export const setExtraContext = (key: string, value: unknown) => {
   Sentry.setContext(key, value);
 };
 
-export const setSessionContext = (sessionData: any) => {
+export const setSessionContext = (sessionData: Record<string, unknown>) => {
   Sentry.setContext('session', {
     id: sessionData.id,
     duration: sessionData.duration,
@@ -193,7 +201,7 @@ export const wrapWithErrorHandling = async (fn: () => Promise<any>) => {
 // 9. NETWORK ERROR TRACKING
 // ============================================
 
-export const trackNetworkError = (url: string, error: any) => {
+export const trackNetworkError = (url: string, error: Error) => {
   Sentry.captureException(error, {
     tags: {
       type: 'network',
@@ -212,7 +220,7 @@ export const trackNetworkError = (url: string, error: any) => {
 // ============================================
 
 // Example: Track Firebase Auth Error
-export const trackAuthError = (error: any, action: string) => {
+export const trackAuthError = (error: Error, action: string) => {
   Sentry.captureException(error, {
     tags: {
       feature: 'authentication',
@@ -228,7 +236,7 @@ export const trackAuthError = (error: any, action: string) => {
 
 // Example: Track Firestore Error
 export const trackFirestoreError = (
-  error: any,
+  error: Error,
   collection: string,
   operation: string
 ) => {
@@ -246,7 +254,7 @@ export const trackFirestoreError = (
 };
 
 // Example: Track Location Permission Error
-export const trackLocationError = (error: any) => {
+export const trackLocationError = (error: Error) => {
   Sentry.captureMessage('Location permission denied', {
     level: 'warning',
     tags: {
@@ -260,7 +268,10 @@ export const trackLocationError = (error: any) => {
 };
 
 // Example: Track App Lifecycle Events
-export const trackAppEvent = (event: string, data?: any) => {
+export const trackAppEvent = (
+  event: string,
+  data?: Record<string, unknown>
+) => {
   Sentry.addBreadcrumb({
     message: event,
     category: 'app-lifecycle',
