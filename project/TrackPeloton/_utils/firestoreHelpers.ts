@@ -1,8 +1,5 @@
 import type { SessionCardProps } from '@/components/SessionCard';
-import {
-  FirebaseFirestoreTypes,
-  query,
-} from '@react-native-firebase/firestore';
+import { FirebaseFirestoreTypes, query } from '@react-native-firebase/firestore';
 
 export function fsQuery(
   collectionRef: FirebaseFirestoreTypes.CollectionReference,
@@ -17,12 +14,9 @@ export function mapDataToSessionCard(
   const id = value?.id ?? value?.doc?.id ?? value?.ref?.id ?? undefined;
 
   const start =
-    value?.startAt?.toDate?.() ??
-    (value?.startAt instanceof Date ? value.startAt : undefined);
+    value?.startAt?.toDate?.() ?? (value?.startAt instanceof Date ? value.startAt : undefined);
 
-  const end =
-    value?.endAt?.toDate?.() ??
-    (value?.endAt instanceof Date ? value.endAt : undefined);
+  const end = value?.endAt?.toDate?.() ?? (value?.endAt instanceof Date ? value.endAt : undefined);
 
   const eventId = value?.meta?.eventId ?? value?.eventId ?? id;
 

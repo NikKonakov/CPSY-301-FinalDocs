@@ -16,10 +16,7 @@ export type TeamSession = {
   updatedAt: Date;
 };
 
-export type TeamSessionCreate = Omit<
-  TeamSession,
-  'id' | 'createdAt' | 'updatedAt'
->;
+export type TeamSessionCreate = Omit<TeamSession, 'id' | 'createdAt' | 'updatedAt'>;
 
 export type TeamSessionPatch = Partial<{
   teamId: string;

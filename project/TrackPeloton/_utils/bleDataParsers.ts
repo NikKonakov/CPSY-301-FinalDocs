@@ -60,8 +60,7 @@ export const parseSpeedCadenceData = (
 
     // Check if wheel data is present (bit 0)
     if (flags & 0x01 && bytes.length >= 7) {
-      const wheelRevolutions =
-        bytes[1] | (bytes[2] << 8) | (bytes[3] << 16) | (bytes[4] << 24);
+      const wheelRevolutions = bytes[1] | (bytes[2] << 8) | (bytes[3] << 16) | (bytes[4] << 24);
       const lastWheelEventTime = bytes[5] | (bytes[6] << 8);
 
       if (enableLogging) {

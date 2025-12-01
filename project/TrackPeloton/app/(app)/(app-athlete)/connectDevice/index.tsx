@@ -63,8 +63,7 @@ export default function ConnectDevice() {
     useDeviceMonitoring();
 
   // Session timing
-  const { elapsedTime, startSession, stopSession, isSessionActive } =
-    useSessionTimer();
+  const { elapsedTime, startSession, stopSession, isSessionActive } = useSessionTimer();
 
   // UI state management
   const [showDeviceModal, setShowDeviceModal] = useState(false);
@@ -74,9 +73,9 @@ export default function ConnectDevice() {
   const fadeAnim = useState(new Animated.Value(0))[0];
 
   // Tracking status
-  const [trackingStatus, setTrackingStatus] = useState<
-    'disconnected' | 'connecting' | 'connected'
-  >('disconnected');
+  const [trackingStatus, setTrackingStatus] = useState<'disconnected' | 'connecting' | 'connected'>(
+    'disconnected'
+  );
 
   // Aggregation for averages (sums and sample counts)
   const metricsAggRef = useRef({
@@ -353,37 +352,25 @@ export default function ConnectDevice() {
       // Calculate averages
       const hrAvg =
         metricsAggRef.current.hrCount > 0
-          ? Math.round(
-              metricsAggRef.current.hrSum / metricsAggRef.current.hrCount
-            )
+          ? Math.round(metricsAggRef.current.hrSum / metricsAggRef.current.hrCount)
           : 0;
       const cadenceAvg =
         metricsAggRef.current.cadenceCount > 0
-          ? Math.round(
-              metricsAggRef.current.cadenceSum /
-                metricsAggRef.current.cadenceCount
-            )
+          ? Math.round(metricsAggRef.current.cadenceSum / metricsAggRef.current.cadenceCount)
           : 0;
       const powerAvg =
         metricsAggRef.current.powerCount > 0
-          ? Math.round(
-              metricsAggRef.current.powerSum / metricsAggRef.current.powerCount
-            )
+          ? Math.round(metricsAggRef.current.powerSum / metricsAggRef.current.powerCount)
           : 0;
       const speedAvg =
         metricsAggRef.current.speedCount > 0
           ? parseFloat(
-              (
-                metricsAggRef.current.speedSum /
-                metricsAggRef.current.speedCount
-              ).toFixed(1)
+              (metricsAggRef.current.speedSum / metricsAggRef.current.speedCount).toFixed(1)
             )
           : 0;
 
       // Compute distance in kilometers from average speed (km/h) and duration (s)
-      const distance = parseFloat(
-        (speedAvg * (durationSeconds / 3600)).toFixed(2)
-      );
+      const distance = parseFloat((speedAvg * (durationSeconds / 3600)).toFixed(2));
 
       const payload = {
         sessionTitle: 'Personal Training Session',
@@ -427,11 +414,7 @@ export default function ConnectDevice() {
       Sentry.captureException(error, {
         tags: { feature: 'live_tracking', action: 'save_summary' },
       });
-      Alert.alert(
-        'Save Failed',
-        'Could not save the summary. Please try again.',
-        [{ text: 'OK' }]
-      );
+      Alert.alert('Save Failed', 'Could not save the summary. Please try again.', [{ text: 'OK' }]);
     }
   };
 
@@ -440,25 +423,21 @@ export default function ConnectDevice() {
    * Wrapper for ending the tracking session
    */
   const handleEndSession = async () => {
-    Alert.alert(
-      'End Session',
-      'Do you want to save this session before ending?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'End Without Saving',
-          style: 'destructive',
-          onPress: handleDisconnectAll,
-        },
-        {
-          text: 'Save & End',
-          onPress: endTrackingAndSave,
-        },
-      ]
-    );
+    Alert.alert('End Session', 'Do you want to save this session before ending?', [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: 'End Without Saving',
+        style: 'destructive',
+        onPress: handleDisconnectAll,
+      },
+      {
+        text: 'Save & End',
+        onPress: endTrackingAndSave,
+      },
+    ]);
   };
 
   return (
@@ -478,9 +457,7 @@ export default function ConnectDevice() {
             <Text className="mb-2 text-3xl font-bold tracking-tight text-gray-900">
               Connect Devices
             </Text>
-            <Text className="text-base font-medium text-gray-600">
-              {currentDate}
-            </Text>
+            <Text className="text-base font-medium text-gray-600">{currentDate}</Text>
           </View>
 
           {/* Device Connection Section */}
@@ -543,44 +520,30 @@ export default function ConnectDevice() {
 
               {/* Live Data Grid */}
               <View className="mt-4 rounded-2xl bg-white p-5 shadow-sm">
-                <Text className="mb-4 text-lg font-semibold text-gray-900">
-                  Live Metrics
-                </Text>
+                <Text className="mb-4 text-lg font-semibold text-gray-900">Live Metrics</Text>
                 <View className="mb-4 flex-row justify-between">
                   <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
-                    <Text className="mb-2 text-xs font-medium text-gray-600">
-                      Heart Rate
-                    </Text>
+                    <Text className="mb-2 text-xs font-medium text-gray-600">Heart Rate</Text>
                     <Text className="text-xl font-bold text-gray-900">
-                      {liveData.heartRate > 0
-                        ? `${liveData.heartRate} bpm`
-                        : '--'}
+                      {liveData.heartRate > 0 ? `${liveData.heartRate} bpm` : '--'}
                     </Text>
                   </View>
                   <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
-                    <Text className="mb-2 text-xs font-medium text-gray-600">
-                      Speed
-                    </Text>
+                    <Text className="mb-2 text-xs font-medium text-gray-600">Speed</Text>
                     <Text className="text-xl font-bold text-gray-900">
-                      {liveData.speed > 0
-                        ? `${liveData.speed.toFixed(1)} km/h`
-                        : '--'}
+                      {liveData.speed > 0 ? `${liveData.speed.toFixed(1)} km/h` : '--'}
                     </Text>
                   </View>
                 </View>
                 <View className="mb-4 flex-row justify-between">
                   <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
-                    <Text className="mb-2 text-xs font-medium text-gray-600">
-                      Power
-                    </Text>
+                    <Text className="mb-2 text-xs font-medium text-gray-600">Power</Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {liveData.power > 0 ? `${liveData.power} W` : '--'}
                     </Text>
                   </View>
                   <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
-                    <Text className="mb-2 text-xs font-medium text-gray-600">
-                      Cadence
-                    </Text>
+                    <Text className="mb-2 text-xs font-medium text-gray-600">Cadence</Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {liveData.cadence > 0 ? `${liveData.cadence} rpm` : '--'}
                     </Text>
@@ -588,17 +551,13 @@ export default function ConnectDevice() {
                 </View>
                 <View className="flex-row justify-between">
                   <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
-                    <Text className="mb-2 text-xs font-medium text-gray-600">
-                      Time
-                    </Text>
+                    <Text className="mb-2 text-xs font-medium text-gray-600">Time</Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {formatTimeDuration(liveData.timeDuration)}
                     </Text>
                   </View>
                   <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
-                    <Text className="mb-2 text-xs font-medium text-gray-600">
-                      Devices
-                    </Text>
+                    <Text className="mb-2 text-xs font-medium text-gray-600">Devices</Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {connectedDevices.length}
                     </Text>
@@ -624,9 +583,7 @@ export default function ConnectDevice() {
                   activeOpacity={0.8}
                 >
                   <Icon as={RefreshCw} size={20} color="#3b82f6" />
-                  <Text className="ml-2 text-base font-semibold text-blue-600">
-                    Refresh
-                  </Text>
+                  <Text className="ml-2 text-base font-semibold text-blue-600">Refresh</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -635,9 +592,7 @@ export default function ConnectDevice() {
               <View className="mb-5 h-20 w-20 items-center justify-center rounded-full bg-gray-100">
                 <Text className="text-4xl">📡</Text>
               </View>
-              <Text className="mb-2 text-xl font-semibold text-gray-900">
-                No Devices Connected
-              </Text>
+              <Text className="mb-2 text-xl font-semibold text-gray-900">No Devices Connected</Text>
               <Text className="mb-7 px-5 text-center text-base text-gray-600">
                 {isScanning
                   ? 'Searching for nearby devices...'
@@ -670,9 +625,7 @@ export default function ConnectDevice() {
           <View className="mb-6 rounded-3xl bg-white p-6 shadow-sm">
             <View className="mb-5 flex-row items-center">
               <Text className="mr-3 text-2xl">💡</Text>
-              <Text className="text-lg font-semibold text-gray-900">
-                Quick Guide
-              </Text>
+              <Text className="text-lg font-semibold text-gray-900">Quick Guide</Text>
             </View>
 
             <View className="mb-4 flex-row items-start">
@@ -710,9 +663,7 @@ export default function ConnectDevice() {
               onPress={handleEndSession}
               activeOpacity={0.8}
             >
-              <Text className="text-lg font-semibold text-white">
-                End Tracking & Save Summary
-              </Text>
+              <Text className="text-lg font-semibold text-white">End Tracking & Save Summary</Text>
             </TouchableOpacity>
           )}
         </Animated.View>

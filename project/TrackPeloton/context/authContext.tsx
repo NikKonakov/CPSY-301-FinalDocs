@@ -44,11 +44,7 @@ import {
 } from '@/firebase/firestoreFunctions';
 import { useStorageState } from '@/hooks/useStorageState';
 import { FirebaseAuthUser, type AuthPayload } from '@/types/authTypes';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithCredential,
-} from '@react-native-firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithCredential } from '@react-native-firebase/auth';
 import * as RNFB_DB from '@react-native-firebase/firestore';
 import {
   GoogleSignin,
@@ -59,14 +55,7 @@ import {
 } from '@react-native-google-signin/google-signin';
 import * as Sentry from '@sentry/react-native';
 import * as React from 'react';
-import {
-  createContext,
-  use,
-  useEffect,
-  useRef,
-  useState,
-  type PropsWithChildren,
-} from 'react';
+import { createContext, use, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
 // Initialize Google Sign-In with configuration
 GoogleSignin.configure({
@@ -156,10 +145,7 @@ async function manageFirestoreSignInPersistence(
   try {
     const users = await getDocuments<FirebaseAuthUser>(
       db_collection,
-      RNFB_DB.query(
-        RNFB_DB.collection(DB, db_collection),
-        RNFB_DB.where('email', '==', email)
-      )
+      RNFB_DB.query(RNFB_DB.collection(DB, db_collection), RNFB_DB.where('email', '==', email))
     );
 
     if (users.length > 0) {
@@ -232,10 +218,7 @@ async function completeAuthFlow(
   setSession: (value: string | null) => Promise<boolean>
 ): Promise<void> {
   // 1. Sign in with Firebase
-  await signInWithCredential(
-    getAuth(),
-    GoogleAuthProvider.credential(payload.idToken)
-  );
+  await signInWithCredential(getAuth(), GoogleAuthProvider.credential(payload.idToken));
 
   // 2. Persist user in Firestore
   const userId = await manageFirestoreSignInPersistence(payload);
@@ -244,10 +227,7 @@ async function completeAuthFlow(
   }
 
   // 3. Fetch user data
-  const firestoreUserData = await getDocument<FirebaseAuthUser>(
-    userId,
-    'authUsers'
-  );
+  const firestoreUserData = await getDocument<FirebaseAuthUser>(userId, 'authUsers');
   if (!firestoreUserData) {
     throw new Error('User document not found');
   }
@@ -446,10 +426,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
           }
         },
         'authUsers',
-        RNFB_DB.query(
-          RNFB_DB.collection(DB, 'authUsers'),
-          RNFB_DB.where('email', '==', email)
-        ),
+        RNFB_DB.query(RNFB_DB.collection(DB, 'authUsers'), RNFB_DB.where('email', '==', email)),
         IS_TEST_LOGGING_ENABLED
       );
 

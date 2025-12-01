@@ -16,20 +16,11 @@ export default function MetricCard({ label, value, unit, disabled }: Props) {
         disabled && 'bg-neutral-100 opacity-60'
       )}
     >
-      <Text className="mb-1 text-[12px] font-medium text-neutral-500">
-        {label}
-      </Text>
-      <Text
-        className={cn(
-          'mb-0.5 text-2xl font-extrabold',
-          disabled && 'text-neutral-400'
-        )}
-      >
+      <Text className="mb-1 text-[12px] font-medium text-neutral-500">{label}</Text>
+      <Text className={cn('mb-0.5 text-2xl font-extrabold', disabled && 'text-neutral-400')}>
         {value ?? '--'}
       </Text>
-      {!!unit && (
-        <Text className="text-[11px] font-medium text-neutral-400">{unit}</Text>
-      )}
+      {!!unit && <Text className="text-[11px] font-medium text-neutral-400">{unit}</Text>}
     </View>
   );
 }

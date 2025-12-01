@@ -30,12 +30,7 @@ export default function SessionFilters({
       {showTitle && (
         <View style={styles.sectionTitleWrap}>
           {/* 🔥 Title */}
-          <Text
-            style={[
-              styles.sectionTitle,
-              { color: isDark ? '#f9fafb' : '#111827' },
-            ]}
-          >
+          <Text style={[styles.sectionTitle, { color: isDark ? '#f9fafb' : '#111827' }]}>
             {title}
           </Text>
 

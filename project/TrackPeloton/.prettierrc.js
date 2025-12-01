@@ -3,7 +3,7 @@ module.exports = {
   semi: true,
   trailingComma: 'es5',
   singleQuote: true,
-  printWidth: 80,
+  printWidth: 100, // Increased for better readability
   tabWidth: 2,
   useTabs: false,
 
@@ -13,6 +13,12 @@ module.exports = {
 
   // Arrow function settings
   arrowParens: 'always',
+
+  // Object/Array formatting
+  bracketSpacing: true,
+
+  // Prose wrapping for markdown
+  proseWrap: 'preserve',
 
   // Tailwind CSS plugin (must be last)
   plugins: ['prettier-plugin-tailwindcss'],

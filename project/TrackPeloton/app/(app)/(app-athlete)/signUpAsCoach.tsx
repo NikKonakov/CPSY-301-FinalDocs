@@ -124,9 +124,7 @@ export default function SignUpAsCoach() {
    * showToast - Shows success/error notification
    */
   const showToast = (type: 'success' | 'error', message: string) => {
-    Alert.alert(type === 'success' ? 'Success! 🎉' : 'Error', message, [
-      { text: 'OK' },
-    ]);
+    Alert.alert(type === 'success' ? 'Success! 🎉' : 'Error', message, [{ text: 'OK' }]);
   };
 
   /**
@@ -203,46 +201,26 @@ export default function SignUpAsCoach() {
         {/* Whistle Icon */}
         <Icon name="whistle" size={64} color="#468189" className="mb-2" />
 
-        <Text
-          className={`mb-1 text-2xl font-bold ${
-            isDark ? 'text-slate-50' : 'text-black'
-          }`}
-        >
+        <Text className={`mb-1 text-2xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
           Sign Up as a Coach
         </Text>
 
-        <Text
-          className={`mb-5 text-center text-sm ${
-            isDark ? 'text-slate-300' : 'text-gray-500'
-          }`}
-        >
-          Help athletes reach their goals by joining TrackPeloton as a certified
-          coach.
+        <Text className={`mb-5 text-center text-sm ${isDark ? 'text-slate-300' : 'text-gray-500'}`}>
+          Help athletes reach their goals by joining TrackPeloton as a certified coach.
         </Text>
 
         {/* Photo Upload */}
-        <TouchableOpacity
-          className="mb-5"
-          onPress={pickImage}
-          disabled={isLoading}
-        >
+        <TouchableOpacity className="mb-5" onPress={pickImage} disabled={isLoading}>
           {form.photoUri ? (
-            <Image
-              source={{ uri: form.photoUri }}
-              className="h-[120px] w-[120px] rounded-full"
-            />
+            <Image source={{ uri: form.photoUri }} className="h-[120px] w-[120px] rounded-full" />
           ) : (
             <View
               className={`h-[120px] w-[120px] items-center justify-center rounded-full border-2 border-dashed ${
-                isDark
-                  ? 'border-[#468189] bg-slate-800'
-                  : 'border-[#468189] bg-gray-100'
+                isDark ? 'border-[#468189] bg-slate-800' : 'border-[#468189] bg-gray-100'
               }`}
             >
               <Icon name="camera-plus" size={32} color="#468189" />
-              <Text className="mt-2 text-sm font-semibold text-[#468189]">
-                Add Photo
-              </Text>
+              <Text className="mt-2 text-sm font-semibold text-[#468189]">Add Photo</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -262,9 +240,7 @@ export default function SignUpAsCoach() {
         />
 
         {errors.name && (
-          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
-            {errors.name}
-          </Text>
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">{errors.name}</Text>
         )}
 
         {/* Email Input */}
@@ -284,9 +260,7 @@ export default function SignUpAsCoach() {
         />
 
         {errors.email && (
-          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
-            {errors.email}
-          </Text>
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">{errors.email}</Text>
         )}
 
         {/* Phone Number Input */}
@@ -305,9 +279,7 @@ export default function SignUpAsCoach() {
         />
 
         {errors.phoneNumber && (
-          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
-            {errors.phoneNumber}
-          </Text>
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">{errors.phoneNumber}</Text>
         )}
 
         {/* Bio Input */}
@@ -328,15 +300,9 @@ export default function SignUpAsCoach() {
         />
 
         {errors.bio && (
-          <Text className="mb-2 ml-1 self-start text-xs text-red-500">
-            {errors.bio}
-          </Text>
+          <Text className="mb-2 ml-1 self-start text-xs text-red-500">{errors.bio}</Text>
         )}
-        <Text
-          className={`mb-2 self-end text-xs ${
-            isDark ? 'text-slate-400' : 'text-gray-500'
-          }`}
-        >
+        <Text className={`mb-2 self-end text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
           {form.bio.length} characters
         </Text>
 
@@ -357,11 +323,7 @@ export default function SignUpAsCoach() {
           )}
         </TouchableOpacity>
 
-        <Text
-          className={`mt-3 text-xs italic ${
-            isDark ? 'text-slate-400' : 'text-gray-500'
-          }`}
-        >
+        <Text className={`mt-3 text-xs italic ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
           * Required fields
         </Text>
       </View>

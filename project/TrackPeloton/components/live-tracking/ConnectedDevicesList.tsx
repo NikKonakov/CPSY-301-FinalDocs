@@ -46,23 +46,16 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
   return (
     <View style={liveTrackingStyles.connectedContainer}>
       <View style={liveTrackingStyles.connectedHeader}>
-        <Text style={liveTrackingStyles.connectedTitle}>
-          Connected Devices ({devices.length})
-        </Text>
+        <Text style={liveTrackingStyles.connectedTitle}>Connected Devices ({devices.length})</Text>
         <View style={liveTrackingStyles.headerButtons}>
-          <TouchableOpacity
-            style={liveTrackingStyles.addButton}
-            onPress={onAddSensor}
-          >
+          <TouchableOpacity style={liveTrackingStyles.addButton} onPress={onAddSensor}>
             <Text style={liveTrackingStyles.addButtonText}>+ Add Sensor</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={liveTrackingStyles.disconnectButton}
             onPress={handleDisconnectAll}
           >
-            <Text style={liveTrackingStyles.disconnectButtonText}>
-              Disconnect All
-            </Text>
+            <Text style={liveTrackingStyles.disconnectButtonText}>Disconnect All</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -75,9 +68,7 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
               style={liveTrackingStyles.disconnectBtn}
               onPress={() => handleDisconnect(device)}
             >
-              <Text style={liveTrackingStyles.disconnectBtnText}>
-                Disconnect
-              </Text>
+              <Text style={liveTrackingStyles.disconnectBtnText}>Disconnect</Text>
             </TouchableOpacity>
           </View>
         ))}

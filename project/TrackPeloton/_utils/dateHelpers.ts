@@ -140,8 +140,7 @@ export const isInTrackingWindow = (
   currentTime: Date,
   windowMinutes: number = 30
 ): boolean => {
-  const diffMin =
-    Math.abs(sessionStartTime.getTime() - currentTime.getTime()) / (60 * 1000);
+  const diffMin = Math.abs(sessionStartTime.getTime() - currentTime.getTime()) / (60 * 1000);
   return diffMin <= windowMinutes;
 };
 

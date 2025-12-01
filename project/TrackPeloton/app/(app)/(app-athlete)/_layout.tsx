@@ -20,7 +20,7 @@
  */
 
 import { Tabs } from 'expo-router';
-import { useState } from 'react';
+import { useMemo } from 'react';
 
 import { HapticTab } from '@/components/HapticTab';
 import { useSession } from '@/context/authContext';
@@ -52,14 +52,21 @@ export default function TabbedAthleteView() {
 function AtheleteTabLayout() {
   const { session } = useSession();
   /** Current user from session (parsed from JSON string) */
-  const [firebaseUser] = useState<FirebaseAuthUser>(() => {
+  const firebaseUser = useMemo<FirebaseAuthUser>(() => {
     try {
-      return JSON.parse(session as string) as FirebaseAuthUser;
+      if (!session) {
+        return { role: 'athlete' } as FirebaseAuthUser;
+      }
+      const parsed = JSON.parse(session);
+      if (!parsed || typeof parsed !== 'object') {
+        return { role: 'athlete' } as FirebaseAuthUser;
+      }
+      return parsed as FirebaseAuthUser;
     } catch (e) {
       console.error('[AtheleteTabLayout] Failed to parse session:', e);
       return { role: 'athlete' } as FirebaseAuthUser;
     }
-  });
+  }, [session]);
 
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -92,11 +99,7 @@ function AtheleteTabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="home"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="home" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
@@ -106,11 +109,7 @@ function AtheleteTabLayout() {
         options={{
           title: 'Calendar',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="calendar"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="calendar" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
@@ -148,11 +147,7 @@ function AtheleteTabLayout() {
         options={{
           title: 'Sign Up',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="user-plus"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="user-plus" color={focused ? activeColor : inactiveColor} />
           ),
           tabBarStyle:
             firebaseUser?.role === 'coach'

@@ -29,16 +29,12 @@ export default function MapPanel({ region, polylines }: Props) {
               }`}
             >
               <Text
-                className={`mb-2 text-lg font-bold ${
-                  isDark ? 'text-red-200' : 'text-red-600'
-                }`}
+                className={`mb-2 text-lg font-bold ${isDark ? 'text-red-200' : 'text-red-600'}`}
               >
                 ❌ Map Error
               </Text>
               <Text
-                className={`mb-3 text-center text-sm ${
-                  isDark ? 'text-red-100' : 'text-red-800'
-                }`}
+                className={`mb-3 text-center text-sm ${isDark ? 'text-red-100' : 'text-red-800'}`}
               >
                 {mapError}
               </Text>
@@ -47,8 +43,7 @@ export default function MapPanel({ region, polylines }: Props) {
                   isDark ? 'text-slate-300' : 'text-gray-600'
                 }`}
               >
-                Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3)
-                Maps SDK is enabled
+                Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3) Maps SDK is enabled
               </Text>
             </View>
           ) : (

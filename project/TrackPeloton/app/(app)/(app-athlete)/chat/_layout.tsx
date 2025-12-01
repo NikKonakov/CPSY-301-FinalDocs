@@ -88,43 +88,27 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
         {/* Chat Name and Member Count */}
         <View className="min-w-0 flex-1">
           <Text
-            className={cn(
-              'text-base font-semibold',
-              isDark ? 'text-slate-50' : 'text-gray-900'
-            )}
+            className={cn('text-base font-semibold', isDark ? 'text-slate-50' : 'text-gray-900')}
             numberOfLines={1}
             ellipsizeMode="tail"
           >
             {name || 'Team'}
           </Text>
-          <Text
-            className={cn(
-              'mt-0.5 text-xs',
-              isDark ? 'text-slate-400' : 'text-gray-500'
-            )}
-          >
+          <Text className={cn('mt-0.5 text-xs', isDark ? 'text-slate-400' : 'text-gray-500')}>
             {members} member{members > 1 ? 's' : ''}
           </Text>
         </View>
       </View>
 
       {/* Info Button - Toggles popup menu */}
-      <TouchableOpacity
-        onPress={() => setInfoVisible(!infoVisible)}
-        className="ml-2"
-      >
+      <TouchableOpacity onPress={() => setInfoVisible(!infoVisible)} className="ml-2">
         <View
           className={cn(
             'h-8 w-8 items-center justify-center rounded-full',
             isDark ? 'bg-slate-800' : 'bg-gray-200'
           )}
         >
-          <Text
-            className={cn(
-              'text-base font-bold',
-              isDark ? 'text-teal-200' : 'text-teal-700'
-            )}
-          >
+          <Text className={cn('text-base font-bold', isDark ? 'text-teal-200' : 'text-teal-700')}>
             i
           </Text>
         </View>
@@ -132,16 +116,11 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
 
       {/* Info Popup Menu */}
       {infoVisible && (
-        <View
-          className="absolute right-4 top-12 z-50"
-          style={{ elevation: 10 }}
-        >
+        <View className="absolute right-4 top-12 z-50" style={{ elevation: 10 }}>
           <View
             className={cn(
               'min-w-[260px] rounded-xl border p-4 shadow-lg',
-              isDark
-                ? 'border-slate-700 bg-slate-900'
-                : 'border-gray-200 bg-white'
+              isDark ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'
             )}
           >
             {/* TODO: Implement group chat creation */}
@@ -152,12 +131,7 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
               )}
               onPress={() => setInfoVisible(false)}
             >
-              <Text
-                className={cn(
-                  'text-base',
-                  isDark ? 'text-slate-100' : 'text-gray-900'
-                )}
-              >
+              <Text className={cn('text-base', isDark ? 'text-slate-100' : 'text-gray-900')}>
                 Create group chat with {name}
               </Text>
             </TouchableOpacity>
@@ -170,12 +144,7 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
               )}
               onPress={() => setInfoVisible(false)}
             >
-              <Text
-                className={cn(
-                  'text-base',
-                  isDark ? 'text-slate-100' : 'text-gray-900'
-                )}
-              >
+              <Text className={cn('text-base', isDark ? 'text-slate-100' : 'text-gray-900')}>
                 View shared media
               </Text>
             </TouchableOpacity>
@@ -188,12 +157,7 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
               )}
               onPress={() => setInfoVisible(false)}
             >
-              <Text
-                className={cn(
-                  'text-base',
-                  isDark ? 'text-slate-100' : 'text-gray-900'
-                )}
-              >
+              <Text className={cn('text-base', isDark ? 'text-slate-100' : 'text-gray-900')}>
                 Search in conversation
               </Text>
             </TouchableOpacity>
@@ -206,12 +170,7 @@ function ChatHeader({ chatId, name }: { chatId: string; name: string }) {
               )}
               onPress={handleDeleteChat}
             >
-              <Text
-                className={cn(
-                  'text-base font-bold',
-                  isDark ? 'text-red-300' : 'text-red-700'
-                )}
-              >
+              <Text className={cn('text-base font-bold', isDark ? 'text-red-300' : 'text-red-700')}>
                 Delete chat
               </Text>
             </TouchableOpacity>

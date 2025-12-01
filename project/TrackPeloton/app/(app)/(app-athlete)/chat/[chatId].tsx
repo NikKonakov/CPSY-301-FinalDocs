@@ -31,13 +31,7 @@ import { useChatContext } from '@/context/chatContext';
 import { addDocumentWithQuery, DB } from '@/firebase/firestoreFunctions';
 import { FirebaseAuthUser } from '@/types/authTypes';
 import { Message } from '@/types/messengerTypes';
-import {
-  collection,
-  doc,
-  query,
-  Timestamp,
-  updateDoc,
-} from '@react-native-firebase/firestore';
+import { collection, doc, query, Timestamp, updateDoc } from '@react-native-firebase/firestore';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as Sentry from '@sentry/react-native';
 import { Image } from 'expo-image';
@@ -176,28 +170,13 @@ export default function ChatScreen() {
         </View>
       ) : error ? (
         <View className="flex-1 items-center justify-center">
-          <Text
-            className={cn(
-              'text-base',
-              isDark ? 'text-red-400' : 'text-red-600'
-            )}
-          >
-            {error}
-          </Text>
+          <Text className={cn('text-base', isDark ? 'text-red-400' : 'text-red-600')}>{error}</Text>
         </View>
       ) : (
-        <ScrollView
-          className="flex-1 px-4 pt-3"
-          contentContainerStyle={{ paddingBottom: 80 }}
-        >
+        <ScrollView className="flex-1 px-4 pt-3" contentContainerStyle={{ paddingBottom: 80 }}>
           {messages.length === 0 ? (
             <View className="mt-10 items-center">
-              <Text
-                className={cn(
-                  'text-base',
-                  isDark ? 'text-slate-500' : 'text-gray-400'
-                )}
-              >
+              <Text className={cn('text-base', isDark ? 'text-slate-500' : 'text-gray-400')}>
                 No messages yet
               </Text>
             </View>
@@ -245,11 +224,7 @@ export default function ChatScreen() {
                     <Text
                       className={cn(
                         'text-base',
-                        isSelf
-                          ? 'text-white'
-                          : isDark
-                            ? 'text-slate-50'
-                            : 'text-gray-900'
+                        isSelf ? 'text-white' : isDark ? 'text-slate-50' : 'text-gray-900'
                       )}
                     >
                       {msg.content || 'Error loading message'}
@@ -288,10 +263,7 @@ export default function ChatScreen() {
           value={input}
           onChangeText={setInput}
         />
-        <TouchableOpacity
-          className="rounded-full bg-teal-700 px-4 py-2"
-          onPress={sendMessage}
-        >
+        <TouchableOpacity className="rounded-full bg-teal-700 px-4 py-2" onPress={sendMessage}>
           <Text className="text-base font-bold text-white">Send</Text>
         </TouchableOpacity>
       </View>

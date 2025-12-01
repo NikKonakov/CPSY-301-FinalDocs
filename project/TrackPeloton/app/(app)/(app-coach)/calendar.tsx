@@ -30,23 +30,12 @@ import { useTheme } from '@/context/themeContext';
 import styles from '@/styles/calendar.styles';
 import type { FirebaseAuthUser } from '@/types/authTypes';
 import { CalendarDate, DaySession, MonthDotMap } from '@/types/calendarTypes';
-import type {
-  FirebaseReturnedDocument,
-  FirebaseTeamSessionDoc,
-} from '@/types/dbTypes';
+import type { FirebaseReturnedDocument, FirebaseTeamSessionDoc } from '@/types/dbTypes';
 import type { Team } from '@/types/teamsTypes';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { useEffect, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Calendar as MyCalendar } from 'react-native-calendars';
 
 import {
@@ -57,10 +46,7 @@ import {
   updateTeamSessionDoc,
 } from '@/firebase/firestoreFunctions';
 
-import {
-  buildMonthDotsShared,
-  loadDaySessionsShared,
-} from '@/_utils/calendar.shared';
+import { buildMonthDotsShared, loadDaySessionsShared } from '@/_utils/calendar.shared';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 // === CONSTANTS ===
@@ -126,28 +112,20 @@ function TeamChips({
   const isDark = theme === 'dark';
   return (
     <View style={{ marginTop: 10 }}>
-      <View
-        style={[styles.inputRow, { alignItems: 'center', marginBottom: 6 }]}
-      >
-        <View
-          style={{ width: 110, flexDirection: 'row', alignItems: 'center' }}
-        >
+      <View style={[styles.inputRow, { alignItems: 'center', marginBottom: 6 }]}>
+        <View style={{ width: 110, flexDirection: 'row', alignItems: 'center' }}>
           <MaterialCommunityIcons
             name="account-group"
             size={18}
             color={isDark ? '#e5e7eb' : '#031926'}
             style={{ marginRight: 4 }}
           />
-          <Text style={[styles.label, isDark && { color: '#e5e7eb' }]}>
-            Select Team
-          </Text>
+          <Text style={[styles.label, isDark && { color: '#e5e7eb' }]}>Select Team</Text>
         </View>
         {loading ? (
           <Text style={{ color: isDark ? '#9ca3af' : '#888' }}>Loading…</Text>
         ) : error ? (
-          <Text style={{ color: isDark ? '#fecaca' : '#c00' }}>
-            Failed: {error}
-          </Text>
+          <Text style={{ color: isDark ? '#fecaca' : '#c00' }}>Failed: {error}</Text>
         ) : null}
       </View>
 
@@ -188,15 +166,12 @@ function TeamChips({
                     height: 8,
                     borderRadius: 4,
                     marginRight: 6,
-                    backgroundColor:
-                      t.color ?? (isDark ? '#93c5fd' : '#468189'),
+                    backgroundColor: t.color ?? (isDark ? '#93c5fd' : '#468189'),
                   }}
                 />
                 <Text
                   style={[
-                    active
-                      ? styles.repeatToggleTextOn
-                      : styles.repeatToggleTextOff,
+                    active ? styles.repeatToggleTextOn : styles.repeatToggleTextOff,
                     isDark && { color: active ? '#e5e7eb' : '#cbd5f5' },
                   ]}
                 >
@@ -207,12 +182,7 @@ function TeamChips({
           })}
           {teams.length === 0 && !loading && !error && (
             <View style={[styles.repeatToggle, styles.repeatToggleOff]}>
-              <Text
-                style={[
-                  styles.repeatToggleTextOff,
-                  isDark && { color: '#cbd5f5' },
-                ]}
-              >
+              <Text style={[styles.repeatToggleTextOff, isDark && { color: '#cbd5f5' }]}>
                 No teams
               </Text>
             </View>
@@ -259,9 +229,7 @@ export default function CalendarScreen() {
 
   // === TEAM STATE ===
   /** List of teams this coach manages */
-  const [coachTeams, setCoachTeams] = useState<
-    (Team & FirebaseReturnedDocument)[]
-  >([]);
+  const [coachTeams, setCoachTeams] = useState<(Team & FirebaseReturnedDocument)[]>([]);
   /** Currently selected team for new sessions */
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   /** Loading state for team data fetch */
@@ -281,8 +249,7 @@ export default function CalendarScreen() {
 
   /** Memoized team color lookup by ID (with default fallback) */
   const _teamColorById = React.useMemo(
-    () =>
-      Object.fromEntries(coachTeams.map((t) => [t.id, t.color ?? '#468189'])),
+    () => Object.fromEntries(coachTeams.map((t) => [t.id, t.color ?? '#468189'])),
     [coachTeams]
   );
 
@@ -341,9 +308,7 @@ export default function CalendarScreen() {
     try {
       setTeamLoadError(null);
       setLoadingTeams(true);
-      const teams = await getDocuments<Team & FirebaseReturnedDocument>(
-        'teams'
-      );
+      const teams = await getDocuments<Team & FirebaseReturnedDocument>('teams');
       setCoachTeams(teams);
       // Auto-select first team if none selected
       setSelectedTeamId((prev) => prev ?? teams[0]?.id ?? null);
@@ -370,19 +335,12 @@ export default function CalendarScreen() {
   );
 
   const refreshMonthDots = React.useCallback(
-    async (
-      yyyyMmDd: string,
-      highlightedDate?: string,
-      selectedOn?: boolean
-    ) => {
+    async (yyyyMmDd: string, highlightedDate?: string, selectedOn?: boolean) => {
       if (!coachTeams.length) {
         setMarked({});
         return;
       }
-      const dots: MonthDotMap = await buildMonthDotsShared(
-        coachTeams,
-        yyyyMmDd
-      );
+      const dots: MonthDotMap = await buildMonthDotsShared(coachTeams, yyyyMmDd);
       const newMarked: Record<
         string,
         {
@@ -396,9 +354,7 @@ export default function CalendarScreen() {
         newMarked[day] = { marked: true, dots: v.dots };
       }
       const on = selectedOn ?? hasSelection;
-      const sel = on
-        ? (highlightedDate ?? selectedDate)
-        : toLocalYmd(new Date());
+      const sel = on ? (highlightedDate ?? selectedDate) : toLocalYmd(new Date());
       if (sel) {
         newMarked[sel] = {
           ...(newMarked[sel] || {}),
@@ -441,16 +397,9 @@ export default function CalendarScreen() {
     if (!focusEventId) return;
     if (appliedFocusIdRef.current === String(focusEventId)) return;
 
-    const doc = await getDocument<FirebaseTeamSessionDoc>(
-      String(focusEventId),
-      'teamSessions'
-    );
+    const doc = await getDocument<FirebaseTeamSessionDoc>(String(focusEventId), 'teamSessions');
     const ts = doc?.startAt;
-    const startAt: Date | null = ts?.toDate
-      ? ts.toDate()
-      : ts instanceof Date
-        ? ts
-        : null;
+    const startAt: Date | null = ts?.toDate ? ts.toDate() : ts instanceof Date ? ts : null;
     if (!startAt) return;
 
     const y = startAt.getFullYear();
@@ -559,8 +508,7 @@ export default function CalendarScreen() {
     if (!createdBy) return Alert.alert('Error', 'User not signed in.');
     const cleanTitle = (title ?? '').trim();
     if (!cleanTitle) return Alert.alert('Please add a title.');
-    if (!selectedTeamId)
-      return Alert.alert('Please select a team for this session.');
+    if (!selectedTeamId) return Alert.alert('Please select a team for this session.');
 
     const start = parseYmd(draftDate);
     start.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
@@ -569,11 +517,8 @@ export default function CalendarScreen() {
     if (end <= start) return Alert.alert('End time must be after start time.');
 
     const teamNameSafe =
-      coachTeams.find((t) => t.id === selectedTeamId)?.name ??
-      selectedTeamId ??
-      'Unknown';
-    const teamColorSafe =
-      coachTeams.find((t) => t.id === selectedTeamId)?.color ?? '#999999';
+      coachTeams.find((t) => t.id === selectedTeamId)?.name ?? selectedTeamId ?? 'Unknown';
+    const teamColorSafe = coachTeams.find((t) => t.id === selectedTeamId)?.color ?? '#999999';
 
     try {
       if (isEditing && editingSessionId) {
@@ -617,39 +562,31 @@ export default function CalendarScreen() {
 
   /** Delete a session */
   async function askDelete(s: DaySession) {
-    Alert.alert(
-      'Delete this session?',
-      'This will remove it for all coaches.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          onPress: async () => {
-            try {
-              await deleteTeamSessionDoc(s.id);
-              await refreshDayList(selectedDate);
-              await refreshMonthDots(visibleMonth, selectedDate, true);
-            } catch (e: unknown) {
-              console.error(e);
-              Alert.alert('Delete failed', (e as Error)?.message ?? String(e));
-            }
-          },
+    Alert.alert('Delete this session?', 'This will remove it for all coaches.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        onPress: async () => {
+          try {
+            await deleteTeamSessionDoc(s.id);
+            await refreshDayList(selectedDate);
+            await refreshMonthDots(visibleMonth, selectedDate, true);
+          } catch (e: unknown) {
+            console.error(e);
+            Alert.alert('Delete failed', (e as Error)?.message ?? String(e));
+          }
         },
-      ]
-    );
+      },
+    ]);
   }
 
   return (
     <View style={[styles.container, isDark && { backgroundColor: '#020617' }]}>
       {/* Header */}
       <View style={styles.topRow}>
-        <Text style={[styles.screenTitle, isDark && { color: '#f9fafb' }]}>
-          Calendar
-        </Text>
+        <Text style={[styles.screenTitle, isDark && { color: '#f9fafb' }]}>Calendar</Text>
         <TouchableOpacity onPress={openAdd} style={styles.addBtn}>
-          <Text style={[styles.addBtnText, isDark && { color: '#f9fafb' }]}>
-            Add Session
-          </Text>
+          <Text style={[styles.addBtnText, isDark && { color: '#f9fafb' }]}>Add Session</Text>
         </TouchableOpacity>
       </View>
 
@@ -695,16 +632,11 @@ export default function CalendarScreen() {
             month: 'long',
             day: 'numeric',
           })}
-          {sessions.length
-            ? ` • ${sessions.length} session${sessions.length > 1 ? 's' : ''}`
-            : ''}
+          {sessions.length ? ` • ${sessions.length} session${sessions.length > 1 ? 's' : ''}` : ''}
         </Text>
 
         {sessions.length ? (
-          <ScrollView
-            style={{ maxHeight: 360 }}
-            contentContainerStyle={{ paddingBottom: 8 }}
-          >
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ paddingBottom: 8 }}>
             {sessions.map((s) => (
               <View
                 key={s.id}
@@ -735,9 +667,7 @@ export default function CalendarScreen() {
                     color={s.teamColor ?? (isDark ? '#bfdbfe' : '#031926')}
                     style={styles.iconFix}
                   />
-                  <Text
-                    style={[styles.textFix, isDark && { color: '#e5e7eb' }]}
-                  >
+                  <Text style={[styles.textFix, isDark && { color: '#e5e7eb' }]}>
                     {s.teamName ?? 'No Team'}
                   </Text>
                 </View>
@@ -808,17 +738,13 @@ export default function CalendarScreen() {
                     onPress={() => askDelete(s)}
                     style={[styles.actionBtn, styles.deleteBtn]}
                   >
-                    <Text style={[styles.actionText, { color: '#ffffff' }]}>
-                      Delete Session
-                    </Text>
+                    <Text style={[styles.actionText, { color: '#ffffff' }]}>Delete Session</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => openEdit(s)}
                     style={[styles.actionBtn, styles.editBtn]}
                   >
-                    <Text style={[styles.actionText, { color: '#468189' }]}>
-                      Edit Session
-                    </Text>
+                    <Text style={[styles.actionText, { color: '#468189' }]}>Edit Session</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -831,9 +757,7 @@ export default function CalendarScreen() {
               isDark && { backgroundColor: '#020617', borderColor: '#1f2937' },
             ]}
           >
-            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>
-              No sessions
-            </Text>
+            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>No sessions</Text>
           </View>
         )}
       </View>
@@ -844,14 +768,10 @@ export default function CalendarScreen() {
           {/* header */}
           <View style={styles.sheetHeader}>
             <TouchableOpacity onPress={() => setOpen(false)}>
-              <Text style={[styles.cancel, isDark && { color: '#e5e7eb' }]}>
-                Cancel
-              </Text>
+              <Text style={[styles.cancel, isDark && { color: '#e5e7eb' }]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={saveSession}>
-              <Text style={[styles.save, isDark && { color: '#e5e7eb' }]}>
-                Save
-              </Text>
+              <Text style={[styles.save, isDark && { color: '#e5e7eb' }]}>Save</Text>
             </TouchableOpacity>
           </View>
 
@@ -930,23 +850,11 @@ export default function CalendarScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', marginBottom: 4 }}>
-              <Text
-                style={[
-                  styles.timeHalf,
-                  { marginLeft: 4 },
-                  isDark && { color: '#e5e7eb' },
-                ]}
-              >
+              <Text style={[styles.timeHalf, { marginLeft: 4 }, isDark && { color: '#e5e7eb' }]}>
                 Start Time
               </Text>
               <View style={{ width: 12 }} />
-              <Text
-                style={[
-                  styles.timeHalf,
-                  { marginLeft: 4 },
-                  isDark && { color: '#e5e7eb' },
-                ]}
-              >
+              <Text style={[styles.timeHalf, { marginLeft: 4 }, isDark && { color: '#e5e7eb' }]}>
                 End Time
               </Text>
             </View>
@@ -1047,9 +955,7 @@ export default function CalendarScreen() {
                   color={isDark ? '#e5e7eb' : '#031926'}
                   style={{ marginRight: 3 }}
                 />
-                <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>
-                  Add location
-                </Text>
+                <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>Add location</Text>
               </View>
               <TextInput
                 placeholder="Add a location"
@@ -1082,9 +988,7 @@ export default function CalendarScreen() {
                   color={isDark ? '#e5e7eb' : '#031926'}
                   style={{ marginRight: 4 }}
                 />
-                <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>
-                  Add note
-                </Text>
+                <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>Add note</Text>
               </View>
 
               <TextInput
@@ -1110,9 +1014,7 @@ export default function CalendarScreen() {
 
       {savedBanner && (
         <View style={styles.savedAlert}>
-          <Text style={{ color: '#ffffff', fontWeight: '600' }}>
-            The session has been saved
-          </Text>
+          <Text style={{ color: '#ffffff', fontWeight: '600' }}>The session has been saved</Text>
         </View>
       )}
     </View>

@@ -4,35 +4,21 @@ import { cn } from '@/lib/utils';
 import * as AccordionPrimitive from '@rn-primitives/accordion';
 import { ChevronDown } from 'lucide-react-native';
 import { Platform, Pressable, View } from 'react-native';
-import Animated, {
-  FadeOutUp,
-  LayoutAnimationConfig,
-  LinearTransition,
-  useAnimatedStyle,
-  useDerivedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';
 
 function Accordion({
   children,
   ...props
 }: Omit<AccordionPrimitive.RootProps, 'asChild'> &
   React.RefAttributes<AccordionPrimitive.RootRef>) {
-  console.log('[Accordion] Rendering with props:', {
-    type: props.type,
-    defaultValue: props.defaultValue,
-  });
+  // Removed LayoutAnimationConfig and LinearTransition to fix Android crash
   return (
-    <LayoutAnimationConfig skipEntering>
-      <AccordionPrimitive.Root
-        {...(props as AccordionPrimitive.RootProps)}
-        asChild={Platform.OS !== 'web'}
-      >
-        <Animated.View layout={LinearTransition.duration(200)}>
-          {children}
-        </Animated.View>
-      </AccordionPrimitive.Root>
-    </LayoutAnimationConfig>
+    <AccordionPrimitive.Root
+      {...(props as AccordionPrimitive.RootProps)}
+      asChild={Platform.OS !== 'web'}
+    >
+      <View>{children}</View>
+    </AccordionPrimitive.Root>
   );
 }
 
@@ -41,9 +27,8 @@ function AccordionItem({
   className,
   value,
   ...props
-}: AccordionPrimitive.ItemProps &
-  React.RefAttributes<AccordionPrimitive.ItemRef>) {
-  console.log('[AccordionItem] Rendering with value:', value);
+}: AccordionPrimitive.ItemProps & React.RefAttributes<AccordionPrimitive.ItemRef>) {
+  // Removed LinearTransition to fix Android crash
   return (
     <AccordionPrimitive.Item
       className={cn(
@@ -55,12 +40,7 @@ function AccordionItem({
       asChild
       {...props}
     >
-      <Animated.View
-        className="native:overflow-hidden"
-        layout={Platform.select({ native: LinearTransition.duration(200) })}
-      >
-        {children}
-      </Animated.View>
+      <View className="native:overflow-hidden">{children}</View>
     </AccordionPrimitive.Item>
   );
 }
@@ -75,13 +55,9 @@ function AccordionTrigger({
   children?: React.ReactNode;
 } & React.RefAttributes<AccordionPrimitive.TriggerRef>) {
   const { isExpanded } = AccordionPrimitive.useItemContext();
-  console.log('[AccordionTrigger] Rendering, isExpanded:', isExpanded);
 
   const progress = useDerivedValue(
-    () =>
-      isExpanded
-        ? withTiming(1, { duration: 250 })
-        : withTiming(0, { duration: 200 }),
+    () => (isExpanded ? withTiming(1, { duration: 250 }) : withTiming(0, { duration: 200 })),
     [isExpanded]
   );
   const chevronStyle = useAnimatedStyle(
@@ -93,10 +69,7 @@ function AccordionTrigger({
 
   return (
     <TextClassContext.Provider
-      value={cn(
-        'text-left text-sm font-medium',
-        Platform.select({ web: 'group-hover:underline' })
-      )}
+      value={cn('text-left text-sm font-medium', Platform.select({ web: 'group-hover:underline' }))}
     >
       <AccordionPrimitive.Header>
         <AccordionPrimitive.Trigger {...props} asChild>
@@ -133,10 +106,9 @@ function AccordionContent({
   className,
   children,
   ...props
-}: AccordionPrimitive.ContentProps &
-  React.RefAttributes<AccordionPrimitive.ContentRef>) {
+}: AccordionPrimitive.ContentProps & React.RefAttributes<AccordionPrimitive.ContentRef>) {
   const { isExpanded } = AccordionPrimitive.useItemContext();
-  console.log('[AccordionContent] Rendering, isExpanded:', isExpanded);
+  // Removed FadeOutUp exiting animation to fix Android crash
   return (
     <TextClassContext.Provider value="text-sm">
       <AccordionPrimitive.Content
@@ -148,12 +120,7 @@ function AccordionContent({
         )}
         {...props}
       >
-        <Animated.View
-          exiting={Platform.select({ native: FadeOutUp.duration(200) })}
-          className={cn('pb-4', className)}
-        >
-          {children}
-        </Animated.View>
+        <View className={cn('pb-4', className)}>{children}</View>
       </AccordionPrimitive.Content>
     </TextClassContext.Provider>
   );

@@ -3,12 +3,7 @@ import { NativeOnlyAnimatedView } from '@/components/ui/native-only-animated-vie
 import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import * as SelectPrimitive from '@rn-primitives/select';
-import {
-  Check,
-  ChevronDown,
-  ChevronDownIcon,
-  ChevronUpIcon,
-} from 'lucide-react-native';
+import { Check, ChevronDown, ChevronDownIcon, ChevronUpIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -45,10 +40,7 @@ function SelectValue({
   return (
     <SelectPrimitive.Value
       ref={ref}
-      className={cn(
-        'line-clamp-1 flex flex-row items-center gap-2 text-sm',
-        className
-      )}
+      className={cn('line-clamp-1 flex flex-row items-center gap-2 text-sm', className)}
       // Style wins over any class-based color
       style={{ color: textColor }}
       {...props}
@@ -82,17 +74,12 @@ function SelectTrigger({
       {...props}
     >
       <>{children}</>
-      <Icon
-        as={ChevronDown}
-        aria-hidden={true}
-        className="size-4 text-muted-foreground"
-      />
+      <Icon as={ChevronDown} aria-hidden={true} className="size-4 text-muted-foreground" />
     </SelectPrimitive.Trigger>
   );
 }
 
-const FullWindowOverlay =
-  Platform.OS === 'ios' ? RNFullWindowOverlay : React.Fragment;
+const FullWindowOverlay = Platform.OS === 'ios' ? RNFullWindowOverlay : React.Fragment;
 
 function SelectContent({
   className,
@@ -111,20 +98,11 @@ function SelectContent({
   return (
     <SelectPrimitive.Portal hostName={portalHost}>
       <FullWindowOverlay>
-        <SelectPrimitive.Overlay
-          style={Platform.select({ native: StyleSheet.absoluteFill })}
-        >
+        <SelectPrimitive.Overlay style={Platform.select({ native: StyleSheet.absoluteFill })}>
           <TextClassContext.Provider
-            value={cn(
-              'text-popover-foreground',
-              isDark ? 'text-slate-100' : 'text-slate-900'
-            )}
+            value={cn('text-popover-foreground', isDark ? 'text-slate-100' : 'text-slate-900')}
           >
-            <NativeOnlyAnimatedView
-              className="z-50"
-              entering={FadeIn}
-              exiting={FadeOut}
-            >
+            <NativeOnlyAnimatedView className="z-50" entering={FadeIn} exiting={FadeOut}>
               <SelectPrimitive.Content
                 className={cn(
                   'relative z-50 min-w-[8rem] rounded-md border border-border bg-popover shadow-md shadow-black/5',
@@ -179,10 +157,7 @@ function SelectLabel({
 }: SelectPrimitive.LabelProps & React.RefAttributes<SelectPrimitive.LabelRef>) {
   return (
     <SelectPrimitive.Label
-      className={cn(
-        'px-2 py-2 text-xs text-muted-foreground sm:py-1.5',
-        className
-      )}
+      className={cn('px-2 py-2 text-xs text-muted-foreground sm:py-1.5', className)}
       {...props}
     />
   );
@@ -226,8 +201,7 @@ function SelectItem({
 function SelectSeparator({
   className,
   ...props
-}: SelectPrimitive.SeparatorProps &
-  React.RefAttributes<SelectPrimitive.SeparatorRef>) {
+}: SelectPrimitive.SeparatorProps & React.RefAttributes<SelectPrimitive.SeparatorRef>) {
   return (
     <SelectPrimitive.Separator
       className={cn(
@@ -253,10 +227,7 @@ function SelectScrollUpButton({
   }
   return (
     <SelectPrimitive.ScrollUpButton
-      className={cn(
-        'flex cursor-default items-center justify-center py-1',
-        className
-      )}
+      className={cn('flex cursor-default items-center justify-center py-1', className)}
       {...props}
     >
       <Icon as={ChevronUpIcon} className="size-4" />
@@ -277,10 +248,7 @@ function SelectScrollDownButton({
   }
   return (
     <SelectPrimitive.ScrollDownButton
-      className={cn(
-        'flex cursor-default items-center justify-center py-1',
-        className
-      )}
+      className={cn('flex cursor-default items-center justify-center py-1', className)}
       {...props}
     >
       <Icon as={ChevronDownIcon} className="size-4" />
@@ -292,10 +260,7 @@ function SelectScrollDownButton({
  * @platform Native only
  * Returns the children on the web
  */
-function NativeSelectScrollView({
-  className,
-  ...props
-}: React.ComponentProps<typeof ScrollView>) {
+function NativeSelectScrollView({ className, ...props }: React.ComponentProps<typeof ScrollView>) {
   if (Platform.OS === 'web') {
     return <>{props.children}</>;
   }

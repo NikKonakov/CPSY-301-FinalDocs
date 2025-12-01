@@ -55,8 +55,6 @@ export const getCurrentWeekRange = () => {
  * Main weekly goal logic
  */
 export function useWeeklyGoalLogic() {
-  console.log('[useWeeklyGoalLogic] Hook called');
-
   const [goals, setGoals] = useState<WeeklyGoal[]>([
     {
       id: '1',
@@ -109,9 +107,7 @@ export function useWeeklyGoalLogic() {
     const completed = goals.filter((g) => g.completed).length;
     const overallProgress = count ? Math.round((completed / count) * 100) : 0;
     const averageProgress = count
-      ? Math.round(
-          goals.reduce((s, g) => s + (g.current / g.target) * 100, 0) / count
-        )
+      ? Math.round(goals.reduce((s, g) => s + (g.current / g.target) * 100, 0) / count)
       : 0;
     return {
       totalGoals: count,
@@ -159,13 +155,7 @@ export function useWeeklyGoalLogic() {
     }
 
     const icons = ['target', 'trophy', 'star', 'flag-checkered', 'bullseye'];
-    const colors = [
-      COLORS.primary,
-      COLORS.orange,
-      COLORS.purple,
-      COLORS.blue,
-      COLORS.red,
-    ];
+    const colors = [COLORS.primary, COLORS.orange, COLORS.purple, COLORS.blue, COLORS.red];
 
     const g: WeeklyGoal = {
       id: Date.now().toString(),
@@ -193,9 +183,7 @@ export function useWeeklyGoalLogic() {
   // Update existing goal
   const updateGoal = useCallback(() => {
     if (!editingGoal) return;
-    setGoals((prev) =>
-      prev.map((g) => (g.id === editingGoal.id ? { ...g, ...editingGoal } : g))
-    );
+    setGoals((prev) => prev.map((g) => (g.id === editingGoal.id ? { ...g, ...editingGoal } : g)));
     setIsEditModalVisible(false);
     setEditingGoal(null);
   }, [editingGoal]);
@@ -244,11 +232,6 @@ export function useWeeklyGoalLogic() {
     deleteGoal,
     addPresetGoal,
   };
-
-  console.log(
-    '[useWeeklyGoalLogic] Returning result, goals count:',
-    goals.length
-  );
 
   return result;
 }

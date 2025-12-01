@@ -21,24 +21,11 @@
  */
 
 import type { WeeklyGoal } from '@/types/goalTypes';
-import {
-  MaterialCommunityIcons as Icon,
-  MaterialCommunityIcons,
-} from '@expo/vector-icons';
+import { MaterialCommunityIcons as Icon, MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
-import {
-  Modal,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import {
-  getCurrentWeekRange,
-  useWeeklyGoalLogic,
-} from '@/components/weekly-goal/weeklyGoal';
+import { getCurrentWeekRange, useWeeklyGoalLogic } from '@/components/weekly-goal/weeklyGoal';
 import { useTheme } from '@/context/themeContext';
 import { COLORS, PRESET_GOALS } from '@/mock/weeklyGoalData';
 
@@ -88,8 +75,10 @@ export default function WeeklyGoalUi() {
   console.log('[WeeklyGoalUi] Theme:', theme);
   console.log('[WeeklyGoalUi] About to return JSX');
 
+  // Using View instead of ScrollView to avoid nested ScrollView crash on Android
+  // This component is rendered inside a parent ScrollView in athlete home
   return (
-    <ScrollView className={`flex-1 ${isDark ? 'bg-slate-950' : 'bg-gray-100'}`}>
+    <View className={`flex-1 ${isDark ? 'bg-slate-950' : 'bg-gray-100'}`}>
       {/* Header */}
       <View
         className={`flex-row items-center justify-between border-b px-5 py-4 ${
@@ -97,18 +86,10 @@ export default function WeeklyGoalUi() {
         }`}
       >
         <View>
-          <Text
-            className={`text-2xl font-bold ${
-              isDark ? 'text-slate-50' : 'text-black'
-            }`}
-          >
+          <Text className={`text-2xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
             Weekly Goals
           </Text>
-          <Text
-            className={`mt-1 text-xs ${
-              isDark ? 'text-slate-400' : 'text-gray-500'
-            }`}
-          >
+          <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
             {getCurrentWeekRange()}
           </Text>
         </View>
@@ -123,82 +104,48 @@ export default function WeeklyGoalUi() {
 
       {/* Weekly Stats Card */}
       <View
-        className={`mx-4 my-4 rounded-2xl p-5 shadow-sm ${
-          isDark ? 'bg-slate-900' : 'bg-white'
-        }`}
+        className={`mx-4 my-4 rounded-2xl p-5 shadow-sm ${isDark ? 'bg-slate-900' : 'bg-white'}`}
       >
         <View className="mb-5 flex-row justify-around">
           <View className="items-center">
             <Icon name="target" size={28} color={COLORS.primary} />
-            <Text
-              className={`mt-2 text-xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-black'
-              }`}
-            >
+            <Text className={`mt-2 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
               {stats.totalGoals}
             </Text>
-            <Text
-              className={`mt-1 text-xs ${
-                isDark ? 'text-slate-400' : 'text-gray-500'
-              }`}
-            >
+            <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
               Total Goals
             </Text>
           </View>
 
           <View className="items-center">
             <Icon name="check-circle" size={28} color={COLORS.green} />
-            <Text
-              className={`mt-2 text-xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-black'
-              }`}
-            >
+            <Text className={`mt-2 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
               {stats.completedGoals}
             </Text>
-            <Text
-              className={`mt-1 text-xs ${
-                isDark ? 'text-slate-400' : 'text-gray-500'
-              }`}
-            >
+            <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
               Completed
             </Text>
           </View>
 
           <View className="items-center">
             <Icon name="chart-line" size={28} color={COLORS.orange} />
-            <Text
-              className={`mt-2 text-xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-black'
-              }`}
-            >
+            <Text className={`mt-2 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
               {stats.averageProgress}%
             </Text>
-            <Text
-              className={`mt-1 text-xs ${
-                isDark ? 'text-slate-400' : 'text-gray-500'
-              }`}
-            >
+            <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
               Avg Progress
             </Text>
           </View>
         </View>
 
-        <View
-          className={`border-t pt-4 ${
-            isDark ? 'border-slate-700' : 'border-gray-300'
-          }`}
-        >
+        <View className={`border-t pt-4 ${isDark ? 'border-slate-700' : 'border-gray-300'}`}>
           <View className="mb-2 flex-row items-center justify-between">
             <Text
-              className={`text-sm font-semibold ${
-                isDark ? 'text-slate-300' : 'text-gray-600'
-              }`}
+              className={`text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-gray-600'}`}
             >
               Overall Completion
             </Text>
-            <Text className="text-lg font-bold text-[#468189]">
-              {stats.overallProgress}%
-            </Text>
+            <Text className="text-lg font-bold text-[#468189]">{stats.overallProgress}%</Text>
           </View>
 
           <View
@@ -220,14 +167,10 @@ export default function WeeklyGoalUi() {
       {/* Quick Add */}
       {goals.length < 3 && (
         <View
-          className={`mx-4 mb-4 rounded-2xl p-4 shadow-sm ${
-            isDark ? 'bg-slate-900' : 'bg-white'
-          }`}
+          className={`mx-4 mb-4 rounded-2xl p-4 shadow-sm ${isDark ? 'bg-slate-900' : 'bg-white'}`}
         >
           <Text
-            className={`mb-3 text-base font-semibold ${
-              isDark ? 'text-slate-50' : 'text-black'
-            }`}
+            className={`mb-3 text-base font-semibold ${isDark ? 'text-slate-50' : 'text-black'}`}
           >
             Quick Add Goals
           </Text>
@@ -242,17 +185,11 @@ export default function WeeklyGoalUi() {
                 onPress={() => addPresetGoal(preset)}
               >
                 <Icon
-                  name={
-                    preset.icon as keyof typeof MaterialCommunityIcons.glyphMap
-                  }
+                  name={preset.icon as keyof typeof MaterialCommunityIcons.glyphMap}
                   size={24}
                   color={preset.color}
                 />
-                <Text
-                  className={`mt-2 text-xs ${
-                    isDark ? 'text-slate-300' : 'text-gray-600'
-                  }`}
-                >
+                <Text className={`mt-2 text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
                   {preset.label}
                 </Text>
               </TouchableOpacity>
@@ -266,16 +203,12 @@ export default function WeeklyGoalUi() {
         <View className="items-center px-10 py-16">
           <Icon name="target" size={80} color={COLORS.grayMedium} />
           <Text
-            className={`mt-4 text-lg font-semibold ${
-              isDark ? 'text-slate-400' : 'text-gray-500'
-            }`}
+            className={`mt-4 text-lg font-semibold ${isDark ? 'text-slate-400' : 'text-gray-500'}`}
           >
             No goals set yet
           </Text>
           <Text
-            className={`mt-2 text-center text-sm ${
-              isDark ? 'text-slate-500' : 'text-gray-400'
-            }`}
+            className={`mt-2 text-center text-sm ${isDark ? 'text-slate-500' : 'text-gray-400'}`}
           >
             Set your first goal to start tracking your progress
           </Text>
@@ -313,39 +246,23 @@ export default function WeeklyGoalUi() {
 
                 <View className="flex-1">
                   <Text
-                    className={`text-base font-semibold ${
-                      isDark ? 'text-slate-50' : 'text-black'
-                    }`}
+                    className={`text-base font-semibold ${isDark ? 'text-slate-50' : 'text-black'}`}
                   >
                     {goal.title}
                   </Text>
-                  <Text
-                    className={`mt-1 text-xs ${
-                      isDark ? 'text-slate-400' : 'text-gray-600'
-                    }`}
-                  >
+                  <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-600'}`}>
                     Target: {String(goal.target)} {goal.unit || 'units'}
                   </Text>
                 </View>
 
                 {/* Buttons */}
                 <View className="flex-row">
-                  <TouchableOpacity
-                    onPress={() => openEditModal(goal)}
-                    className="p-2"
-                  >
+                  <TouchableOpacity onPress={() => openEditModal(goal)} className="p-2">
                     <Icon name="pencil" size={18} color={COLORS.grayText} />
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => deleteGoal(goal.id)}
-                    className="p-2"
-                  >
-                    <Icon
-                      name="trash-can-outline"
-                      size={18}
-                      color={COLORS.red}
-                    />
+                  <TouchableOpacity onPress={() => deleteGoal(goal.id)} className="p-2">
+                    <Icon name="trash-can-outline" size={18} color={COLORS.red} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -353,13 +270,8 @@ export default function WeeklyGoalUi() {
               {/* Progress */}
               <View className="mb-4">
                 <View className="mb-2 flex-row items-center justify-between">
-                  <Text
-                    className={`text-sm ${
-                      isDark ? 'text-slate-300' : 'text-gray-600'
-                    }`}
-                  >
-                    {String(goal.current)} / {String(goal.target)}{' '}
-                    {goal.unit || 'units'}
+                  <Text className={`text-sm ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
+                    {String(goal.current)} / {String(goal.target)} {goal.unit || 'units'}
                   </Text>
 
                   <Text
@@ -381,9 +293,7 @@ export default function WeeklyGoalUi() {
                     className="h-full rounded-full"
                     style={{
                       width: `${progress}%`,
-                      backgroundColor: goal.completed
-                        ? COLORS.green
-                        : goal.color,
+                      backgroundColor: goal.completed ? COLORS.green : goal.color,
                     }}
                   />
                 </View>
@@ -391,9 +301,7 @@ export default function WeeklyGoalUi() {
                 {over && (
                   <Text className="mt-1 text-xs font-semibold text-green-600">
                     🎉 Over-achieved by{' '}
-                    {String(
-                      Math.round((goal.current || 0) - (goal.target || 0))
-                    )}{' '}
+                    {String(Math.round((goal.current || 0) - (goal.target || 0)))}{' '}
                     {goal.unit || 'units'}!
                   </Text>
                 )}
@@ -420,9 +328,7 @@ export default function WeeklyGoalUi() {
                   }`}
                   keyboardType="numeric"
                   value={String(goal.current || 0)}
-                  onChangeText={(t) =>
-                    updateProgress(goal.id, parseFloat(t) || 0)
-                  }
+                  onChangeText={(t) => updateProgress(goal.id, parseFloat(t) || 0)}
                 />
 
                 {/* + */}
@@ -443,11 +349,7 @@ export default function WeeklyGoalUi() {
                   onPress={() => toggleCompletion(goal.id)}
                 >
                   <Icon
-                    name={
-                      goal.completed
-                        ? 'check-circle'
-                        : 'checkbox-blank-circle-outline'
-                    }
+                    name={goal.completed ? 'check-circle' : 'checkbox-blank-circle-outline'}
                     size={22}
                     color={goal.completed ? COLORS.green : COLORS.grayMedium}
                   />
@@ -478,64 +380,41 @@ export default function WeeklyGoalUi() {
       >
         <View className="flex-1 items-center justify-center bg-[rgba(0,0,0,0.5)]">
           <View
-            className={`w-11/12 max-w-md rounded-2xl p-6 ${
-              isDark ? 'bg-slate-900' : 'bg-white'
-            }`}
+            className={`w-11/12 max-w-md rounded-2xl p-6 ${isDark ? 'bg-slate-900' : 'bg-white'}`}
           >
             <View className="mb-5 flex-row items-center justify-between">
-              <Text
-                className={`text-xl font-bold ${
-                  isDark ? 'text-slate-50' : 'text-black'
-                }`}
-              >
+              <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
                 Add New Goal
               </Text>
-              <TouchableOpacity
-                onPress={() => setIsAddModalVisible(false)}
-                className="p-1"
-              >
-                <Icon
-                  name="close"
-                  size={24}
-                  color={isDark ? '#e5e7eb' : '#000'}
-                />
+              <TouchableOpacity onPress={() => setIsAddModalVisible(false)} className="p-1">
+                <Icon name="close" size={24} color={isDark ? '#e5e7eb' : '#000'} />
               </TouchableOpacity>
             </View>
 
             <TextInput
               className={`mb-3 rounded-xl px-3 py-3 text-base ${
-                isDark
-                  ? 'bg-slate-800 text-slate-100'
-                  : 'bg-gray-100 text-black'
+                isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
               }`}
               placeholder="Goal Title"
               value={newGoal.title}
-              onChangeText={(t) =>
-                setNewGoal((prev) => ({ ...prev, title: t }))
-              }
+              onChangeText={(t) => setNewGoal((prev) => ({ ...prev, title: t }))}
               placeholderTextColor={placeholderColor}
             />
 
             <TextInput
               className={`mb-3 rounded-xl px-3 py-3 text-base ${
-                isDark
-                  ? 'bg-slate-800 text-slate-100'
-                  : 'bg-gray-100 text-black'
+                isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
               }`}
               placeholder="Target Value"
               value={newGoal.target}
-              onChangeText={(t) =>
-                setNewGoal((prev) => ({ ...prev, target: t }))
-              }
+              onChangeText={(t) => setNewGoal((prev) => ({ ...prev, target: t }))}
               keyboardType="numeric"
               placeholderTextColor={placeholderColor}
             />
 
             <TextInput
               className={`mb-3 rounded-xl px-3 py-3 text-base ${
-                isDark
-                  ? 'bg-slate-800 text-slate-100'
-                  : 'bg-gray-100 text-black'
+                isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
               }`}
               placeholder="Unit (km, hrs, sessions)"
               value={newGoal.unit}
@@ -547,9 +426,7 @@ export default function WeeklyGoalUi() {
               className="items-center rounded-xl bg-[#468189] py-3"
               onPress={addGoal}
             >
-              <Text className="text-base font-semibold text-white">
-                Add Goal
-              </Text>
+              <Text className="text-base font-semibold text-white">Add Goal</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -564,27 +441,14 @@ export default function WeeklyGoalUi() {
       >
         <View className="flex-1 items-center justify-center bg-[rgba(0,0,0,0.5)]">
           <View
-            className={`w-11/12 max-w-md rounded-2xl p-6 ${
-              isDark ? 'bg-slate-900' : 'bg-white'
-            }`}
+            className={`w-11/12 max-w-md rounded-2xl p-6 ${isDark ? 'bg-slate-900' : 'bg-white'}`}
           >
             <View className="mb-5 flex-row items-center justify-between">
-              <Text
-                className={`text-xl font-bold ${
-                  isDark ? 'text-slate-50' : 'text-black'
-                }`}
-              >
+              <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
                 Edit Goal
               </Text>
-              <TouchableOpacity
-                onPress={() => setIsEditModalVisible(false)}
-                className="p-1"
-              >
-                <Icon
-                  name="close"
-                  size={24}
-                  color={isDark ? '#e5e7eb' : '#000'}
-                />
+              <TouchableOpacity onPress={() => setIsEditModalVisible(false)} className="p-1">
+                <Icon name="close" size={24} color={isDark ? '#e5e7eb' : '#000'} />
               </TouchableOpacity>
             </View>
 
@@ -592,9 +456,7 @@ export default function WeeklyGoalUi() {
               <>
                 <TextInput
                   className={`mb-3 rounded-xl px-3 py-3 text-base ${
-                    isDark
-                      ? 'bg-slate-800 text-slate-100'
-                      : 'bg-gray-100 text-black'
+                    isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
                   }`}
                   placeholder="Goal Title"
                   value={editingGoal.title}
@@ -608,9 +470,7 @@ export default function WeeklyGoalUi() {
 
                 <TextInput
                   className={`mb-3 rounded-xl px-3 py-3 text-base ${
-                    isDark
-                      ? 'bg-slate-800 text-slate-100'
-                      : 'bg-gray-100 text-black'
+                    isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
                   }`}
                   placeholder="Target Value"
                   value={editingGoal.target.toString()}
@@ -627,15 +487,13 @@ export default function WeeklyGoalUi() {
                   className="items-center rounded-xl bg-[#468189] py-3"
                   onPress={updateGoal}
                 >
-                  <Text className="text-base font-semibold text-white">
-                    Update Goal
-                  </Text>
+                  <Text className="text-base font-semibold text-white">Update Goal</Text>
                 </TouchableOpacity>
               </>
             )}
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }

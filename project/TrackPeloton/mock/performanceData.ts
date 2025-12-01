@@ -7,11 +7,7 @@ import { Timestamp } from '@react-native-firebase/firestore';
  */
 
 // Helper function to create a Date representing duration in milliseconds
-const durationMs = (
-  hours: number,
-  minutes: number,
-  seconds: number = 0
-): Date => {
+const durationMs = (hours: number, minutes: number, seconds: number = 0): Date => {
   return new Date(hours * 3600000 + minutes * 60000 + seconds * 1000);
 };
 
@@ -74,8 +70,7 @@ export const MOCK_TRAINING_SESSIONS: MyPerformanceCardProps[] = [
     avgHeartRate: 115,
     avgSpeed: 25.0,
     avgCadence: 82,
-    coachFeedback:
-      'Perfect recovery pace. Your heart rate stayed in zone 2 as planned. Well done!',
+    coachFeedback: 'Perfect recovery pace. Your heart rate stayed in zone 2 as planned. Well done!',
     powerUnit: 'W',
     distanceUnit: 'km',
     speedUnit: 'km/h',
@@ -240,9 +235,7 @@ export const MOCK_TRAINING_SESSIONS: MyPerformanceCardProps[] = [
 /**
  * Get a single mock performance session by ID
  */
-export const getMockSessionById = (
-  id: string
-): MyPerformanceCardProps | undefined => {
+export const getMockSessionById = (id: string): MyPerformanceCardProps | undefined => {
   return MOCK_TRAINING_SESSIONS.find((session) => session.id === id);
 };
 
@@ -262,8 +255,6 @@ export const getMockSessionsByDateRange = (
 /**
  * Get most recent mock sessions
  */
-export const getRecentMockSessions = (
-  count: number = 5
-): MyPerformanceCardProps[] => {
+export const getRecentMockSessions = (count: number = 5): MyPerformanceCardProps[] => {
   return MOCK_TRAINING_SESSIONS.slice(0, count);
 };

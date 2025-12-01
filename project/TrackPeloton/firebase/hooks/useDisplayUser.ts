@@ -1,15 +1,8 @@
 import { useSession } from '@/context/authContext';
-import {
-  DB,
-  getDocument,
-  getTeamsByCoachOrMemberIds,
-} from '@/firebase/firestoreFunctions';
+import { DB, getDocument, getTeamsByCoachOrMemberIds } from '@/firebase/firestoreFunctions';
 import type { FirebaseAuthUser } from '@/types/authTypes';
 import { FirebaseReturnedDocument } from '@/types/dbTypes';
-import {
-  GoogleSignin,
-  User as GoogleUser,
-} from '@react-native-google-signin/google-signin';
+import { GoogleSignin, User as GoogleUser } from '@react-native-google-signin/google-signin';
 import * as React from 'react';
 
 export type DisplayUser = {
@@ -38,15 +31,10 @@ function mergeDisplayUser(
   googleUser: GoogleUser | null
 ): DisplayUser | null {
   const id =
-    sessionUser?.id ??
-    sessionUser?.user?.id ??
-    googleUser?.user?.id ??
-    authDoc?.id ??
-    null;
+    sessionUser?.id ?? sessionUser?.user?.id ?? googleUser?.user?.id ?? authDoc?.id ?? null;
   if (!id) return null;
 
-  const roleRaw =
-    (sessionUser?.role as string) ?? (authDoc?.role as string) ?? 'athlete';
+  const roleRaw = (sessionUser?.role as string) ?? (authDoc?.role as string) ?? 'athlete';
   const role = roleRaw.toLowerCase() as DisplayUser['role'];
 
   return {
@@ -80,9 +68,7 @@ export function useDisplayUser() {
   };
 
   const sessionUser = userData;
-  const [googleUser] = React.useState<GoogleUser | null>(
-    GoogleSignin.getCurrentUser()
-  );
+  const [googleUser] = React.useState<GoogleUser | null>(GoogleSignin.getCurrentUser());
 
   const uid =
     sessionUser?.id ??
@@ -106,22 +92,13 @@ export function useDisplayUser() {
 
     try {
       // 1) if authUsers/{uid} exists, read it (it's OK if not)
-      let authDoc = uid
-        ? ((await getDocument<AuthUsersDoc>('authUsers', uid)) ?? null)
-        : null;
+      let authDoc = uid ? ((await getDocument<AuthUsersDoc>('authUsers', uid)) ?? null) : null;
 
       if (!authDoc) {
         const email =
-          sessionUser?.email ??
-          sessionUser?.user?.email ??
-          googleUser?.user?.email ??
-          '';
+          sessionUser?.email ?? sessionUser?.user?.email ?? googleUser?.user?.email ?? '';
         if (email) {
-          authDoc = await queryFirstByField<AuthUsersDoc>(
-            'authUsers',
-            'email',
-            email
-          );
+          authDoc = await queryFirstByField<AuthUsersDoc>('authUsers', 'email', email);
         }
       }
 
@@ -133,16 +110,14 @@ export function useDisplayUser() {
         return;
       }
 
-      if (sessionUser?.role)
-        merged.role = sessionUser.role as DisplayUser['role'];
+      if (sessionUser?.role) merged.role = sessionUser.role as DisplayUser['role'];
 
       // 3) if athlete, attach team name
       if (merged.role === 'athlete') {
         try {
           const teams = await getTeamsByCoachOrMemberIds([merged.id]);
           const myTeam = (teams ?? []).find(
-            (t) =>
-              Array.isArray(t?.memberIds) && t.memberIds.includes(merged.id)
+            (t) => Array.isArray(t?.memberIds) && t.memberIds.includes(merged.id)
           );
           merged.teamName = myTeam?.name ?? undefined;
         } catch (teamErr) {
@@ -153,8 +128,7 @@ export function useDisplayUser() {
 
       setUser(merged);
     } catch (e: unknown) {
-      const errorMessage =
-        e instanceof Error ? e.message : 'Failed to load user';
+      const errorMessage = e instanceof Error ? e.message : 'Failed to load user';
       console.error('[useDisplayUser] Error loading user:', e);
       setError(errorMessage);
       setUser(null);
@@ -176,10 +150,7 @@ async function queryFirstByField<T = Record<string, unknown>>(
   value: unknown
 ): Promise<(T & FirebaseReturnedDocument) | null> {
   try {
-    const snap = await DB.collection(collectionPath)
-      .where(field, '==', value)
-      .limit(1)
-      .get();
+    const snap = await DB.collection(collectionPath).where(field, '==', value).limit(1).get();
 
     if (snap.empty) return null;
     const doc = snap.docs[0];

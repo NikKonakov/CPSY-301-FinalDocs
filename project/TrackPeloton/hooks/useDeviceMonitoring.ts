@@ -1,8 +1,4 @@
-import {
-  parseHeartRateData,
-  parsePowerData,
-  parseSpeedCadenceData,
-} from '@/_utils/bleDataParsers';
+import { parseHeartRateData, parsePowerData, parseSpeedCadenceData } from '@/_utils/bleDataParsers';
 import * as Sentry from '@sentry/react-native';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
@@ -305,10 +301,7 @@ export const useDeviceMonitoring = () => {
    * }
    * ```
    */
-  const startDeviceMonitoring = async (
-    device: unknown,
-    connectedDevices: unknown[]
-  ) => {
+  const startDeviceMonitoring = async (device: unknown, connectedDevices: unknown[]) => {
     try {
       Sentry.addBreadcrumb({
         category: 'bluetooth',
@@ -335,11 +328,9 @@ export const useDeviceMonitoring = () => {
           liveData.power === 0 &&
           liveData.speed === 0
         ) {
-          Alert.alert(
-            'No Data',
-            'Connected but no live data received. Check your sensors.',
-            [{ text: 'OK' }]
-          );
+          Alert.alert('No Data', 'Connected but no live data received. Check your sensors.', [
+            { text: 'OK' },
+          ]);
 
           Sentry.captureMessage('No sensor data received', {
             level: 'warning',

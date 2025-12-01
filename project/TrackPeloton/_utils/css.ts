@@ -693,11 +693,7 @@ const styles = StyleSheet.create({
 
 export default styles;
 export { appColorPallette, tailwindLikeColorPallette, uiSizes };
-export const DOTS = [
-  { color: '#F59E0B' },
-  { color: '#3B82F6' },
-  { color: '#FF6B6B' },
-];
+export const DOTS = [{ color: '#F59E0B' }, { color: '#3B82F6' }, { color: '#FF6B6B' }];
 export const liveTrackingStyles = StyleSheet.create({
   container: {
     flex: 1,

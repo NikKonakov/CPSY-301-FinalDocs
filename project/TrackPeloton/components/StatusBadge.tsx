@@ -6,10 +6,7 @@ type Props = {
   status?: 'connected' | 'connecting' | 'disconnected';
 };
 
-export default function StatusBadge({
-  label = 'Live Tracking',
-  status = 'disconnected',
-}: Props) {
+export default function StatusBadge({ label = 'Live Tracking', status = 'disconnected' }: Props) {
   const bg =
     status === 'connected'
       ? styles.bgConnected

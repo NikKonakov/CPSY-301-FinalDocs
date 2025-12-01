@@ -40,9 +40,7 @@ export async function buildMonthDots(
   const end = lastDayOfMonth(yyyyMmDd);
 
   const teamIds = teams.map((t) => t.id);
-  const teamColor = Object.fromEntries(
-    teams.map((t) => [t.id, t.color || '#468189'])
-  ); // Array -> Object
+  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || '#468189'])); // Array -> Object
 
   // fetch all team session docs for these teams within the month range
   const rows = await getTeamSessionsForTeamsInMonth(teamIds, start, end);
@@ -172,13 +170,7 @@ export default function AthleteCalendarScreen() {
     return () => {
       cancelled = true;
     };
-  }, [
-    selectedDate,
-    sessionUser,
-    sessionUser?.id,
-    sessionUser?.role,
-    visibleMonth,
-  ]);
+  }, [selectedDate, sessionUser, sessionUser?.id, sessionUser?.role, visibleMonth]);
 
   // update month dots when teams or visible month changes
   useEffect(() => {
@@ -215,15 +207,9 @@ export default function AthleteCalendarScreen() {
   return (
     <View style={[styles.container, isDark && { backgroundColor: '#020617' }]}>
       <View className="flex-row items-center justify-between">
-        <Text style={[styles.screenTitle, isDark && { color: '#f9fafb' }]}>
-          Calendar
-        </Text>
-        <View
-          style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}
-        >
-          <Text style={[styles.teamBadgeText, isDark && { color: '#f9fafb' }]}>
-            {badgeLabel}
-          </Text>
+        <Text style={[styles.screenTitle, isDark && { color: '#f9fafb' }]}>Calendar</Text>
+        <View style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}>
+          <Text style={[styles.teamBadgeText, isDark && { color: '#f9fafb' }]}>{badgeLabel}</Text>
         </View>
       </View>
 
@@ -236,10 +222,7 @@ export default function AthleteCalendarScreen() {
         markingType="multi-dot"
         markedDates={{
           ...Object.fromEntries(
-            Object.entries(markedDots).map(([k, v]) => [
-              k,
-              { marked: true, dots: v.dots },
-            ])
+            Object.entries(markedDots).map(([k, v]) => [k, { marked: true, dots: v.dots }])
           ),
           [toLocalYmd(new Date())]: {
             ...(markedDots[toLocalYmd(new Date())] || {}),
@@ -272,9 +255,7 @@ export default function AthleteCalendarScreen() {
             month: 'long',
             day: 'numeric',
           })}
-          {sessions.length
-            ? ` • ${sessions.length} session${sessions.length > 1 ? 's' : ''}`
-            : ''}
+          {sessions.length ? ` • ${sessions.length} session${sessions.length > 1 ? 's' : ''}` : ''}
         </Text>
 
         {err ? (
@@ -299,9 +280,7 @@ export default function AthleteCalendarScreen() {
               },
             ]}
           >
-            <Text style={isDark ? { color: '#e5e7eb' } : undefined}>
-              Loading…
-            </Text>
+            <Text style={isDark ? { color: '#e5e7eb' } : undefined}>Loading…</Text>
           </View>
         ) : !teams.length ? (
           <View
@@ -313,15 +292,10 @@ export default function AthleteCalendarScreen() {
               },
             ]}
           >
-            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>
-              No teams assigned
-            </Text>
+            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>No teams assigned</Text>
           </View>
         ) : sessions.length ? (
-          <ScrollView
-            style={{ maxHeight: 360 }}
-            contentContainerStyle={{ paddingBottom: 8 }}
-          >
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ paddingBottom: 8 }}>
             {sessions.map((s) => (
               <View
                 key={s.id}
@@ -352,11 +326,7 @@ export default function AthleteCalendarScreen() {
                     color={s.teamColor ?? (isDark ? '#bfdbfe' : '#031926')}
                     style={styles.iconFix}
                   />
-                  <Text
-                    style={[styles.textFix, isDark && { color: '#e5e7eb' }]}
-                  >
-                    {s.teamName}
-                  </Text>
+                  <Text style={[styles.textFix, isDark && { color: '#e5e7eb' }]}>{s.teamName}</Text>
                 </View>
 
                 <View style={[styles.cardRow, styles.rowFix]}>
@@ -431,9 +401,7 @@ export default function AthleteCalendarScreen() {
               },
             ]}
           >
-            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>
-              No sessions
-            </Text>
+            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>No sessions</Text>
           </View>
         )}
       </View>

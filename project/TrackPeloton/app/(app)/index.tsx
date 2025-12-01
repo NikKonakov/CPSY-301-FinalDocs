@@ -93,10 +93,7 @@ export default function HomeScreen() {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const q = query(
-      collection(DB, 'teamSessions'),
-      where('createdBy', '==', uid)
-    );
+    const q = query(collection(DB, 'teamSessions'), where('createdBy', '==', uid));
 
     const unsub = onSnapshot(
       q,
@@ -107,17 +104,12 @@ export default function HomeScreen() {
           .filter((c: SessionCardProps) => {
             const start =
               c?.time?.startTime &&
-              new Date(
-                c.time.startTime instanceof Date
-                  ? c.time.startTime
-                  : c.time.startTime
-              );
+              new Date(c.time.startTime instanceof Date ? c.time.startTime : c.time.startTime);
             return start && start >= startOfToday;
           })
           .sort(
             (a: SessionCardProps, b: SessionCardProps) =>
-              new Date(a.time.startTime).getTime() -
-              new Date(b.time.startTime).getTime()
+              new Date(a.time.startTime).getTime() - new Date(b.time.startTime).getTime()
           );
 
         setCards(filtered);
@@ -135,14 +127,10 @@ export default function HomeScreen() {
   const filteredCards = useMemo(() => {
     if (!cards?.length) return [];
     if (filter === 'TODAY') {
-      return cards.filter(
-        (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
-      );
+      return cards.filter((c) => c?.time?.startTime && isToday(new Date(c.time.startTime)));
     }
     // "WEEK"
-    return cards.filter(
-      (c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))
-    );
+    return cards.filter((c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime)));
   }, [cards, filter]);
 
   const startTracking = (card: SessionCardProps & { id?: string }) => {
@@ -173,14 +161,9 @@ export default function HomeScreen() {
         : '';
       return {
         ...c,
-        meta:
-          'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined,
-        teamName:
-          'teamName' in c ? (c as { teamName?: string }).teamName : undefined,
-        teamColor:
-          'teamColor' in c
-            ? (c as { teamColor?: string }).teamColor
-            : undefined,
+        meta: 'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined,
+        teamName: 'teamName' in c ? (c as { teamName?: string }).teamName : undefined,
+        teamColor: 'teamColor' in c ? (c as { teamColor?: string }).teamColor : undefined,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
       };
@@ -197,11 +180,7 @@ export default function HomeScreen() {
             greeting={greeting}
             isDark={false}
           />
-          <SessionFilters
-            value={filter}
-            onChange={setFilter}
-            count={filteredCards.length}
-          />
+          <SessionFilters value={filter} onChange={setFilter} count={filteredCards.length} />
 
           {cardsForUI.length ? (
             <SessionCardMapperByDate
@@ -215,9 +194,7 @@ export default function HomeScreen() {
           ) : (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyTitle}>No sessions found</Text>
-              <Text style={styles.emptyDesc}>
-                Create a session from the Calendar.
-              </Text>
+              <Text style={styles.emptyDesc}>Create a session from the Calendar.</Text>
             </View>
           )}
         </View>

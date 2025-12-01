@@ -41,16 +41,6 @@ export type SessionCardProps = {
 };
 
 const SessionCard: React.FC<SessionCardProps> = (props) => {
-  console.log('[SessionCard] Rendering:', {
-    cardTitle: props.cardTitle,
-    hasTime: !!props.time,
-    startTime: props.time?.startTime,
-    endTime: props.time?.endTime,
-    hasLocation: !!props.location,
-    teamName: props.teamName,
-    eventId: props.meta?.eventId,
-  });
-
   const {
     cardTitle,
     time,
@@ -83,12 +73,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
     >
       {/* Title */}
       <View style={styles.sessionTitleRow}>
-        <Text
-          style={[
-            styles.sessionTitleText,
-            { color: isDark ? '#f9fafb' : '#111827' },
-          ]}
-        >
+        <Text style={[styles.sessionTitleText, { color: isDark ? '#f9fafb' : '#111827' }]}>
           {cardTitle || 'Untitled Session'}
         </Text>
       </View>
@@ -98,10 +83,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
         <View style={styles.sessionDetailRow}>
           <FontAwesome6 name="users" size={15} color={iconColor} />
           <Text
-            style={[
-              styles.sessionDetailText,
-              { color: isDark ? '#e5e7eb' : '#4b5563' },
-            ]}
+            style={[styles.sessionDetailText, { color: isDark ? '#e5e7eb' : '#4b5563' }]}
             numberOfLines={1}
           >
             {teamName}
@@ -113,12 +95,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
       {time?.startTime && time?.endTime ? (
         <View style={styles.sessionDetailRow}>
           <FontAwesome6 name="clock" size={15} color="#4b7b7c" />
-          <Text
-            style={[
-              styles.sessionDetailText,
-              { color: isDark ? '#e5e7eb' : '#4b5563' },
-            ]}
-          >
+          <Text style={[styles.sessionDetailText, { color: isDark ? '#e5e7eb' : '#4b5563' }]}>
             {timeConverter(time)}
           </Text>
         </View>
@@ -129,10 +106,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
         <View style={styles.sessionDetailRow}>
           <FontAwesome6 name="location-crosshairs" size={17} color="#4b7b7c" />
           <Text
-            style={[
-              styles.sessionDetailText,
-              { color: isDark ? '#e5e7eb' : '#4b5563' },
-            ]}
+            style={[styles.sessionDetailText, { color: isDark ? '#e5e7eb' : '#4b5563' }]}
             numberOfLines={1}
           >
             {location.locationName}
@@ -142,32 +116,19 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
 
       {/* Divider */}
       {location?.locationName?.trim() && coachNote?.trim() ? (
-        <View
-          style={[
-            styles.divider,
-            { backgroundColor: isDark ? '#374151' : '#e5e7eb' },
-          ]}
-        />
+        <View style={[styles.divider, { backgroundColor: isDark ? '#374151' : '#e5e7eb' }]} />
       ) : null}
 
       {/* Coach note */}
       {coachNote?.trim() ? (
         <View>
-          <Text
-            style={[
-              styles.coachNoteLabel,
-              { color: isDark ? '#9ca3af' : '#6b7280' },
-            ]}
-          >
+          <Text style={[styles.coachNoteLabel, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
             Coach’s note
           </Text>
           <View style={styles.sessionDetailRow}>
             <FontAwesome6 name="pencil" size={15} color="#4b7b7c" />
             <Text
-              style={[
-                styles.sessionDetailText,
-                { color: isDark ? '#e5e7eb' : '#4b5563' },
-              ]}
+              style={[styles.sessionDetailText, { color: isDark ? '#e5e7eb' : '#4b5563' }]}
               numberOfLines={3}
               ellipsizeMode="tail"
             >
@@ -189,12 +150,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
             ]}
             onPress={() => onStartTracking?.(props)}
           >
-            <Text
-              style={[
-                styles.buttonTextPrimary,
-                { color: '#ffffff', fontWeight: '600' },
-              ]}
-            >
+            <Text style={[styles.buttonTextPrimary, { color: '#ffffff', fontWeight: '600' }]}>
               Start Tracking
             </Text>
           </TouchableOpacity>
@@ -210,12 +166,7 @@ const SessionCard: React.FC<SessionCardProps> = (props) => {
             ]}
             onPress={() => onOpenCalendar?.(props)}
           >
-            <Text
-              style={[
-                styles.buttonTextSecondary,
-                { color: isDark ? '#e5e7eb' : '#468189' },
-              ]}
-            >
+            <Text style={[styles.buttonTextSecondary, { color: isDark ? '#e5e7eb' : '#468189' }]}>
               View in Calendar
             </Text>
           </TouchableOpacity>

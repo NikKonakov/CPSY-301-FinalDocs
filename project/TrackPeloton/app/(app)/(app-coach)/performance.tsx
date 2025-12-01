@@ -19,9 +19,7 @@
  */
 
 import { formatTimeDuration } from '@/_utils/bleDataParsers';
-import AthleteLiveData, {
-  type LiveDataMetrics,
-} from '@/components/AthleteLiveData';
+import AthleteLiveData, { type LiveDataMetrics } from '@/components/AthleteLiveData';
 import AthleteSelector from '@/components/AthleteSelector';
 import { useTheme } from '@/context/themeContext';
 import { addDocument, getDocument } from '@/firebase/firestoreFunctions';
@@ -38,9 +36,7 @@ export default function Performance() {
   // === URL PARAMETERS ===
   const params = useLocalSearchParams();
   // Normalize params - useLocalSearchParams can return arrays or strings
-  const sessionId = Array.isArray(params.sessionId)
-    ? params.sessionId[0]
-    : params.sessionId;
+  const sessionId = Array.isArray(params.sessionId) ? params.sessionId[0] : params.sessionId;
 
   // === STATE ===
   /** Current date for display */
@@ -65,9 +61,7 @@ export default function Performance() {
   const [loadingSession, setLoadingSession] = useState(false);
 
   /** Selected athlete ID */
-  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(
-    null
-  );
+  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
 
   /** State to control if live data fetching is paused */
   const [isFetchingPaused, setIsFetchingPaused] = useState(false);
@@ -117,10 +111,7 @@ export default function Performance() {
       try {
         setLoadingSession(true);
         console.log('[Performance] Fetching session:', sessionId);
-        const session = await getDocument<FirebaseTeamSessionDoc>(
-          sessionId,
-          'teamSessions'
-        );
+        const session = await getDocument<FirebaseTeamSessionDoc>(sessionId, 'teamSessions');
 
         if (session?.teamId) {
           console.log('[Performance] Found teamId:', session.teamId);
@@ -255,16 +246,12 @@ export default function Performance() {
               }`}
             >
               <Text
-                className={`mb-2 text-lg font-bold ${
-                  isDark ? 'text-red-200' : 'text-red-600'
-                }`}
+                className={`mb-2 text-lg font-bold ${isDark ? 'text-red-200' : 'text-red-600'}`}
               >
                 ❌ Map Error
               </Text>
               <Text
-                className={`mb-3 text-center text-sm ${
-                  isDark ? 'text-red-100' : 'text-red-800'
-                }`}
+                className={`mb-3 text-center text-sm ${isDark ? 'text-red-100' : 'text-red-800'}`}
               >
                 {mapError}
               </Text>
@@ -273,8 +260,7 @@ export default function Performance() {
                   isDark ? 'text-slate-300' : 'text-gray-600'
                 }`}
               >
-                Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3)
-                Maps SDK is enabled
+                Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3) Maps SDK is enabled
               </Text>
             </View>
           ) : (
@@ -294,11 +280,7 @@ export default function Performance() {
 
       {/* Stats Grid */}
       <View className="mb-4">
-        <Text
-          className={`mb-4 text-xl font-bold ${
-            isDark ? 'text-slate-50' : 'text-gray-900'
-          }`}
-        >
+        <Text className={`mb-4 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
           Session Stats
         </Text>
 
@@ -325,40 +307,24 @@ export default function Performance() {
           {/* Power & Distance */}
           <View
             className={`mb-3 w-[48%] rounded-xl border p-4 shadow-sm ${
-              isDark
-                ? 'border-slate-700 bg-slate-900'
-                : 'border-gray-200 bg-white'
+              isDark ? 'border-slate-700 bg-slate-900' : 'border-gray-200 bg-white'
             }`}
           >
             <View className="mb-3 flex-row items-center">
               <View
-                className={`mr-3 rounded-full p-2 ${
-                  isDark ? 'bg-orange-900/60' : 'bg-orange-100'
-                }`}
+                className={`mr-3 rounded-full p-2 ${isDark ? 'bg-orange-900/60' : 'bg-orange-100'}`}
               >
                 <Icon name="lightning-bolt" size={22} color="#f97316" />
               </View>
               <View>
-                <Text
-                  className={`text-xs ${
-                    isDark ? 'text-slate-300' : 'text-gray-600'
-                  }`}
-                >
+                <Text className={`text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
                   Avg Power
                 </Text>
-                <Text
-                  className={`text-xl font-bold ${
-                    isDark ? 'text-slate-50' : 'text-gray-900'
-                  }`}
-                >
+                <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
                   {historicalData.power > 0 ? (
                     <>
                       {historicalData.power}{' '}
-                      <Text
-                        className={`text-sm ${
-                          isDark ? 'text-slate-200' : 'text-gray-900'
-                        }`}
-                      >
+                      <Text className={`text-sm ${isDark ? 'text-slate-200' : 'text-gray-900'}`}>
                         w
                       </Text>
                     </>
@@ -370,33 +336,19 @@ export default function Performance() {
             </View>
             <View className="flex-row items-center">
               <View
-                className={`mr-3 rounded-full p-2 ${
-                  isDark ? 'bg-blue-900/60' : 'bg-blue-100'
-                }`}
+                className={`mr-3 rounded-full p-2 ${isDark ? 'bg-blue-900/60' : 'bg-blue-100'}`}
               >
                 <Icon name="map-marker-distance" size={22} color="#2196f3" />
               </View>
               <View>
-                <Text
-                  className={`text-xs ${
-                    isDark ? 'text-slate-300' : 'text-gray-600'
-                  }`}
-                >
+                <Text className={`text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
                   Distance
                 </Text>
-                <Text
-                  className={`text-xl font-bold ${
-                    isDark ? 'text-slate-50' : 'text-gray-900'
-                  }`}
-                >
+                <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
                   {historicalData.distance > 0 ? (
                     <>
                       {historicalData.distance}{' '}
-                      <Text
-                        className={`text-sm ${
-                          isDark ? 'text-slate-200' : 'text-gray-900'
-                        }`}
-                      >
+                      <Text className={`text-sm ${isDark ? 'text-slate-200' : 'text-gray-900'}`}>
                         km
                       </Text>
                     </>
@@ -410,76 +362,44 @@ export default function Performance() {
           {/* Time Stats */}
           <View
             className={`mb-3 w-[48%] rounded-xl border p-4 shadow-sm ${
-              isDark
-                ? 'border-purple-700 bg-purple-950'
-                : 'border-purple-100 bg-purple-50'
+              isDark ? 'border-purple-700 bg-purple-950' : 'border-purple-100 bg-purple-50'
             }`}
           >
-            <Text
-              className={`mb-1 text-xs ${
-                isDark ? 'text-slate-300' : 'text-gray-600'
-              }`}
-            >
+            <Text className={`mb-1 text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
               Elapsed Time
             </Text>
             <Text
-              className={`mb-3 text-2xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-gray-900'
-              }`}
+              className={`mb-3 text-2xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}
             >
               {historicalData.timeDuration > 0
                 ? formatTimeDuration(historicalData.timeDuration)
                 : '--'}
             </Text>
-            <Text
-              className={`mb-1 text-xs ${
-                isDark ? 'text-slate-300' : 'text-gray-600'
-              }`}
-            >
+            <Text className={`mb-1 text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
               Paused Time
             </Text>
-            <Text
-              className={`text-xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-gray-900'
-              }`}
-            >
+            <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
               {historicalData.pausedTime}
             </Text>
           </View>
           {/* Start/End Time */}
           <View
             className={`mb-3 w-[48%] rounded-xl border p-4 shadow-sm ${
-              isDark
-                ? 'border-indigo-700 bg-indigo-950'
-                : 'border-indigo-100 bg-indigo-50'
+              isDark ? 'border-indigo-700 bg-indigo-950' : 'border-indigo-100 bg-indigo-50'
             }`}
           >
-            <Text
-              className={`mb-1 text-xs ${
-                isDark ? 'text-slate-300' : 'text-gray-600'
-              }`}
-            >
+            <Text className={`mb-1 text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
               Starting Time
             </Text>
             <Text
-              className={`mb-3 text-xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-gray-900'
-              }`}
+              className={`mb-3 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}
             >
               {historicalData.startTime}
             </Text>
-            <Text
-              className={`mb-1 text-xs ${
-                isDark ? 'text-slate-300' : 'text-gray-600'
-              }`}
-            >
+            <Text className={`mb-1 text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
               Ending Time
             </Text>
-            <Text
-              className={`text-xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-gray-900'
-              }`}
-            >
+            <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
               {historicalData.endTime}
             </Text>
           </View>
@@ -496,26 +416,14 @@ export default function Performance() {
             >
               <Icon name="heart-pulse" size={22} color="#e53935" />
             </View>
-            <Text
-              className={`text-xs ${
-                isDark ? 'text-slate-300' : 'text-gray-600'
-              }`}
-            >
+            <Text className={`text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
               Avg Heart Rate
             </Text>
-            <Text
-              className={`text-2xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-gray-900'
-              }`}
-            >
+            <Text className={`text-2xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
               {historicalData.heartRate > 0 ? (
                 <>
                   {historicalData.heartRate}{' '}
-                  <Text
-                    className={`text-sm ${
-                      isDark ? 'text-slate-200' : 'text-gray-900'
-                    }`}
-                  >
+                  <Text className={`text-sm ${isDark ? 'text-slate-200' : 'text-gray-900'}`}>
                     bpm
                   </Text>
                 </>
@@ -527,9 +435,7 @@ export default function Performance() {
           {/* Speed */}
           <View
             className={`mb-3 w-[48%] rounded-xl border p-4 shadow-sm ${
-              isDark
-                ? 'border-green-700 bg-green-950'
-                : 'border-green-100 bg-green-50'
+              isDark ? 'border-green-700 bg-green-950' : 'border-green-100 bg-green-50'
             }`}
           >
             <View
@@ -539,26 +445,14 @@ export default function Performance() {
             >
               <Icon name="speedometer" size={22} color="#4caf50" />
             </View>
-            <Text
-              className={`text-xs ${
-                isDark ? 'text-slate-300' : 'text-gray-600'
-              }`}
-            >
+            <Text className={`text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
               Avg Speed
             </Text>
-            <Text
-              className={`text-2xl font-bold ${
-                isDark ? 'text-slate-50' : 'text-gray-900'
-              }`}
-            >
+            <Text className={`text-2xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
               {historicalData.speed > 0 ? (
                 <>
                   {historicalData.speed.toFixed(1)}{' '}
-                  <Text
-                    className={`text-sm ${
-                      isDark ? 'text-slate-200' : 'text-gray-900'
-                    }`}
-                  >
+                  <Text className={`text-sm ${isDark ? 'text-slate-200' : 'text-gray-900'}`}>
                     km/h
                   </Text>
                 </>
@@ -570,40 +464,26 @@ export default function Performance() {
           {/* Cadence */}
           <View
             className={`mb-3 w-full rounded-xl border p-4 shadow-sm ${
-              isDark
-                ? 'border-violet-700 bg-violet-950'
-                : 'border-violet-100 bg-violet-50'
+              isDark ? 'border-violet-700 bg-violet-950' : 'border-violet-100 bg-violet-50'
             }`}
           >
             <View className="flex-row items-center">
               <View
-                className={`mr-3 rounded-full p-2 ${
-                  isDark ? 'bg-violet-900/60' : 'bg-violet-100'
-                }`}
+                className={`mr-3 rounded-full p-2 ${isDark ? 'bg-violet-900/60' : 'bg-violet-100'}`}
               >
                 <Icon name="repeat" size={22} color="#9c27b0" />
               </View>
               <View>
-                <Text
-                  className={`text-xs ${
-                    isDark ? 'text-slate-300' : 'text-gray-600'
-                  }`}
-                >
+                <Text className={`text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
                   Avg Cadence
                 </Text>
                 <Text
-                  className={`text-2xl font-bold ${
-                    isDark ? 'text-slate-50' : 'text-gray-900'
-                  }`}
+                  className={`text-2xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}
                 >
                   {historicalData.cadence > 0 ? (
                     <>
                       {historicalData.cadence}{' '}
-                      <Text
-                        className={`text-sm ${
-                          isDark ? 'text-slate-200' : 'text-gray-900'
-                        }`}
-                      >
+                      <Text className={`text-sm ${isDark ? 'text-slate-200' : 'text-gray-900'}`}>
                         rpm
                       </Text>
                     </>
@@ -618,23 +498,15 @@ export default function Performance() {
         {/* Feedback Box - TODO: Load from Firestore session document */}
         <View
           className={`mb-6 rounded-lg border-l-4 p-4 shadow-sm ${
-            isDark
-              ? 'border-rose-500 bg-rose-950'
-              : 'border-rose-500 bg-rose-50'
+            isDark ? 'border-rose-500 bg-rose-950' : 'border-rose-500 bg-rose-50'
           }`}
         >
           <Text
-            className={`mb-2 text-base font-bold ${
-              isDark ? 'text-slate-50' : 'text-gray-900'
-            }`}
+            className={`mb-2 text-base font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}
           >
             📝 Coach&apos;s feedback
           </Text>
-          <Text
-            className={`text-sm leading-5 ${
-              isDark ? 'text-slate-200' : 'text-gray-700'
-            }`}
-          >
+          <Text className={`text-sm leading-5 ${isDark ? 'text-slate-200' : 'text-gray-700'}`}>
             Strong ride today! Keep cadence steady on climbs.
           </Text>
         </View>
@@ -652,9 +524,7 @@ export default function Performance() {
               );
             }}
             className={`h-12 w-24 items-center justify-center rounded-xl ${
-              isFetchingPaused
-                ? 'bg-green-500 active:bg-green-600'
-                : 'bg-red-500 active:bg-red-600'
+              isFetchingPaused ? 'bg-green-500 active:bg-green-600' : 'bg-red-500 active:bg-red-600'
             }`}
           >
             <Text className="text-base font-bold text-white">
@@ -679,9 +549,7 @@ export default function Performance() {
               }
 
               try {
-                console.log(
-                  '[Performance] 💾 Saving live data snapshot to Firebase...'
-                );
+                console.log('[Performance] 💾 Saving live data snapshot to Firebase...');
 
                 // Create a snapshot document with current metrics
                 // Note: addDocument will automatically add createdAt/updatedAt timestamps
@@ -703,13 +571,8 @@ export default function Performance() {
 
                 // Save to "sessionSnapshots" collection
                 // addDocument will automatically add createdAt/updatedAt as Timestamps
-                const snapshotId = await addDocument(
-                  snapshotData,
-                  'sessionSnapshots'
-                );
-                console.log(
-                  `[Performance] ✅ Data saved successfully with ID: ${snapshotId}`
-                );
+                const snapshotId = await addDocument(snapshotData, 'sessionSnapshots');
+                console.log(`[Performance] ✅ Data saved successfully with ID: ${snapshotId}`);
 
                 // You might want to show a success message to the user here
               } catch (error) {
@@ -719,9 +582,7 @@ export default function Performance() {
             }}
             className="flex-1 items-center rounded-xl bg-blue-500 px-4 py-3 active:bg-blue-600"
           >
-            <Text className="text-base font-bold text-white">
-              💾 Save Session
-            </Text>
+            <Text className="text-base font-bold text-white">💾 Save Session</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

@@ -35,10 +35,7 @@ Sentry.init({
   profilesSampleRate: 1.0, // Profile 100% of traced transactions
   replaysOnErrorSampleRate: 1.0, // Replay 100% of error sessions
   replaysSessionSampleRate: 0.1, // Replay 10% of normal sessions
-  integrations: [
-    Sentry.mobileReplayIntegration(),
-    Sentry.feedbackIntegration(),
-  ],
+  integrations: [Sentry.mobileReplayIntegration(), Sentry.feedbackIntegration()],
   // Enable Spotlight for local debugging: https://spotlightjs.com
   // spotlight: __DEV__,
 });

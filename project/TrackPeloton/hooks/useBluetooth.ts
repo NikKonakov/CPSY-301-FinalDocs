@@ -114,8 +114,7 @@ export const useBluetooth = () => {
             );
           }
 
-          const granted =
-            await PermissionsAndroid.requestMultiple(permissionsToRequest);
+          const granted = await PermissionsAndroid.requestMultiple(permissionsToRequest);
           const allGranted = Object.values(granted).every(
             (permission) => permission === PermissionsAndroid.RESULTS.GRANTED
           );
@@ -206,9 +205,7 @@ export const useBluetooth = () => {
     }
 
     // Also check against known patterns
-    return wahooSpeedCadencePatterns.some((pattern) =>
-      deviceName.includes(pattern)
-    );
+    return wahooSpeedCadencePatterns.some((pattern) => deviceName.includes(pattern));
   };
 
   /**

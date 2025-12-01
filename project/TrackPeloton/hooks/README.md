@@ -1972,10 +1972,7 @@ const { permissionsGranted, scanForDevices } = useBluetooth();
 
 const handleScan = () => {
   if (!permissionsGranted) {
-    Alert.alert(
-      'Permissions Required',
-      'Please grant Bluetooth permissions in settings'
-    );
+    Alert.alert('Permissions Required', 'Please grant Bluetooth permissions in settings');
     return;
   }
   scanForDevices();
@@ -2531,9 +2528,7 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 2. Filter devices by name/signal strength
 3. Use device name filtering:
    ```typescript
-   const filteredDevices = devices.filter((d) =>
-     d.name?.toLowerCase().includes('polar')
-   );
+   const filteredDevices = devices.filter((d) => d.name?.toLowerCase().includes('polar'));
    ```
 
 ---

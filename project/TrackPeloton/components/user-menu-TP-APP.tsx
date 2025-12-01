@@ -1,19 +1,12 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Text } from '@/components/ui/text';
 import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
 import { useSession } from '@/context/authContext';
 import { useTheme } from '@/context/themeContext';
-import {
-  logFirestoreCallSummary,
-  resetFirestoreCallCounts,
-} from '@/firebase/firestoreFunctions';
+import { logFirestoreCallSummary, resetFirestoreCallCounts } from '@/firebase/firestoreFunctions';
 import { cn } from '@/lib/utils';
 import { MOCK_USER } from '@/mock/constants';
 import { FirebaseAuthUser } from '@/types/authTypes';
@@ -26,36 +19,29 @@ import * as React from 'react';
 import { View } from 'react-native';
 
 export function UserMenu() {
-  console.log('[UserMenu] Component rendering');
-
   const popoverTriggerRef = React.useRef<TriggerRef>(null);
   const [user] = React.useState<User>(GoogleSignin.getCurrentUser() as User);
-
-  console.log('[UserMenu] User loaded:', {
-    hasUser: !!user,
-    name: user?.user?.name,
-  });
 
   const { session } = useSession();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  console.log('[UserMenu] Theme:', theme);
-
   //Extra step to be sure that value would not be null
-  const [sessionUser] = React.useState<FirebaseAuthUser>(() => {
+  const sessionUser = React.useMemo<FirebaseAuthUser>(() => {
     try {
-      const parsed = JSON.parse(session as string);
-      console.log('[UserMenu] Session parsed:', {
-        role: parsed.role,
-        name: parsed.name,
-      });
+      if (!session) {
+        return MOCK_USER;
+      }
+      const parsed = JSON.parse(session);
+      if (!parsed || typeof parsed !== 'object') {
+        return MOCK_USER;
+      }
       return parsed;
     } catch (e) {
       console.error('[UserMenu] Failed to parse session:', e);
       return MOCK_USER; // Fallback to mock user if parsing fails
     }
-  });
+  }, [session]);
 
   const segments = useSegments() as string[];
   if (IS_TEST_LOGGING_ENABLED) {
@@ -77,15 +63,12 @@ export function UserMenu() {
 
   // Early return if user is not available
   if (!user?.user?.name) {
-    console.log('[UserMenu] No user name, returning placeholder');
     return (
       <Button variant="ghost" size="icon" className="size-8 rounded-full">
         <View className="size-14 rounded-full bg-neutral-300" />
       </Button>
     );
   }
-
-  console.log('[UserMenu] About to return main Popover JSX');
 
   return (
     <Popover>
@@ -100,27 +83,15 @@ export function UserMenu() {
         side="bottom"
         className={cn(
           'w-80 p-0',
-          isDark
-            ? 'border border-white/10 bg-neutral-900'
-            : 'border border-black/10 bg-white'
+          isDark ? 'border border-white/10 bg-neutral-900' : 'border border-black/10 bg-white'
         )}
       >
         {/* ----- Top User Info Area ----- */}
-        <View
-          className={cn(
-            'gap-3 border-b p-3',
-            isDark ? 'border-white/10' : 'border-black/10'
-          )}
-        >
+        <View className={cn('gap-3 border-b p-3', isDark ? 'border-white/10' : 'border-black/10')}>
           <View className="flex-row items-center gap-3">
             <UserAvatar user={user} className="size-12" />
             <View className="flex-1">
-              <Text
-                className={cn(
-                  'font-medium leading-5',
-                  isDark ? 'text-white' : 'text-black'
-                )}
-              >
+              <Text className={cn('font-medium leading-5', isDark ? 'text-white' : 'text-black')}>
                 {user.user.name}
               </Text>
               <Text
@@ -155,35 +126,22 @@ export function UserMenu() {
               size="sm"
               className={cn(
                 'flex-1',
-                isDark
-                  ? 'border-white/20 bg-neutral-900'
-                  : 'border-slate-100 bg-white'
+                isDark ? 'border-white/20 bg-neutral-900' : 'border-slate-100 bg-white'
               )}
               onPress={() => {
                 try {
                   popoverTriggerRef.current?.close();
                   router.push('/(app)/user-profile');
                 } catch (error) {
-                  console.error(
-                    '[UserMenu] Navigation error to user-profile:',
-                    error
-                  );
+                  console.error('[UserMenu] Navigation error to user-profile:', error);
                 }
               }}
             >
               <Icon
                 as={SettingsIcon}
-                className={cn(
-                  'size-4',
-                  isDark ? 'text-white' : 'text-slate-900'
-                )}
+                className={cn('size-4', isDark ? 'text-white' : 'text-slate-900')}
               />
-              <Text
-                className={cn(
-                  'text-sm',
-                  isDark ? 'text-white' : 'text-slate-900'
-                )}
-              >
+              <Text className={cn('text-sm', isDark ? 'text-white' : 'text-slate-900')}>
                 Manage Account
               </Text>
             </Button>
@@ -197,9 +155,7 @@ export function UserMenu() {
                   size="sm"
                   className={cn(
                     'flex-1',
-                    isDark
-                      ? 'border-white/20 bg-neutral-900'
-                      : 'border-slate-100 bg-white'
+                    isDark ? 'border-white/20 bg-neutral-900' : 'border-slate-100 bg-white'
                   )}
                   onPress={() => {
                     try {
@@ -221,9 +177,7 @@ export function UserMenu() {
                       isDark ? 'text-neutral-100' : 'text-slate-900'
                     )}
                   >
-                    {segments.includes('(app-athlete)')
-                      ? 'Go to Coach Side'
-                      : 'Go to Athlete Side'}
+                    {segments.includes('(app-athlete)') ? 'Go to Coach Side' : 'Go to Athlete Side'}
                   </Text>
                 </Button>
 
@@ -233,19 +187,14 @@ export function UserMenu() {
                   size="sm"
                   className={cn(
                     'mx-1 flex-1',
-                    isDark
-                      ? 'border-white/20 bg-neutral-900'
-                      : 'border-slate-100 bg-white'
+                    isDark ? 'border-white/20 bg-neutral-900' : 'border-slate-100 bg-white'
                   )}
                   onPress={() => {
                     try {
                       popoverTriggerRef.current?.close();
                       router.push('/(app)/athlete-manager');
                     } catch (error) {
-                      console.error(
-                        '[UserMenu] Navigation error to athlete-manager:',
-                        error
-                      );
+                      console.error('[UserMenu] Navigation error to athlete-manager:', error);
                     }
                   }}
                 >
@@ -271,9 +220,7 @@ export function UserMenu() {
                       size="sm"
                       className={cn(
                         'flex-1 border bg-amber-50',
-                        isDark
-                          ? 'border-amber-400 bg-amber-900/20'
-                          : 'border-amber-300'
+                        isDark ? 'border-amber-400 bg-amber-900/20' : 'border-amber-300'
                       )}
                       onPress={() => {
                         logFirestoreCallSummary();
@@ -293,9 +240,7 @@ export function UserMenu() {
                       size="sm"
                       className={cn(
                         'flex-1 border bg-red-50',
-                        isDark
-                          ? 'border-red-400 bg-red-900/20'
-                          : 'border-red-300'
+                        isDark ? 'border-red-400 bg-red-900/20' : 'border-red-300'
                       )}
                       onPress={() => {
                         resetFirestoreCallCounts();
@@ -333,26 +278,16 @@ export function UserMenu() {
             <View
               className={cn(
                 'size-7 items-center justify-center rounded-full border border-dashed',
-                isDark
-                  ? 'border-neutral-600 bg-neutral-800'
-                  : 'border-slate-300 bg-slate-100'
+                isDark ? 'border-neutral-600 bg-neutral-800' : 'border-slate-300 bg-slate-100'
               )}
             >
               <Icon
                 as={PlusIcon}
-                className={cn(
-                  'size-5',
-                  isDark ? 'text-neutral-100' : 'text-slate-800'
-                )}
+                className={cn('size-5', isDark ? 'text-neutral-100' : 'text-slate-800')}
               />
             </View>
           </View>
-          <Text
-            className={cn(
-              'text-base',
-              isDark ? 'text-neutral-100' : 'text-slate-900'
-            )}
-          >
+          <Text className={cn('text-base', isDark ? 'text-neutral-100' : 'text-slate-900')}>
             Add account
           </Text>
         </Button>
@@ -371,11 +306,7 @@ function UserAvatar({
   }
 
   return (
-    <Avatar
-      alt={`${user.user.name}'s avatar`}
-      className={cn('size-8', className)}
-      {...props}
-    >
+    <Avatar alt={`${user.user.name}'s avatar`} className={cn('size-8', className)} {...props}>
       <AvatarImage source={{ uri: user.user.photo as string }} />
       <AvatarFallback>
         <Text>{String(user.user.name ?? 'User')}</Text>

@@ -27,11 +27,7 @@ import { useEffect, useMemo, useState } from 'react';
  * });
  * ```
  */
-export function useAthleteCalendar(opts: {
-  teamIds: string[];
-  from: Date;
-  to: Date;
-}) {
+export function useAthleteCalendar(opts: { teamIds: string[]; from: Date; to: Date }) {
   const { teamIds, from, to } = opts;
   const [sessions, setSessions] = useState<SessionItem[]>([]);
 
@@ -65,9 +61,7 @@ export function useAthleteCalendar(opts: {
 
     const updateSessions = () => {
       setSessions(
-        Array.from(sessionMap.values()).sort(
-          (a, b) => a.startAt.getTime() - b.startAt.getTime()
-        )
+        Array.from(sessionMap.values()).sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
       );
     };
 
@@ -81,26 +75,24 @@ export function useAthleteCalendar(opts: {
       );
 
       const unsub = onSnapshot(q, (snapshot) => {
-        snapshot
-          .docChanges()
-          .forEach((change: FirebaseFirestoreTypes.DocumentChange) => {
-            const { doc } = change;
-            const data = doc.data();
+        snapshot.docChanges().forEach((change: FirebaseFirestoreTypes.DocumentChange) => {
+          const { doc } = change;
+          const data = doc.data();
 
-            if (change.type === 'removed') {
-              sessionMap.delete(doc.id);
-            } else {
-              sessionMap.set(doc.id, {
-                id: doc.id,
-                teamId: data.teamId,
-                title: data.title,
-                startAt: data.startAt.toDate(),
-                endAt: data.endAt.toDate(),
-                location: data.location,
-                coachNote: data.coachNote,
-              });
-            }
-          });
+          if (change.type === 'removed') {
+            sessionMap.delete(doc.id);
+          } else {
+            sessionMap.set(doc.id, {
+              id: doc.id,
+              teamId: data.teamId,
+              title: data.title,
+              startAt: data.startAt.toDate(),
+              endAt: data.endAt.toDate(),
+              location: data.location,
+              coachNote: data.coachNote,
+            });
+          }
+        });
         updateSessions();
       });
 

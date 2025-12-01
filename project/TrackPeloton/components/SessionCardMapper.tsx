@@ -1,7 +1,6 @@
 import styles from '@/_utils/css';
 import React from 'react';
 import { View } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
 import SessionCard, { SessionCardProps } from './SessionCard';
 
 type SessionCardMapperProps = {
@@ -16,28 +15,12 @@ type SessionCardMapperExtendedProps = {
 };
 
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
-  console.log(
-    '[SessionCardMapper] Rendering with',
-    props.sessionCards?.length || 0,
-    'cards'
-  );
-
-  const listOfCards = React.useMemo(
-    () => props.sessionCards,
-    [props.sessionCards]
-  );
+  const listOfCards = React.useMemo(() => props.sessionCards, [props.sessionCards]);
 
   return (
     <View>
-      <ScrollView style={styles.scrollViewBox}>
+      <View style={styles.scrollViewBox}>
         {listOfCards.map((card, index) => {
-          console.log(`[SessionCardMapper] Rendering card ${index}:`, {
-            cardTitle: card?.cardTitle,
-            hasTime: !!card?.time,
-            startTime: card?.time?.startTime,
-            eventId: card?.meta?.eventId,
-          });
-
           const startTime = card?.time?.startTime;
           const timestamp =
             startTime instanceof Date && !isNaN(startTime.getTime())
@@ -64,20 +47,12 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
             />
           );
         })}
-      </ScrollView>
+      </View>
     </View>
   );
 };
 
-export const SessionCardMapperByDate = (
-  props: SessionCardMapperExtendedProps
-) => {
-  console.log(
-    '[SessionCardMapperByDate] Sorting',
-    props.childrenProps.sessionCards?.length || 0,
-    'cards'
-  );
-
+export const SessionCardMapperByDate = (props: SessionCardMapperExtendedProps) => {
   const pProps = props.childrenProps;
 
   const sorted = React.useMemo(
@@ -95,8 +70,6 @@ export const SessionCardMapperByDate = (
       }),
     [pProps.sessionCards]
   );
-
-  console.log('[SessionCardMapperByDate] Sorted', sorted.length, 'cards');
 
   return (
     <SessionCardMapper

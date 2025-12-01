@@ -47,12 +47,7 @@ import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
 import { useSession } from '@/context/authContext';
 import { useChatContext } from '@/context/chatContext';
 import { useTheme } from '@/context/themeContext';
-import {
-  addDocument,
-  DB,
-  getDocuments,
-  listenToCollection,
-} from '@/firebase/firestoreFunctions';
+import { addDocument, DB, getDocuments, listenToCollection } from '@/firebase/firestoreFunctions';
 import { FirebaseAuthUser } from '@/types/authTypes';
 import { Chat, ChatX, Message } from '@/types/messengerTypes';
 import { Team } from '@/types/teamsTypes';
@@ -68,14 +63,7 @@ import {
 import * as Sentry from '@sentry/react-native';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import {
-  Alert,
-  Platform,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // === UTILITY FUNCTIONS ===
@@ -89,9 +77,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * @returns {string} HSL color string in pastel range
  */
 export function getAvatarColor(name: string): string {
-  const normalized = (typeof name === 'string' ? name : '')
-    .trim()
-    .toLowerCase();
+  const normalized = (typeof name === 'string' ? name : '').trim().toLowerCase();
 
   // Generate hash from name characters
   let hash = 0;
@@ -142,15 +128,9 @@ function Avatar({ name }: { name: string }) {
  * @param {string} chatName - Display name for header
  * @param {boolean} isTest - Test mode flag (prevents actual navigation)
  */
-export function redirectToChat(
-  chatId: string,
-  chatName: string = '',
-  isTest: boolean = false
-) {
+export function redirectToChat(chatId: string, chatName: string = '', isTest: boolean = false) {
   if (isTest) {
-    console.log(
-      `[redirectToChat] Test mode: Navigating to chat ${chatId} with name "${chatName}"`
-    );
+    console.log(`[redirectToChat] Test mode: Navigating to chat ${chatId} with name "${chatName}"`);
     return;
   }
 
@@ -161,9 +141,7 @@ export function redirectToChat(
   });
 
   if (isTest) {
-    console.log(
-      `[redirectToChat] Navigating to chat ${chatId} with name "${chatName}"`
-    );
+    console.log(`[redirectToChat] Navigating to chat ${chatId} with name "${chatName}"`);
   }
 }
 
@@ -196,19 +174,16 @@ export default function Messenger() {
   /** Available teams for group chat creation */
   const [existingTeams, setExistingTeams] = useState<Team[]>([]);
   /** Selected user(s) or team for new chat */
-  const [selectedTeamOrUser, setSelectedTeamOrUser] = useState<
-    FirebaseAuthUser[] | Team[] | null
-  >(null);
+  const [selectedTeamOrUser, setSelectedTeamOrUser] = useState<FirebaseAuthUser[] | Team[] | null>(
+    null
+  );
 
   // === CONTEXT STATE ===
   /** Shared conversation state from ChatContext */
-  const { selectedChat, setSelectedChat, conversations, setConversations } =
-    useChatContext();
+  const { selectedChat, setSelectedChat, conversations, setConversations } = useChatContext();
 
   /** Current authenticated user */
-  const [sessionUser] = useState<FirebaseAuthUser>(
-    useSession().userData as FirebaseAuthUser
-  );
+  const [sessionUser] = useState<FirebaseAuthUser>(useSession().userData as FirebaseAuthUser);
 
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -232,10 +207,7 @@ export default function Messenger() {
     setSelectedChat(conversations.get(chatId) as ChatX);
     if (IS_TEST_LOGGING_ENABLED) {
       console.log(`[handleLocalReroute] Selected chat set:`, selectedChat);
-      console.log(
-        `[handleLocalReroute] Actual chat object:`,
-        conversations.get(chatId)
-      );
+      console.log(`[handleLocalReroute] Actual chat object:`, conversations.get(chatId));
     }
     redirectToChat(chatId, chatName);
   };
@@ -253,9 +225,7 @@ export default function Messenger() {
   };
 
   // Get all athletes for select
-  const [userQueryResults, setUserQueryResults] = useState<FirebaseAuthUser[]>(
-    []
-  );
+  const [userQueryResults, setUserQueryResults] = useState<FirebaseAuthUser[]>([]);
 
   // Sanitizes chat name to prevent injection and limit length.
   const sanitizeChatName = (input: string): string => {
@@ -295,10 +265,7 @@ export default function Messenger() {
     if (!isGroupChat && targetUserIds.length === 1) {
       const existingChat = returnedConversations.find((chat) => {
         // Chat should have exactly 2 members: current user + target user
-        return (
-          chat.memberIds.length === 2 &&
-          chat.memberIds.includes(targetUserIds[0])
-        );
+        return chat.memberIds.length === 2 && chat.memberIds.includes(targetUserIds[0]);
       });
       return existingChat || null;
     }
@@ -423,16 +390,11 @@ export default function Messenger() {
       setExistingTeams(
         await getDocuments<Team>(
           '',
-          query(
-            collection(DB, 'teams'),
-            where('coachId', '==', sessionUser?.id)
-          )
+          query(collection(DB, 'teams'), where('coachId', '==', sessionUser?.id))
         )
       );
       if (IS_TEST_LOGGING_ENABLED) {
-        console.log(
-          `[Messenger] Fetched existing teams for user ${sessionUser?.id}`
-        );
+        console.log(`[Messenger] Fetched existing teams for user ${sessionUser?.id}`);
       }
     };
     fetchTeams();
@@ -443,9 +405,7 @@ export default function Messenger() {
     // Guard: Don't set up listeners if sessionUser is not available
     if (!sessionUser?.id) {
       if (IS_TEST_LOGGING_ENABLED) {
-        console.log(
-          '[Messenger] useEffect: Skipping - sessionUser not available yet'
-        );
+        console.log('[Messenger] useEffect: Skipping - sessionUser not available yet');
       }
       setLoading(false);
       return;
@@ -461,10 +421,7 @@ export default function Messenger() {
     const conversationsUnsubscribe = listenToCollection<Chat>(
       (conversations: Chat[]) => {
         if (IS_TEST_LOGGING_ENABLED) {
-          console.log(
-            '[Messenger] Conversations update received:',
-            conversations
-          );
+          console.log('[Messenger] Conversations update received:', conversations);
         }
 
         // Sort conversations by updatedAt in-memory (avoids composite index requirement)
@@ -510,31 +467,24 @@ export default function Messenger() {
                 if (existing) {
                   const sortedMessages = messages.sort(
                     (a: Message, b: Message) =>
-                      (a.createdAt?.toMillis() || 0) -
-                      (b.createdAt?.toMillis() || 0)
+                      (a.createdAt?.toMillis() || 0) - (b.createdAt?.toMillis() || 0)
                   );
                   newMap.set(conv.id, {
                     ...existing,
                     messages: sortedMessages,
                     lastMessageTime:
-                      sortedMessages[sortedMessages.length - 1]?.createdAt ||
-                      existing.updatedAt,
+                      sortedMessages[sortedMessages.length - 1]?.createdAt || existing.updatedAt,
                   });
                 }
                 return newMap;
               });
 
               if (IS_TEST_LOGGING_ENABLED) {
-                console.log(
-                  `[chatId: ${conv.id}] Updated with ${messages.length} messages.`
-                );
+                console.log(`[chatId: ${conv.id}] Updated with ${messages.length} messages.`);
               }
             },
             (error) => {
-              console.error(
-                `[chatId: ${conv.id}] Error listening to messages:`,
-                error
-              );
+              console.error(`[chatId: ${conv.id}] Error listening to messages:`, error);
               Sentry.captureException(error, {
                 tags: {
                   feature: 'messenger',
@@ -583,31 +533,19 @@ export default function Messenger() {
       {/* Header */}
       <View
         className={`flex-row items-center justify-between border-b px-5 py-4 ${
-          isDark
-            ? 'border-neutral-800 bg-neutral-900'
-            : 'border-gray-200 bg-white'
+          isDark ? 'border-neutral-800 bg-neutral-900' : 'border-gray-200 bg-white'
         }`}
       >
-        <Text
-          className={`text-xl font-bold ${
-            isDark ? 'text-slate-50' : 'text-gray-900'
-          }`}
-        >
+        <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-gray-900'}`}>
           Messenger
         </Text>
         <TouchableOpacity
           onPress={() => {
-            console.log(
-              '[Messenger] Edit button pressed. Showing input popup.'
-            );
+            console.log('[Messenger] Edit button pressed. Showing input popup.');
             setShowInput(true);
           }}
         >
-          <FontAwesome
-            name="edit"
-            size={22}
-            color={isDark ? '#e5e7eb' : '#4B7B7C'}
-          />
+          <FontAwesome name="edit" size={22} color={isDark ? '#e5e7eb' : '#4B7B7C'} />
         </TouchableOpacity>
       </View>
 
@@ -622,11 +560,7 @@ export default function Messenger() {
         </View>
       ) : conversationsArray.length === 0 ? (
         <View className="flex-1 items-center justify-center">
-          <Text
-            className={`text-base ${
-              isDark ? 'text-slate-500' : 'text-gray-400'
-            }`}
-          >
+          <Text className={`text-base ${isDark ? 'text-slate-500' : 'text-gray-400'}`}>
             No messages
           </Text>
         </View>
@@ -638,9 +572,7 @@ export default function Messenger() {
               <TouchableOpacity
                 key={conv.id}
                 className={`flex-row items-center border-b px-5 py-4 ${
-                  isDark
-                    ? 'border-neutral-800 bg-neutral-900'
-                    : 'border-gray-100 bg-white'
+                  isDark ? 'border-neutral-800 bg-neutral-900' : 'border-gray-100 bg-white'
                 }`}
                 onPress={() => {
                   if (IS_TEST_LOGGING_ENABLED) {
@@ -663,27 +595,19 @@ export default function Messenger() {
                       : conv.name || 'Direct Message'}
                   </Text>
                   <Text
-                    className={`text-sm ${
-                      isDark ? 'text-slate-400' : 'text-gray-500'
-                    }`}
+                    className={`text-sm ${isDark ? 'text-slate-400' : 'text-gray-500'}`}
                     numberOfLines={1}
                   >
                     {lastMessage?.content || 'No messages yet'}
                   </Text>
                 </View>
                 <View className="ml-3 items-end">
-                  <Text
-                    className={`mb-1 text-xs ${
-                      isDark ? 'text-slate-500' : 'text-gray-400'
-                    }`}
-                  >
+                  <Text className={`mb-1 text-xs ${isDark ? 'text-slate-500' : 'text-gray-400'}`}>
                     {conv.createdAt?.toDate().toLocaleDateString()}
                   </Text>
                   {conv.unreadCount && conv.unreadCount > 0 && (
                     <View className="mt-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1.5">
-                      <Text className="text-xs font-bold text-white">
-                        {conv.unreadCount}
-                      </Text>
+                      <Text className="text-xs font-bold text-white">{conv.unreadCount}</Text>
                     </View>
                   )}
                 </View>
@@ -702,9 +626,7 @@ export default function Messenger() {
         >
           <View
             className={`w-72 items-center rounded-xl border p-6 shadow ${
-              isDark
-                ? 'border-white/10 bg-neutral-900'
-                : 'border-gray-200 bg-white'
+              isDark ? 'border-white/10 bg-neutral-900' : 'border-gray-200 bg-white'
             }`}
           >
             <View className="flex w-full flex-row items-center justify-between">
@@ -715,28 +637,20 @@ export default function Messenger() {
                     if (IS_TEST_LOGGING_ENABLED) {
                       console.log(`[Messenger] User selected: ${objectId}`);
                     }
-                    const selectedUser = userQueryResults.find(
-                      (u) => u.id === objectId
-                    );
-                    const selectedTeam = existingTeams.find(
-                      (t) => t.id === objectId
-                    );
+                    const selectedUser = userQueryResults.find((u) => u.id === objectId);
+                    const selectedTeam = existingTeams.find((t) => t.id === objectId);
                     // Append functionality to include multiple users
                     if (selectedUser) {
                       setSelectedTeamOrUser([selectedUser]);
                       setSelectIsGroupChat(false);
                       if (IS_TEST_LOGGING_ENABLED) {
-                        console.log(`[Messenger] Selected chat users:`, [
-                          selectedUser,
-                        ]);
+                        console.log(`[Messenger] Selected chat users:`, [selectedUser]);
                       }
                     } else if (selectedTeam) {
                       setSelectedTeamOrUser([selectedTeam]);
                       setSelectIsGroupChat(true);
                       if (IS_TEST_LOGGING_ENABLED) {
-                        console.log(`[Messenger] Selected chat users:`, [
-                          selectedTeam,
-                        ]);
+                        console.log(`[Messenger] Selected chat users:`, [selectedTeam]);
                       }
                     }
                   }
@@ -744,33 +658,23 @@ export default function Messenger() {
               >
                 <SelectTrigger
                   className={`mb-4 w-full rounded-md border ${
-                    isDark
-                      ? 'border-slate-600 bg-neutral-900'
-                      : 'border-slate-400 bg-white'
+                    isDark ? 'border-slate-600 bg-neutral-900' : 'border-slate-400 bg-white'
                   }`}
                 >
                   <SelectValue
-                    className={`text-sm ${
-                      isDark ? 'text-slate-100' : 'text-foreground'
-                    }`}
+                    className={`text-sm ${isDark ? 'text-slate-100' : 'text-foreground'}`}
                     placeholder="Select a user"
                   />
                 </SelectTrigger>
                 <SelectContent
                   insets={contentInsets}
                   className={`mt-4 w-full rounded-md border ${
-                    isDark
-                      ? 'border-slate-600 bg-neutral-900'
-                      : 'border-slate-400 bg-white'
+                    isDark ? 'border-slate-600 bg-neutral-900' : 'border-slate-400 bg-white'
                   }`}
                 >
                   <SelectGroup>
-                    <SelectLabel
-                      className={isDark ? 'text-slate-200' : 'text-slate-700'}
-                    >
-                      {sessionUser.role === 'coach'
-                        ? 'Your Athletes'
-                        : ' Your Coaches'}
+                    <SelectLabel className={isDark ? 'text-slate-200' : 'text-slate-700'}>
+                      {sessionUser.role === 'coach' ? 'Your Athletes' : ' Your Coaches'}
                     </SelectLabel>
                     {userQueryResults.map((user) => (
                       <SelectItem
@@ -785,9 +689,7 @@ export default function Messenger() {
                   </SelectGroup>
                   {existingTeams.length > 0 && (
                     <SelectGroup>
-                      <SelectLabel
-                        className={isDark ? 'text-slate-200' : 'text-slate-700'}
-                      >
+                      <SelectLabel className={isDark ? 'text-slate-200' : 'text-slate-700'}>
                         Your Teams
                       </SelectLabel>
                       {existingTeams.map((team) => (
@@ -795,9 +697,7 @@ export default function Messenger() {
                           key={team.id}
                           label={team.name || team.id}
                           value={team.id}
-                          className={
-                            isDark ? 'text-slate-100' : 'text-slate-900'
-                          }
+                          className={isDark ? 'text-slate-100' : 'text-slate-900'}
                         >
                           {team.name || team.id}
                         </SelectItem>
@@ -827,13 +727,7 @@ export default function Messenger() {
               }}
               className="px-6 py-1.5"
             >
-              <Text
-                className={
-                  isDark ? 'font-medium text-blue-300' : 'text-blue-600'
-                }
-              >
-                Cancel
-              </Text>
+              <Text className={isDark ? 'font-medium text-blue-300' : 'text-blue-600'}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>

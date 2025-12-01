@@ -9,9 +9,7 @@ import { ChatX, Message } from '@/types/messengerTypes';
 import React, { useCallback, useMemo, useState } from 'react';
 
 export function ChatContextExample() {
-  const [conversations, setConversations] = useState<Map<string, ChatX>>(
-    new Map()
-  );
+  const [conversations, setConversations] = useState<Map<string, ChatX>>(new Map());
   const [searchTerm, setSearchTerm] = useState('');
 
   // ✅ useCallback: Function reference stays same unless conversations changes
@@ -43,9 +41,7 @@ export function ChatContextExample() {
     const convArray = Array.from(conversations.values());
     if (!searchTerm) return convArray;
 
-    return convArray.filter((conv) =>
-      conv.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    return convArray.filter((conv) => conv.name.toLowerCase().includes(searchTerm.toLowerCase()));
   }, [conversations, searchTerm]); // Recalculate only if these change
 
   // ✅ useMemo: Expensive sort operation
@@ -70,10 +66,7 @@ interface MessageListProps {
   currentUserId: string;
 }
 
-export function MessageListExample({
-  messages,
-  currentUserId,
-}: MessageListProps) {
+export function MessageListExample({ messages, currentUserId }: MessageListProps) {
   const [filter, setFilter] = useState<'all' | 'mine' | 'others'>('all');
 
   // ✅ useMemo: Filter messages only when messages or filter changes
@@ -214,9 +207,7 @@ export function ChatScreenOptimized({ chatId }: { chatId: string }) {
   // ✅ useMemo: Search messages only when query or messages change
   const searchResults = useMemo(() => {
     if (!searchQuery) return messages;
-    return messages.filter((msg) =>
-      msg.content.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    return messages.filter((msg) => msg.content.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [messages, searchQuery]);
 
   // ✅ useMemo: Group messages by date

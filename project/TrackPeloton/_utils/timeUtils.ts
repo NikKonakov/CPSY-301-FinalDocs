@@ -29,10 +29,7 @@ export const getCurrentTimeOfDayAMString = (time: Date) => {
   }
 };
 
-export const timeConverter = (
-  time: SessionCardTime,
-  amPmFormat: boolean = true
-) => {
+export const timeConverter = (time: SessionCardTime, amPmFormat: boolean = true) => {
   if (!time.startTime || !time.endTime) {
     throw new Error('Time Function: startTime and endTime must be defined');
   }
@@ -64,10 +61,7 @@ const timeDifferenceInMinutes = (timeStart: Date, timeEnd: Date) => {
    */
   return (timeEnd.getTime() - timeStart.getTime()) / (1000 * 60);
 };
-const stringTimeBuilder = (
-  time: SessionCardTime,
-  amPmFormat: boolean = true
-) => {
+const stringTimeBuilder = (time: SessionCardTime, amPmFormat: boolean = true) => {
   let startHours = time.startTime.getHours();
   let startMinutes = time.startTime.getMinutes();
   let endHours = time.endTime.getHours();

@@ -55,9 +55,7 @@ export default function AthleteSelector({
 }: AthleteSelectorProps) {
   // State management
   const [athletes, setAthletes] = useState<Athlete[]>([]);
-  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(
-    initialAthleteId
-  );
+  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(initialAthleteId);
   const [athleteOpen, setAthleteOpen] = useState(false);
   const [loadingAthletes, setLoadingAthletes] = useState(true);
 
@@ -83,10 +81,7 @@ export default function AthleteSelector({
             const team = await getDocument<Team>(teamId, 'teams');
             const teamMemberIds = team?.memberIds || [];
 
-            console.log(
-              '[AthleteSelector] Team memberIds:',
-              teamMemberIds.length
-            );
+            console.log('[AthleteSelector] Team memberIds:', teamMemberIds.length);
 
             // Filter athletes by:
             // 1. Athletes whose teamId matches (can be string or array)
@@ -94,8 +89,7 @@ export default function AthleteSelector({
             filteredAthletes = athleteList.filter((athlete) => {
               // Check if athlete's teamId matches
               const hasTeamId =
-                (Array.isArray(athlete.teamId) &&
-                  athlete.teamId.includes(teamId)) ||
+                (Array.isArray(athlete.teamId) && athlete.teamId.includes(teamId)) ||
                 athlete.teamId === teamId;
 
               // Check if athlete is in team's memberIds
@@ -104,20 +98,13 @@ export default function AthleteSelector({
               return hasTeamId || isTeamMember;
             });
 
-            console.log(
-              '[AthleteSelector] Filtered athletes by team:',
-              filteredAthletes.length
-            );
+            console.log('[AthleteSelector] Filtered athletes by team:', filteredAthletes.length);
           } catch (teamError) {
-            console.error(
-              '[AthleteSelector] Failed to fetch team document:',
-              teamError
-            );
+            console.error('[AthleteSelector] Failed to fetch team document:', teamError);
             // Fallback: filter only by athlete.teamId
             filteredAthletes = athleteList.filter((athlete) => {
               return (
-                (Array.isArray(athlete.teamId) &&
-                  athlete.teamId.includes(teamId)) ||
+                (Array.isArray(athlete.teamId) && athlete.teamId.includes(teamId)) ||
                 athlete.teamId === teamId
               );
             });
@@ -130,10 +117,7 @@ export default function AthleteSelector({
           name: athlete.name || athlete.displayName || 'Unknown Athlete',
         }));
 
-        console.log(
-          '[AthleteSelector] Final athletes count:',
-          athletesData.length
-        );
+        console.log('[AthleteSelector] Final athletes count:', athletesData.length);
         setAthletes(athletesData);
       } catch (error) {
         console.error('[AthleteSelector] Failed to fetch athletes:', error);
@@ -169,9 +153,7 @@ export default function AthleteSelector({
       {loadingAthletes ? (
         <View className="items-center rounded-xl border border-gray-200 bg-white p-4">
           <ActivityIndicator size="small" color="#468189" />
-          <Text className="mt-2 text-sm text-gray-600">
-            Loading athletes...
-          </Text>
+          <Text className="mt-2 text-sm text-gray-600">Loading athletes...</Text>
         </View>
       ) : athletes.length === 0 ? (
         <View className="rounded-xl border border-gray-200 bg-white p-4">

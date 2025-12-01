@@ -33,31 +33,19 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View style={liveTrackingStyles.modalOverlay}>
         <View style={liveTrackingStyles.modalContainer}>
           <View style={liveTrackingStyles.modalHeader}>
-            <Text style={liveTrackingStyles.modalTitle}>
-              Select Device to Connect
-            </Text>
-            <TouchableOpacity
-              onPress={onClose}
-              style={liveTrackingStyles.closeButton}
-            >
+            <Text style={liveTrackingStyles.modalTitle}>Select Device to Connect</Text>
+            <TouchableOpacity onPress={onClose} style={liveTrackingStyles.closeButton}>
               <Text style={liveTrackingStyles.closeButtonText}>✕</Text>
             </TouchableOpacity>
           </View>
 
           <View style={liveTrackingStyles.modalContent}>
             <Text style={liveTrackingStyles.scanStatusText}>
-              {isScanning
-                ? 'Scanning for Bluetooth devices...'
-                : 'Scan completed'}
+              {isScanning ? 'Scanning for Bluetooth devices...' : 'Scan completed'}
             </Text>
             <Text style={liveTrackingStyles.deviceCountText}>
               Found {devices.length} device{devices.length !== 1 ? 's' : ''}
@@ -75,17 +63,13 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
                       <Text style={liveTrackingStyles.modalDeviceName}>
                         {device.name || 'Unknown Device'}
                       </Text>
-                      <Text style={liveTrackingStyles.modalDeviceId}>
-                        ID: {device.id}
-                      </Text>
+                      <Text style={liveTrackingStyles.modalDeviceId}>ID: {device.id}</Text>
                     </View>
                     <TouchableOpacity
                       style={liveTrackingStyles.modalConnectButton}
                       onPress={() => handleConnect(device)}
                     >
-                      <Text style={liveTrackingStyles.modalConnectButtonText}>
-                        Connect
-                      </Text>
+                      <Text style={liveTrackingStyles.modalConnectButtonText}>Connect</Text>
                     </TouchableOpacity>
                   </TouchableOpacity>
                 ))}

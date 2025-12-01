@@ -22,10 +22,7 @@ export default function AthleteSelect({
   setOpen,
   placeholder = 'Select athlete',
 }: Props) {
-  const current = useMemo(
-    () => athletes.find((a) => a.id === value) || null,
-    [athletes, value]
-  );
+  const current = useMemo(() => athletes.find((a) => a.id === value) || null, [athletes, value]);
   const disabled = athletes.length === 0;
 
   return (
@@ -48,12 +45,7 @@ export default function AthleteSelect({
       </TouchableOpacity>
 
       {/* Modal List */}
-      <Modal
-        transparent
-        visible={open}
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={baseStyles.backdrop} onPress={() => setOpen(false)} />
         <View style={baseStyles.sheet}>
           <Text style={baseStyles.sheetTitle}>Select athlete</Text>
@@ -71,21 +63,10 @@ export default function AthleteSelect({
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${a.name}`}
               >
-                <Text
-                  style={[
-                    baseStyles.itemText,
-                    selected && baseStyles.itemTextSelected,
-                  ]}
-                >
+                <Text style={[baseStyles.itemText, selected && baseStyles.itemTextSelected]}>
                   {a.name}
                 </Text>
-                {selected && (
-                  <MaterialCommunityIcons
-                    name="check"
-                    size={18}
-                    color="#468189"
-                  />
-                )}
+                {selected && <MaterialCommunityIcons name="check" size={18} color="#468189" />}
               </TouchableOpacity>
             );
           })}

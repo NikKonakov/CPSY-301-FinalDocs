@@ -21,9 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function Performance() {
   // Using mock data for development/testing - replace with Firestore data later
   // setSessions will be used when fetching real data from Firestore
-  const [trainingSessions] = useState<MyPerformanceCardProps[]>(
-    MOCK_TRAINING_SESSIONS
-  );
+  const [trainingSessions] = useState<MyPerformanceCardProps[]>(MOCK_TRAINING_SESSIONS);
 
   // === MAP SETUP ===
   /**
@@ -42,9 +40,7 @@ export default function Performance() {
     longitudeDelta: 0.05,
   };
 
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
-    null
-  );
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const ref = React.useRef<TriggerRef>(null);
   const insets = useSafeAreaInsets();
@@ -86,33 +82,20 @@ export default function Performance() {
   }, [isDark]);
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: isDark ? '#020617' : '#ffffff' }}
-    >
-      <ScrollView
-        className={`flex-1 px-4 pt-10 ${isDark ? 'bg-slate-950' : 'bg-white'}`}
-      >
+    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#020617' : '#ffffff' }}>
+      <View className={`flex-1 px-4 pt-10 ${isDark ? 'bg-slate-950' : 'bg-white'}`}>
         <Text
-          className={`mb-1 text-[22px] font-bold ${
-            isDark ? 'text-slate-100' : 'text-gray-900'
-          }`}
+          className={`mb-1 text-[22px] font-bold ${isDark ? 'text-slate-100' : 'text-gray-900'}`}
         >
           My Performance
         </Text>
 
-        <Text
-          className={`mb-4 text-sm ${
-            isDark ? 'text-slate-400' : 'text-gray-500'
-          }`}
-        >
+        <Text className={`mb-4 text-sm ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
           {currentDate}
         </Text>
 
         {/* Map Panel */}
-        <MapPanel
-          region={initialRegion}
-          polylines={trackLines ? trackLines : []}
-        />
+        <MapPanel region={initialRegion} polylines={trackLines ? trackLines : []} />
 
         {/* Performance Sessions List */}
         <Select
@@ -146,11 +129,9 @@ export default function Performance() {
           </SelectContent>
         </Select>
         {selectedSessionId ? (
-          <View className="mb-4 mt-4">
-            <MyPerformanceCard
-              {...trainingSessions.find((s) => s.id === selectedSessionId)!}
-            />
-          </View>
+          <ScrollView className="mb-4 mt-4 flex-1" showsVerticalScrollIndicator={true}>
+            <MyPerformanceCard {...trainingSessions.find((s) => s.id === selectedSessionId)!} />
+          </ScrollView>
         ) : (
           <View className="mt-6 items-center rounded-xl border border-dashed border-red-400 bg-red-50/20 p-6">
             <Text className="text-lg text-red-400">
@@ -158,7 +139,7 @@ export default function Performance() {
             </Text>
           </View>
         )}
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }

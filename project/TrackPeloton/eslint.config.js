@@ -1,7 +1,7 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
-const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended');
+const prettierConfig = require('eslint-config-prettier');
 const typescriptEslint = require('@typescript-eslint/eslint-plugin');
 const typescriptParser = require('@typescript-eslint/parser');
 
@@ -9,8 +9,8 @@ module.exports = defineConfig([
   // Base Expo configuration
   expoConfig,
 
-  // Prettier must be last to override conflicting rules
-  eslintPluginPrettierRecommended,
+  // Prettier config disables conflicting rules (but doesn't add prettier/prettier rule)
+  prettierConfig,
 
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
@@ -43,19 +43,6 @@ module.exports = defineConfig([
     rules: {
       // === TypeScript strict type rules ===
       '@typescript-eslint/no-explicit-any': 'error',
-
-      // === Prettier rules (managed via .prettierrc.js) ===
-      'prettier/prettier': [
-        'error',
-        {
-          singleQuote: true,
-          semi: true,
-          trailingComma: 'es5',
-        },
-        {
-          usePrettierrc: true,
-        },
-      ],
 
       // === React/React Native rules for Expo ===
       'react/react-in-jsx-scope': 'off', // not needed in React 17+

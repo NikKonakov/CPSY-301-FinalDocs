@@ -110,10 +110,7 @@ export const trackNavigation = (screenName: string) => {
 };
 
 // User action breadcrumb
-export const trackUserAction = (
-  action: string,
-  data?: Record<string, unknown>
-) => {
+export const trackUserAction = (action: string, data?: Record<string, unknown>) => {
   Sentry.addBreadcrumb({
     message: action,
     category: 'user-action',
@@ -235,11 +232,7 @@ export const trackAuthError = (error: Error, action: string) => {
 };
 
 // Example: Track Firestore Error
-export const trackFirestoreError = (
-  error: Error,
-  collection: string,
-  operation: string
-) => {
+export const trackFirestoreError = (error: Error, collection: string, operation: string) => {
   Sentry.captureException(error, {
     tags: {
       feature: 'firestore',
@@ -268,10 +261,7 @@ export const trackLocationError = (error: Error) => {
 };
 
 // Example: Track App Lifecycle Events
-export const trackAppEvent = (
-  event: string,
-  data?: Record<string, unknown>
-) => {
+export const trackAppEvent = (event: string, data?: Record<string, unknown>) => {
   Sentry.addBreadcrumb({
     message: event,
     category: 'app-lifecycle',

@@ -42,8 +42,7 @@ const SessionCardEditModal = ({
   //Local states for the modal
   const [startTime, setStartTime] = React.useState<Date>(time.startTime);
   const [endTime, setEndTime] = React.useState<Date>(time.endTime);
-  const [newLocation, setNewLocation] =
-    React.useState<SessionCardLocation>(location);
+  const [newLocation, setNewLocation] = React.useState<SessionCardLocation>(location);
   const [newCoachNote, setNewCoachNote] = React.useState<string>(coachNote);
   const [newTimeFormat, setNewTimeFormat] = React.useState<boolean>(timeFormat);
   const [newCardTitle, setNewCardTitle] = React.useState<string>(cardTitle);
@@ -140,8 +139,7 @@ const SessionCardEditModal = ({
                   styles.buttonTextPrimary,
                   {
                     textAlign: 'center',
-                    backgroundColor:
-                      appColorPallette.buttonSecondaryPallete[500],
+                    backgroundColor: appColorPallette.buttonSecondaryPallete[500],
                     padding: 8,
                     borderRadius: 8,
                   },

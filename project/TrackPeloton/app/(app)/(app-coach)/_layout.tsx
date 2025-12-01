@@ -24,10 +24,7 @@ import { useTheme } from '@/context/themeContext';
 import { FontAwesome } from '@expo/vector-icons';
 import { PortalHost } from '@rn-primitives/portal';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import {
-  colorScheme,
-  useColorScheme,
-} from 'react-native-css-interop/dist/runtime/web/api';
+import { colorScheme, useColorScheme } from 'react-native-css-interop/dist/runtime/web/api';
 
 /**
  * Root Tabbed Coach Layout
@@ -89,11 +86,7 @@ function CoachTabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="home"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="home" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
@@ -102,11 +95,7 @@ function CoachTabLayout() {
         options={{
           title: 'Calendar',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="calendar"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="calendar" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />

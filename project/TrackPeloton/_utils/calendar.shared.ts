@@ -1,9 +1,4 @@
-import {
-  firstDayOfMonth,
-  lastDayOfMonth,
-  startOfDayYmd,
-  toLocalYmd,
-} from '@/_utils/timeUtils';
+import { firstDayOfMonth, lastDayOfMonth, startOfDayYmd, toLocalYmd } from '@/_utils/timeUtils';
 import type { MonthDotMap, DaySession } from '@/types/calendarTypes';
 import type { Team } from '@/types/teamsTypes';
 import type { FirebaseReturnedDocument } from '@/types/dbTypes';
@@ -36,9 +31,7 @@ export async function buildMonthDotsShared(
   const end = lastDayOfMonth(yyyyMmDd);
 
   const teamIds = teams.map((t) => t.id);
-  const teamColor = Object.fromEntries(
-    teams.map((t) => [t.id, t.color || '#468189'])
-  );
+  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || '#468189']));
 
   const rows = await getTeamSessionsForTeamsInMonth(teamIds, start, end);
 
@@ -57,9 +50,7 @@ export async function buildMonthDotsShared(
   const out: MonthDotMap = {};
   perDayColors.forEach((colors, ymd) => {
     out[ymd] = {
-      dots: colors
-        .slice(0, MAX_DOTS)
-        .map((color, i) => ({ key: `${ymd}-${i}`, color })),
+      dots: colors.slice(0, MAX_DOTS).map((color, i) => ({ key: `${ymd}-${i}`, color })),
     };
   });
   return out;

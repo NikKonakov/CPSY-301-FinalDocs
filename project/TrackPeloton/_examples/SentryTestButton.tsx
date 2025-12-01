@@ -18,10 +18,7 @@ import { Alert, View } from 'react-native';
 export default function SentryTestButton() {
   const sendTestMessage = () => {
     Sentry.captureMessage('✅ Test message from TrackPeloton', 'info');
-    Alert.alert(
-      'Success',
-      'Test message sent to Sentry! Check your dashboard.'
-    );
+    Alert.alert('Success', 'Test message sent to Sentry! Check your dashboard.');
   };
 
   const sendTestError = () => {
@@ -34,10 +31,7 @@ export default function SentryTestButton() {
           component: 'SentryTestButton',
         },
       });
-      Alert.alert(
-        'Success',
-        'Test error sent to Sentry! Check your dashboard.'
-      );
+      Alert.alert('Success', 'Test error sent to Sentry! Check your dashboard.');
     }
   };
 

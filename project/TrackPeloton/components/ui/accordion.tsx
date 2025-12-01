@@ -24,9 +24,7 @@ function Accordion({
         {...(props as AccordionPrimitive.RootProps)}
         asChild={Platform.OS !== 'web'}
       >
-        <Animated.View layout={LinearTransition.duration(200)}>
-          {children}
-        </Animated.View>
+        <Animated.View layout={LinearTransition.duration(200)}>{children}</Animated.View>
       </AccordionPrimitive.Root>
     </LayoutAnimationConfig>
   );
@@ -37,8 +35,7 @@ function AccordionItem({
   className,
   value,
   ...props
-}: AccordionPrimitive.ItemProps &
-  React.RefAttributes<AccordionPrimitive.ItemRef>) {
+}: AccordionPrimitive.ItemProps & React.RefAttributes<AccordionPrimitive.ItemRef>) {
   return (
     <AccordionPrimitive.Item
       className={cn(
@@ -72,10 +69,7 @@ function AccordionTrigger({
   const { isExpanded } = AccordionPrimitive.useItemContext();
 
   const progress = useDerivedValue(
-    () =>
-      isExpanded
-        ? withTiming(1, { duration: 250 })
-        : withTiming(0, { duration: 200 }),
+    () => (isExpanded ? withTiming(1, { duration: 250 }) : withTiming(0, { duration: 200 })),
     [isExpanded]
   );
   const chevronStyle = useAnimatedStyle(
@@ -87,10 +81,7 @@ function AccordionTrigger({
 
   return (
     <TextClassContext.Provider
-      value={cn(
-        'text-left text-sm font-medium',
-        Platform.select({ web: 'group-hover:underline' })
-      )}
+      value={cn('text-left text-sm font-medium', Platform.select({ web: 'group-hover:underline' }))}
     >
       <AccordionPrimitive.Header>
         <AccordionPrimitive.Trigger {...props} asChild>
@@ -127,8 +118,7 @@ function AccordionContent({
   className,
   children,
   ...props
-}: AccordionPrimitive.ContentProps &
-  React.RefAttributes<AccordionPrimitive.ContentRef>) {
+}: AccordionPrimitive.ContentProps & React.RefAttributes<AccordionPrimitive.ContentRef>) {
   const { isExpanded } = AccordionPrimitive.useItemContext();
   return (
     <TextClassContext.Provider value="text-sm">

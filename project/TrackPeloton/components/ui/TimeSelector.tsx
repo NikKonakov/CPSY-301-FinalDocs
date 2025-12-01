@@ -10,12 +10,7 @@ type TimeSelectorProps = {
   setTime: React.Dispatch<React.SetStateAction<Date>>;
 };
 
-const TimeSelector = ({
-  newTimeFormat,
-  buttonText,
-  time,
-  setTime,
-}: TimeSelectorProps) => {
+const TimeSelector = ({ newTimeFormat, buttonText, time, setTime }: TimeSelectorProps) => {
   const [show, setShow] = React.useState(false);
   //@ts-ignore
   const onChange = (event, selectedDate) => {
@@ -40,12 +35,7 @@ const TimeSelector = ({
         </Text>
       </TouchableOpacity>
       {show && (
-        <DateTimePicker
-          value={time}
-          mode={'time'}
-          is24Hour={!newTimeFormat}
-          onChange={onChange}
-        />
+        <DateTimePicker value={time} mode={'time'} is24Hour={!newTimeFormat} onChange={onChange} />
       )}
     </View>
   );

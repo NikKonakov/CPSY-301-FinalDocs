@@ -72,10 +72,7 @@ import { IS_TEST_LOGGING_ENABLED } from '@/constants/constants';
 import { useSession } from '@/context/authContext';
 import { useTheme } from '@/context/themeContext';
 import { useTeamSessionsFeed } from '@/hooks/useTeamSessions';
-import type {
-  FirebaseReturnedDocument,
-  FirebaseTeamSessionDoc,
-} from '@/types/dbTypes';
+import type { FirebaseReturnedDocument, FirebaseTeamSessionDoc } from '@/types/dbTypes';
 import type { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 import { GoogleSignin, User } from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
@@ -122,9 +119,10 @@ export function mapFS(
     | (FirebaseTeamSessionDoc & FirebaseReturnedDocument)
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
   // Handle both Firestore QueryDocumentSnapshot and plain document objects
-  const d = (
-    'data' in doc && typeof doc.data === 'function' ? doc.data() : doc
-  ) as Record<string, unknown>;
+  const d = ('data' in doc && typeof doc.data === 'function' ? doc.data() : doc) as Record<
+    string,
+    unknown
+  >;
   const docId = 'id' in doc ? (doc.id as string) : undefined;
 
   // Convert Firestore Timestamps to JavaScript Date objects
@@ -178,22 +176,13 @@ export function mapFS(
  * @returns {JSX.Element} Rendered coach home dashboard with session cards
  */
 export default function HomeScreen() {
-  console.log('[COACH HOME] Component mounting...');
-
-  // === STATE INITIALIZATION ===
-
   // === THEME ===
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  console.log('[COACH HOME] Theme:', theme);
 
   // User data from Google Sign-In for display purposes (name, photo)
   const [googleUserData] = useState<User>(() => {
     const user = GoogleSignin.getCurrentUser() as User;
-    console.log(
-      '[COACH HOME] Google user data:',
-      user ? 'User found' : 'No user'
-    );
     return user;
   });
 
@@ -218,19 +207,55 @@ export default function HomeScreen() {
     }
   }
 
-  // Fetch sessions created by this coach using the hook
-  const { sessions } = useTeamSessionsFeed({
-    createdBy: sessionUser?.id ?? null,
+  // Fetch sessions for teams where current user is the coach
+  const {
+    sessions,
+    loading: sessionsLoading,
+    error: sessionsError,
+  } = useTeamSessionsFeed({
+    coachId: sessionUser?.id, // Filter by teams where this user is coach
   });
-  console.log('[COACH HOME] Sessions loaded:', sessions?.length || 0);
+
+  // Enhanced debugging - log the actual query parameters and results
+  console.log('[COACH HOME] useTeamSessionsFeed params:', {
+    coachId: sessionUser?.id,
+    loading: sessionsLoading,
+    error: sessionsError,
+    sessionsCount: sessions?.length || 0,
+  });
+
+  // Log raw session data for debugging
+  if (sessions?.length) {
+    console.log(
+      '[COACH HOME] Raw sessions:',
+      sessions.map((s) => ({
+        id: s.id,
+        title: s.title,
+        startAt: s.startAt?.toDate?.()?.toISOString(),
+        createdBy: s.createdBy,
+        teamId: s.teamId,
+      }))
+    );
+  }
 
   // Transform Firestore documents to SessionCardProps
   const cards = useMemo<SessionCardProps[]>(() => {
-    console.log(
-      '[COACH HOME] Mapping sessions to cards, count:',
-      sessions?.length || 0
-    );
-    return (sessions || []).map(mapFS);
+    console.log('[COACH HOME] Mapping sessions to cards, count:', sessions?.length || 0);
+    const mapped = (sessions || []).map(mapFS);
+
+    // Log mapped cards for debugging
+    if (mapped.length) {
+      console.log(
+        '[COACH HOME] Mapped cards:',
+        mapped.map((c) => ({
+          cardTitle: c.cardTitle,
+          startTime: c.time?.startTime?.toISOString?.(),
+          meta: c.meta,
+        }))
+      );
+    }
+
+    return mapped;
   }, [sessions]);
   console.log('[COACH HOME] Cards created:', cards.length);
 
@@ -283,19 +308,43 @@ export default function HomeScreen() {
    */
   const filteredCards = useMemo(() => {
     // Early return for empty data
-    if (!cards?.length) return [];
+    if (!cards?.length) {
+      console.log('[COACH HOME] No cards to filter');
+      return [];
+    }
+
+    console.log('[COACH HOME] Filtering cards, total:', cards.length, 'filter:', filter);
+
+    // Debug: log each card's startTime and filter result
+    cards.forEach((c, i) => {
+      const startTime = c?.time?.startTime;
+      const startTimeDate = startTime ? new Date(startTime) : null;
+      const isTodayResult = startTimeDate ? isToday(startTimeDate) : false;
+      const isNext7DaysResult = startTimeDate ? isNext7Days(startTimeDate) : false;
+
+      console.log(`[COACH HOME] Card ${i}:`, {
+        title: c.cardTitle,
+        startTime: startTimeDate?.toISOString(),
+        isToday: isTodayResult,
+        isNext7Days: isNext7DaysResult,
+      });
+    });
 
     if (filter === 'TODAY') {
       // Show only today's sessions (12:00 AM - 11:59 PM today)
-      return cards.filter(
+      const todayFiltered = cards.filter(
         (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
       );
+      console.log('[COACH HOME] TODAY filter result:', todayFiltered.length);
+      return todayFiltered;
     }
 
     // "WEEK" filter - Show sessions in the next 7 days (including today)
-    return cards.filter(
+    const weekFiltered = cards.filter(
       (c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))
     );
+    console.log('[COACH HOME] WEEK filter result:', weekFiltered.length);
+    return weekFiltered;
   }, [cards, filter]);
 
   /**
@@ -400,14 +449,9 @@ export default function HomeScreen() {
 
       return {
         ...c, // Preserve all existing card properties
-        meta:
-          'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined, // Event ID for navigation
-        teamName:
-          'teamName' in c ? (c as { teamName?: string }).teamName : undefined, // Team name for display
-        teamColor:
-          'teamColor' in c
-            ? (c as { teamColor?: string }).teamColor
-            : undefined, // Team color for visual styling
+        meta: 'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined, // Event ID for navigation
+        teamName: 'teamName' in c ? (c as { teamName?: string }).teamName : undefined, // Team name for display
+        teamColor: 'teamColor' in c ? (c as { teamColor?: string }).teamColor : undefined, // Team color for visual styling
         cardTitle: `${c.cardTitle}${suffix}`, // Enhanced title with date
         // Enable "Start Tracking" button if within 30-minute window of start time
         isTracking: start ? isInTrackingWindow(start, now) : false,
@@ -424,19 +468,12 @@ export default function HomeScreen() {
   );
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}>
       <ScrollView
         contentContainerStyle={styles.scrollContainer}
         style={{ backgroundColor: isDark ? '#000000' : '#ffffff' }}
       >
-        <View
-          style={[
-            styles.topContainer,
-            { backgroundColor: isDark ? '#000000' : '#ffffff' },
-          ]}
-        >
+        <View style={[styles.topContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
           {/* 
             Personalized greeting header
             - Displays coach name and profile photo from Google Sign-In
@@ -479,20 +516,10 @@ export default function HomeScreen() {
           ) : (
             // Empty state: No sessions match current filter
             <View style={styles.emptyBox}>
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  { color: isDark ? '#f9fafb' : '#111827' },
-                ]}
-              >
+              <Text style={[styles.emptyTitle, { color: isDark ? '#f9fafb' : '#111827' }]}>
                 No sessions found
               </Text>
-              <Text
-                style={[
-                  styles.emptyDesc,
-                  { color: isDark ? '#9ca3af' : '#4b5563' },
-                ]}
-              >
+              <Text style={[styles.emptyDesc, { color: isDark ? '#9ca3af' : '#4b5563' }]}>
                 Create a session from the Calendar.
               </Text>
             </View>

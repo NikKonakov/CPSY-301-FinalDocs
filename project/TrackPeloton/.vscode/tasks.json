@@ -70,11 +70,7 @@
     {
       "label": "Build: Full Android",
       "dependsOrder": "sequence",
-      "dependsOn": [
-        "Build: Install Dependencies",
-        "Build: Prebuild Clean",
-        "Dev: Run Android"
-      ],
+      "dependsOn": ["Build: Install Dependencies", "Build: Prebuild Clean", "Dev: Run Android"],
       "problemMatcher": []
     },
 

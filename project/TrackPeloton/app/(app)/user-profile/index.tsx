@@ -20,15 +20,7 @@ import { cn } from '@/lib/utils';
 import { LogOutIcon, PencilIcon, ShieldIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Modal,
-  ScrollView,
-  Switch,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, Switch, TextInput, View } from 'react-native';
 
 // TODO: Add privacy settings page
 
@@ -143,30 +135,20 @@ export default function UserProfileScreen() {
 
   if (loading)
     return (
-      <View
-        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
-      >
-        <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>
-          Loading profile…
-        </Text>
+      <View style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}>
+        <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>Loading profile…</Text>
       </View>
     );
   if (error)
     return (
-      <View
-        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
-      >
+      <View style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}>
         <Text className="p-4 text-red-500">{error}</Text>
       </View>
     );
   if (!user)
     return (
-      <View
-        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}
-      >
-        <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>
-          No user found
-        </Text>
+      <View style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#ffffff' }}>
+        <Text className={cn('p-4', isDark ? 'text-white' : 'text-black')}>No user found</Text>
       </View>
     );
 
@@ -188,25 +170,15 @@ export default function UserProfileScreen() {
           <View
             className={cn(
               'w-11/12 rounded-2xl p-4',
-              isDark
-                ? 'border border-white/10 bg-neutral-900'
-                : 'border border-black/10 bg-white'
+              isDark ? 'border border-white/10 bg-neutral-900' : 'border border-black/10 bg-white'
             )}
           >
             <Text
-              className={cn(
-                'mb-2 text-base font-semibold',
-                isDark ? 'text-white' : 'text-black'
-              )}
+              className={cn('mb-2 text-base font-semibold', isDark ? 'text-white' : 'text-black')}
             >
               Edit name
             </Text>
-            <Text
-              className={cn(
-                'mb-3 text-xs',
-                isDark ? 'text-neutral-400' : 'text-black/60'
-              )}
-            >
+            <Text className={cn('mb-3 text-xs', isDark ? 'text-neutral-400' : 'text-black/60')}>
               This name will be shown to your team.
             </Text>
 
@@ -232,9 +204,7 @@ export default function UserProfileScreen() {
                 onPress={() => setIsEditingName(false)}
                 disabled={savingName}
               >
-                <Text className={isDark ? 'text-neutral-200' : 'text-black'}>
-                  Cancel
-                </Text>
+                <Text className={isDark ? 'text-neutral-200' : 'text-black'}>Cancel</Text>
               </Button>
               <Button
                 className="px-3"
@@ -266,40 +236,26 @@ export default function UserProfileScreen() {
             variant="outline"
             className={cn(
               'flex-1',
-              isDark
-                ? 'border-white/20 bg-neutral-900'
-                : 'border-black/10 bg-white'
+              isDark ? 'border-white/20 bg-neutral-900' : 'border-black/10 bg-white'
             )}
             onPress={() => setIsEditingName(true)}
           >
-            <Icon
-              as={PencilIcon}
-              className={cn('size-4', isDark ? 'text-white' : 'text-black')}
-            />
-            <Text className={isDark ? 'text-white' : 'text-black'}>
-              Edit Name
-            </Text>
+            <Icon as={PencilIcon} className={cn('size-4', isDark ? 'text-white' : 'text-black')} />
+            <Text className={isDark ? 'text-white' : 'text-black'}>Edit Name</Text>
           </Button>
 
           <Button
             variant="outline"
             className={cn(
               'flex-1',
-              isDark
-                ? 'border-white/20 bg-neutral-900'
-                : 'border-black/10 bg-white'
+              isDark ? 'border-white/20 bg-neutral-900' : 'border-black/10 bg-white'
             )}
             onPress={() => {
               // TODO: connect to privacy settings handler
             }}
           >
-            <Icon
-              as={ShieldIcon}
-              className={cn('size-4', isDark ? 'text-white' : 'text-black')}
-            />
-            <Text className={isDark ? 'text-white' : 'text-black'}>
-              Privacy
-            </Text>
+            <Icon as={ShieldIcon} className={cn('size-4', isDark ? 'text-white' : 'text-black')} />
+            <Text className={isDark ? 'text-white' : 'text-black'}>Privacy</Text>
           </Button>
         </View>
 
@@ -307,16 +263,11 @@ export default function UserProfileScreen() {
         <View
           className={cn(
             'mt-4 rounded-2xl border p-4',
-            isDark
-              ? 'border-white/10 bg-neutral-900'
-              : 'border-black/10 bg-white'
+            isDark ? 'border-white/10 bg-neutral-900' : 'border-black/10 bg-white'
           )}
         >
           <Text
-            className={cn(
-              'mb-3 text-base font-semibold',
-              isDark ? 'text-white' : 'text-black'
-            )}
+            className={cn('mb-3 text-base font-semibold', isDark ? 'text-white' : 'text-black')}
           >
             Settings
           </Text>
@@ -342,10 +293,7 @@ export default function UserProfileScreen() {
         <View className="mt-4">
           <Button
             variant="ghost"
-            className={cn(
-              'justify-start gap-2 rounded-xl',
-              isDark ? 'bg-neutral-900' : ''
-            )}
+            className={cn('justify-start gap-2 rounded-xl', isDark ? 'bg-neutral-900' : '')}
             onPress={handleSignOut}
             disabled={signingOut}
           >
@@ -356,9 +304,7 @@ export default function UserProfileScreen() {
             {signingOut ? (
               <ActivityIndicator />
             ) : (
-              <Text className={isDark ? 'text-red-300' : 'text-red-600'}>
-                Sign Out
-              </Text>
+              <Text className={isDark ? 'text-red-300' : 'text-red-600'}>Sign Out</Text>
             )}
           </Button>
         </View>
@@ -386,21 +332,11 @@ function SettingRow({
   return (
     <View className="flex-row items-center justify-between py-2">
       <View className="max-w-[75%]">
-        <Text
-          className={cn(
-            'text-sm font-medium',
-            isDark ? 'text-white' : 'text-black'
-          )}
-        >
+        <Text className={cn('text-sm font-medium', isDark ? 'text-white' : 'text-black')}>
           {label}
         </Text>
         {!!description && (
-          <Text
-            className={cn(
-              'mt-0.5 text-xs',
-              isDark ? 'text-neutral-400' : 'text-black/60'
-            )}
-          >
+          <Text className={cn('mt-0.5 text-xs', isDark ? 'text-neutral-400' : 'text-black/60')}>
             {description}
           </Text>
         )}

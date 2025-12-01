@@ -70,39 +70,23 @@ export function getRandomGreeting(role: 'athlete' | 'coach' | 'admin'): string {
   let currentTimeOfDay = getCurrentTimeOfDay();
   if (role === 'athlete') {
     if (currentTimeOfDay === 'Morning') {
-      return morningGreetingsAthlete[
-        normalRandomFunction(0, morningGreetingsAthlete.length - 1)
-      ];
+      return morningGreetingsAthlete[normalRandomFunction(0, morningGreetingsAthlete.length - 1)];
     } else if (currentTimeOfDay === 'Day') {
-      return dayGreetingsAthlete[
-        normalRandomFunction(0, dayGreetingsAthlete.length - 1)
-      ];
+      return dayGreetingsAthlete[normalRandomFunction(0, dayGreetingsAthlete.length - 1)];
     } else if (currentTimeOfDay === 'Evening') {
-      return eveningGreetingsAthlete[
-        normalRandomFunction(0, eveningGreetingsAthlete.length - 1)
-      ];
+      return eveningGreetingsAthlete[normalRandomFunction(0, eveningGreetingsAthlete.length - 1)];
     } else {
-      return nightGreetingsAthlete[
-        normalRandomFunction(0, nightGreetingsAthlete.length - 1)
-      ];
+      return nightGreetingsAthlete[normalRandomFunction(0, nightGreetingsAthlete.length - 1)];
     }
   } else if (role === 'coach') {
     if (currentTimeOfDay === 'Morning') {
-      return morningGreetingsCoach[
-        normalRandomFunction(0, morningGreetingsCoach.length - 1)
-      ];
+      return morningGreetingsCoach[normalRandomFunction(0, morningGreetingsCoach.length - 1)];
     } else if (currentTimeOfDay === 'Day') {
-      return dayGreetingsCoach[
-        normalRandomFunction(0, dayGreetingsCoach.length - 1)
-      ];
+      return dayGreetingsCoach[normalRandomFunction(0, dayGreetingsCoach.length - 1)];
     } else if (currentTimeOfDay === 'Evening') {
-      return eveningGreetingsCoach[
-        normalRandomFunction(0, eveningGreetingsCoach.length - 1)
-      ];
+      return eveningGreetingsCoach[normalRandomFunction(0, eveningGreetingsCoach.length - 1)];
     } else {
-      return nightGreetingsCoach[
-        normalRandomFunction(0, nightGreetingsCoach.length - 1)
-      ];
+      return nightGreetingsCoach[normalRandomFunction(0, nightGreetingsCoach.length - 1)];
     }
   } else {
     return 'Hello!';

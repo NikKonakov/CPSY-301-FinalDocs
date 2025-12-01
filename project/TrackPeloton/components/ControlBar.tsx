@@ -10,13 +10,7 @@ type Props = {
   disabled?: boolean;
 };
 
-export default function ControlBar({
-  onPause,
-  onRefresh,
-  onEnd,
-  paused,
-  disabled,
-}: Props) {
+export default function ControlBar({ onPause, onRefresh, onEnd, paused, disabled }: Props) {
   return (
     <View className="mt-4">
       <View className="flex-row justify-between">
@@ -28,9 +22,7 @@ export default function ControlBar({
             disabled ? 'bg-neutral-300' : 'bg-amber-200'
           )}
         >
-          <Text className="font-semibold text-neutral-800">
-            {paused ? 'Resume' : 'Pause'}
-          </Text>
+          <Text className="font-semibold text-neutral-800">{paused ? 'Resume' : 'Pause'}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -53,9 +45,7 @@ export default function ControlBar({
           disabled ? 'bg-neutral-300' : 'bg-neutral-800'
         )}
       >
-        <Text className="font-bold text-white">
-          End Tracking & Save Summary
-        </Text>
+        <Text className="font-bold text-white">End Tracking & Save Summary</Text>
       </TouchableOpacity>
     </View>
   );
