@@ -17,6 +17,7 @@ Console Output:
 **Problem:** Your user isn't in any team's `memberIds` array
 
 **Fix in Firebase Console:**
+
 1. Go to `teams` collection
 2. Find or create a team
 3. Edit the team document
@@ -42,6 +43,7 @@ Console Output:
 **Problem:** The teams have no sessions in `teamSessions` collection
 
 **Fix in Firebase Console:**
+
 1. Go to `teamSessions` collection (create if doesn't exist)
 2. Add a new document:
    ```json
@@ -71,6 +73,7 @@ Console Output:
 **Problem:** All sessions have `startAt` before today's midnight
 
 **Fix:** Update sessions to have future dates
+
 1. Go to `teamSessions` collection
 2. Edit existing sessions
 3. Change `startAt` to a future date (tomorrow or later)
@@ -90,10 +93,12 @@ Console Output:
 **Problem:** Sessions exist but are beyond the 7-day WEEK filter
 
 **Quick Test:**
+
 - Tap the filter toggle to see if more options appear
 - Check if session dates are > 7 days away
 
 **Fix:** Either:
+
 - Create sessions within next 7 days, OR
 - Modify the filter range in code
 
@@ -103,13 +108,14 @@ Console Output:
 
 ```
 Console Output:
-❌ [useUpcomingSessionsForTeams] Error: FirebaseError: 
+❌ [useUpcomingSessionsForTeams] Error: FirebaseError:
    The query requires an index. You can create it here: https://...
 ```
 
 **Problem:** Firestore needs a composite index
 
 **Fix:**
+
 1. Click the link in the error message
 2. Wait 2-3 minutes for index to build
 3. Refresh the app
@@ -133,6 +139,7 @@ Console Output:
 **UI should show:** Session cards with dates, times, locations
 
 If UI still empty but logs show sessions:
+
 - Check `filteredCards` length in logs
 - Verify dates are within TODAY or WEEK filter
 - Check `SessionCardMapper` component for rendering issues
@@ -142,6 +149,7 @@ If UI still empty but logs show sessions:
 ## 🔧 Quick Firestore Data Structure Reference
 
 ### Collection: `teams`
+
 ```json
 {
   "id": "team-123",
@@ -153,6 +161,7 @@ If UI still empty but logs show sessions:
 ```
 
 ### Collection: `teamSessions`
+
 ```json
 {
   "id": "session-abc",
@@ -169,13 +178,14 @@ If UI still empty but logs show sessions:
 ```
 
 ### Collection: `authUsers` (if needed)
+
 ```json
 {
   "id": "athlete-789",
   "email": "athlete@example.com",
   "name": "John Doe",
   "role": "athlete",
-  "teamId": "team-123"  // Optional reference
+  "teamId": "team-123" // Optional reference
 }
 ```
 
@@ -184,6 +194,7 @@ If UI still empty but logs show sessions:
 ## 🎬 Step-by-Step First Time Setup
 
 ### Step 1: Create a Team
+
 ```
 Firebase Console → Firestore → teams → Add Document
 Document ID: Auto-generate
@@ -196,6 +207,7 @@ Data:
 ```
 
 ### Step 2: Create a Session
+
 ```
 Firebase Console → Firestore → teamSessions → Add Document
 Document ID: Auto-generate
@@ -212,6 +224,7 @@ Data:
 ```
 
 ### Step 3: Restart App
+
 1. Close and reopen the app
 2. Check console logs
 3. Should see sessions appear!
@@ -251,27 +264,32 @@ Data:
 ## 📱 Testing Commands
 
 ### Test 1: Check if Firebase is connected
+
 ```typescript
 // Add to your component
 import firestore from '@react-native-firebase/firestore';
 
 useEffect(() => {
-  firestore().collection('teams').get()
-    .then(snap => console.log('Firebase connected, teams count:', snap.size))
-    .catch(err => console.error('Firebase error:', err));
+  firestore()
+    .collection('teams')
+    .get()
+    .then((snap) => console.log('Firebase connected, teams count:', snap.size))
+    .catch((err) => console.error('Firebase error:', err));
 }, []);
 ```
 
 ### Test 2: Manually fetch sessions
+
 ```typescript
 // Add to your component
 useEffect(() => {
-  firestore().collection('teamSessions')
+  firestore()
+    .collection('teamSessions')
     .limit(5)
     .get()
-    .then(snap => {
+    .then((snap) => {
       console.log('Total sessions in DB:', snap.size);
-      snap.forEach(doc => console.log('Session:', doc.data()));
+      snap.forEach((doc) => console.log('Session:', doc.data()));
     });
 }, []);
 ```
@@ -282,6 +300,7 @@ useEffect(() => {
 
 1. **Use Firebase Emulator** for local testing (optional)
 2. **Check Firestore Rules** - Make sure your rules allow reading:
+
    ```javascript
    rules_version = '2';
    service cloud.firestore {
@@ -302,6 +321,7 @@ useEffect(() => {
 ## 📞 Next Steps After Fixing
 
 Once sessions appear:
+
 1. Test the filters (TODAY vs WEEK)
 2. Test adding a new session (should auto-appear due to real-time listener)
 3. Test deleting a session (should auto-disappear)

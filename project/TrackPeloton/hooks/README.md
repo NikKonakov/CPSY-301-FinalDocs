@@ -46,18 +46,18 @@ The TrackPeloton app uses a collection of specialized React hooks to provide mod
 6. **`useUpcomingSessionsForTeams`** - Multi-team upcoming sessions with automatic chunking
 7. **`useFocusDateBySessionId`** - Calendar navigation from session ID
 8. **`useStorageState`** - Secure cross-platform persistent storage
-4. **`useAthleteCalendar`** - Firestore-based training session calendar with real-time sync (athlete-focused)
-5. **`useTeamSessionsFeed`** - Real-time filtered session feed with advanced querying (coach-focused)
-6. **`useUpcomingSessionsForTeams`** - Multi-team upcoming sessions with automatic chunking
-7. **`useFocusDateBySessionId`** - Calendar navigation from session ID
-8. **`useStorageState`** - Secure cross-platform persistent storage
+9. **`useAthleteCalendar`** - Firestore-based training session calendar with real-time sync (athlete-focused)
+10. **`useTeamSessionsFeed`** - Real-time filtered session feed with advanced querying (coach-focused)
+11. **`useUpcomingSessionsForTeams`** - Multi-team upcoming sessions with automatic chunking
+12. **`useFocusDateBySessionId`** - Calendar navigation from session ID
+13. **`useStorageState`** - Secure cross-platform persistent storage
 
 ### UI & Theme Hooks
 
 9. **`useThemeColor`** - Theme-aware color selection
 10. **`useColorScheme`** - Device color scheme detection
-9. **`useThemeColor`** - Theme-aware color selection
-10. **`useColorScheme`** - Device color scheme detection
+11. **`useThemeColor`** - Theme-aware color selection
+12. **`useColorScheme`** - Device color scheme detection
 
 Most hooks include comprehensive error logging (Sentry) for production debugging.
 
@@ -680,7 +680,7 @@ function CalendarWithDeepLink() {
 // - Athletes viewing their schedule across multiple teams
 // - Calendar views showing sessions from all athlete's teams
 const sessions = useAthleteCalendar({
-  teamIds: ["team1", "team2", "team3"],
+  teamIds: ['team1', 'team2', 'team3'],
   from: startOfMonth,
   to: endOfMonth,
 });
@@ -690,7 +690,7 @@ const sessions = useAthleteCalendar({
 // - Filtering sessions by creator
 // - Need loading/error states
 const { sessions, loading } = useTeamSessionsFeed({
-  teamId: "team1",
+  teamId: 'team1',
   createdBy: coachId,
   dateFrom: new Date(),
 });
@@ -1017,7 +1017,7 @@ function CalendarWithDeepLink() {
 // - Athletes viewing their schedule across multiple teams
 // - Calendar views showing sessions from all athlete's teams
 const sessions = useAthleteCalendar({
-  teamIds: ["team1", "team2", "team3"],
+  teamIds: ['team1', 'team2', 'team3'],
   from: startOfMonth,
   to: endOfMonth,
 });
@@ -1027,7 +1027,7 @@ const sessions = useAthleteCalendar({
 // - Filtering sessions by creator
 // - Need loading/error states
 const { sessions, loading } = useTeamSessionsFeed({
-  teamId: "team1",
+  teamId: 'team1',
   createdBy: coachId,
   dateFrom: new Date(),
 });
@@ -1113,16 +1113,16 @@ function AuthScreen() {
 
 ```typescript
 // Authentication tokens
-const [[, token], setToken] = useStorageState("session-token");
+const [[, token], setToken] = useStorageState('session-token');
 
 // User preferences
-const [[, theme], setTheme] = useStorageState("user-theme");
+const [[, theme], setTheme] = useStorageState('user-theme');
 
 // API keys
-const [[, apiKey], setApiKey] = useStorageState("api-key");
+const [[, apiKey], setApiKey] = useStorageState('api-key');
 
 // Last sync timestamp
-const [[, lastSync], setLastSync] = useStorageState("last-sync");
+const [[, lastSync], setLastSync] = useStorageState('last-sync');
 ```
 
 **Security Notes**:
@@ -1264,7 +1264,7 @@ function StyledCard() {
 **Returns**:
 
 ```typescript
-"light" | "dark" | null; // Current color scheme
+'light' | 'dark' | null; // Current color scheme
 ```
 
 **Basic Usage**:
@@ -1954,11 +1954,11 @@ const handleConnect = async (device) => {
     const success = await connectToDevice(device);
     if (!success) {
       // User-friendly error message
-      Alert.alert("Connection Failed", "Please try again");
+      Alert.alert('Connection Failed', 'Please try again');
     }
   } catch (error) {
     // Sentry captures this automatically in the hook
-    Alert.alert("Error", "An unexpected error occurred");
+    Alert.alert('Error', 'An unexpected error occurred');
   }
 };
 ```
@@ -1973,8 +1973,8 @@ const { permissionsGranted, scanForDevices } = useBluetooth();
 const handleScan = () => {
   if (!permissionsGranted) {
     Alert.alert(
-      "Permissions Required",
-      "Please grant Bluetooth permissions in settings"
+      'Permissions Required',
+      'Please grant Bluetooth permissions in settings'
     );
     return;
   }
@@ -2016,8 +2016,8 @@ const sessions = useAthleteCalendar({
 // ❌ Bad - Fetching entire year
 const yearSessions = useAthleteCalendar({
   teamIds,
-  from: new Date("2025-01-01"),
-  to: new Date("2025-12-31"),
+  from: new Date('2025-01-01'),
+  to: new Date('2025-12-31'),
 });
 ```
 
@@ -2027,13 +2027,13 @@ Store sensitive data appropriately:
 
 ```typescript
 // ✅ Good - Use secure storage for auth tokens
-const [[, token], setToken] = useStorageState("auth-token");
+const [[, token], setToken] = useStorageState('auth-token');
 
 // ✅ Good - User preferences in storage
-const [[, theme], setTheme] = useStorageState("preferred-theme");
+const [[, theme], setTheme] = useStorageState('preferred-theme');
 
 // ❌ Bad - Don't store passwords directly
-const [[, password], setPassword] = useStorageState("password"); // Never do this!
+const [[, password], setPassword] = useStorageState('password'); // Never do this!
 
 // ⚠️ Warning - localStorage on web is NOT encrypted
 // Sensitive data may be accessible in browser dev tools
@@ -2298,9 +2298,9 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 3. Ensure callback is stable (use `useCallback` if needed)
 4. Log focusEventId to verify it's being passed correctly:
    ```typescript
-   console.log("Focusing on session:", focusEventId);
+   console.log('Focusing on session:', focusEventId);
    useFocusDateBySessionId(focusEventId, (ymd) => {
-     console.log("Resolved to date:", ymd);
+     console.log('Resolved to date:', ymd);
    });
    ```
 
@@ -2363,9 +2363,9 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 3. Ensure callback is stable (use `useCallback` if needed)
 4. Log focusEventId to verify it's being passed correctly:
    ```typescript
-   console.log("Focusing on session:", focusEventId);
+   console.log('Focusing on session:', focusEventId);
    useFocusDateBySessionId(focusEventId, (ymd) => {
-     console.log("Resolved to date:", ymd);
+     console.log('Resolved to date:', ymd);
    });
    ```
 
@@ -2424,10 +2424,10 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 
    ```typescript
    // ✅ Theme-aware
-   const bg = useThemeColor({}, "background");
+   const bg = useThemeColor({}, 'background');
 
    // ❌ Hardcoded
-   const bg = "#ffffff";
+   const bg = '#ffffff';
    ```
 
 2. Ensure component re-renders on theme change
@@ -2444,7 +2444,7 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 
 1. Provide a default value:
    ```typescript
-   const colorScheme = useColorScheme() ?? "light";
+   const colorScheme = useColorScheme() ?? 'light';
    ```
 2. Set explicit theme in device settings
 3. Fall back to manual theme selection in app
@@ -2461,7 +2461,7 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 1. Show splash screen until theme loads
 2. Set default theme immediately:
    ```typescript
-   const colorScheme = useColorScheme() ?? "light";
+   const colorScheme = useColorScheme() ?? 'light';
    ```
 3. Use `React.Suspense` for lazy-loaded themed components
 
@@ -2489,13 +2489,13 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 4. Use `useAthleteCalendar` for multi-team athlete views (optimized)
 5. Use `useTeamSessionsFeed` for single-team coach views
 6. Monitor chunk count in console for `useUpcomingSessionsForTeams`
-2. Consider pagination for 50+ teams
-3. Create composite Firestore indexes:
+7. Consider pagination for 50+ teams
+8. Create composite Firestore indexes:
    - Index on `teamId` + `startAt` (ascending)
    - Index on `createdBy` + `startAt` (ascending)
-4. Use `useAthleteCalendar` for multi-team athlete views (optimized)
-5. Use `useTeamSessionsFeed` for single-team coach views
-6. Monitor chunk count in console for `useUpcomingSessionsForTeams`
+9. Use `useAthleteCalendar` for multi-team athlete views (optimized)
+10. Use `useTeamSessionsFeed` for single-team coach views
+11. Monitor chunk count in console for `useUpcomingSessionsForTeams`
 
 #### Memory Leaks with BLE
 
@@ -2532,7 +2532,7 @@ useFocusDateBySessionId(notificationSessionId, (dateString) => {
 3. Use device name filtering:
    ```typescript
    const filteredDevices = devices.filter((d) =>
-     d.name?.toLowerCase().includes("polar")
+     d.name?.toLowerCase().includes('polar')
    );
    ```
 
@@ -2638,10 +2638,10 @@ useColorScheme
 ### Unit Testing with Jest
 
 ```typescript
-import { renderHook, act } from "@testing-library/react-hooks";
-import { useSessionTimer } from "@/hooks/useSessionTimer";
+import { renderHook, act } from '@testing-library/react-hooks';
+import { useSessionTimer } from '@/hooks/useSessionTimer';
 
-describe("useSessionTimer", () => {
+describe('useSessionTimer', () => {
   beforeEach(() => {
     jest.useFakeTimers();
   });
@@ -2650,7 +2650,7 @@ describe("useSessionTimer", () => {
     jest.useRealTimers();
   });
 
-  it("should start and track elapsed time", () => {
+  it('should start and track elapsed time', () => {
     const { result } = renderHook(() => useSessionTimer());
 
     expect(result.current.isSessionActive).toBe(false);
