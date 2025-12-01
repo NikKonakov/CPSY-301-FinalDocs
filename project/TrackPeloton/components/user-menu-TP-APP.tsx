@@ -26,17 +26,31 @@ import * as React from 'react';
 import { View } from 'react-native';
 
 export function UserMenu() {
+  console.log('[UserMenu] Component rendering');
+
   const popoverTriggerRef = React.useRef<TriggerRef>(null);
   const [user] = React.useState<User>(GoogleSignin.getCurrentUser() as User);
 
-  const { signOut, session } = useSession();
+  console.log('[UserMenu] User loaded:', {
+    hasUser: !!user,
+    name: user?.user?.name,
+  });
+
+  const { session } = useSession();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+
+  console.log('[UserMenu] Theme:', theme);
 
   //Extra step to be sure that value would not be null
   const [sessionUser] = React.useState<FirebaseAuthUser>(() => {
     try {
-      return JSON.parse(session as string);
+      const parsed = JSON.parse(session as string);
+      console.log('[UserMenu] Session parsed:', {
+        role: parsed.role,
+        name: parsed.name,
+      });
+      return parsed;
     } catch (e) {
       console.error('[UserMenu] Failed to parse session:', e);
       return MOCK_USER; // Fallback to mock user if parsing fails
@@ -63,12 +77,15 @@ export function UserMenu() {
 
   // Early return if user is not available
   if (!user?.user?.name) {
+    console.log('[UserMenu] No user name, returning placeholder');
     return (
       <Button variant="ghost" size="icon" className="size-8 rounded-full">
         <View className="size-14 rounded-full bg-neutral-300" />
       </Button>
     );
   }
+
+  console.log('[UserMenu] About to return main Popover JSX');
 
   return (
     <Popover>
@@ -112,7 +129,9 @@ export function UserMenu() {
                   isDark ? 'text-neutral-400' : 'text-black/70'
                 )}
               >
-                {`Role: ${sessionUser.role.charAt(0).toUpperCase() + sessionUser.role.slice(1)}`}
+                {sessionUser?.role
+                  ? `Role: ${sessionUser.role.charAt(0).toUpperCase() + sessionUser.role.slice(1)}`
+                  : 'Role: Unknown'}
               </Text>
               {user.user.email?.length ? (
                 <Text
@@ -359,7 +378,7 @@ function UserAvatar({
     >
       <AvatarImage source={{ uri: user.user.photo as string }} />
       <AvatarFallback>
-        <Text>{user.user.name}</Text>
+        <Text>{String(user.user.name ?? 'User')}</Text>
       </AvatarFallback>
     </Avatar>
   );

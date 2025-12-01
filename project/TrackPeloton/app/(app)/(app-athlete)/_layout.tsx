@@ -52,9 +52,14 @@ export default function TabbedAthleteView() {
 function AtheleteTabLayout() {
   const { session } = useSession();
   /** Current user from session (parsed from JSON string) */
-  const [firebaseUser] = useState<FirebaseAuthUser>(
-    JSON.parse(session as string) as FirebaseAuthUser
-  );
+  const [firebaseUser] = useState<FirebaseAuthUser>(() => {
+    try {
+      return JSON.parse(session as string) as FirebaseAuthUser;
+    } catch (e) {
+      console.error('[AtheleteTabLayout] Failed to parse session:', e);
+      return { role: 'athlete' } as FirebaseAuthUser;
+    }
+  });
 
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -149,11 +154,15 @@ function AtheleteTabLayout() {
               color={focused ? activeColor : inactiveColor}
             />
           ),
-          tabBarStyle: {
-            display: firebaseUser.role === 'coach' ? 'none' : 'flex',
-            backgroundColor: isDark ? DARK_BG : LIGHT_BG,
-          },
-          href: firebaseUser.role === 'coach' ? null : undefined,
+          tabBarStyle:
+            firebaseUser?.role === 'coach'
+              ? { display: 'none' }
+              : {
+                  backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+                  borderTopWidth: 0,
+                  height: 65,
+                },
+          href: firebaseUser?.role === 'coach' ? null : undefined,
         }}
       />
 

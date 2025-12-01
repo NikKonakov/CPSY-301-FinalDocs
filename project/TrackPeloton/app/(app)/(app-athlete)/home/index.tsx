@@ -418,118 +418,165 @@ export default function HomeScreen() {
           ]}
         >
           {/* Personalized greeting */}
-          <GreetingRow
-            name={googleUserData?.user?.name || 'User'}
-            greeting={greeting}
-            isDark={isDark}
-          />
+          {(() => {
+            console.log('[ATHLETE HOME] Rendering GreetingRow with:', {
+              name: googleUserData?.user?.name,
+              greeting,
+              isDark,
+            });
+            return (
+              <GreetingRow
+                name={googleUserData?.user?.name || 'User'}
+                greeting={greeting}
+                isDark={isDark}
+              />
+            );
+          })()}
 
           {/* Collapsible Sessions Section */}
-          <Accordion
-            type="multiple"
-            collapsable
-            defaultValue={['sessionsFilters']}
-          >
-            <AccordionItem value="sessionsFilters">
-              <AccordionTrigger>
-                <Text
-                  style={{ color: isDark ? '#f9fafb' : '#111827' }}
-                  className="text-lg font-medium"
-                >
-                  Upcoming Sessions ({String(filteredCards.length)})
-                </Text>
-              </AccordionTrigger>
-              <AccordionContent>
-                <View>
-                  <SessionFilters
-                    value={filter}
-                    onChange={setFilter}
-                    count={filteredCards.length}
-                    showTitle={false}
-                  />
-                  <View style={{ height: 10 }} />
-                  {cardsForUI.length > 0 ? (
-                    <SessionCardMapperByDate
-                      childrenProps={{
-                        title: 'Upcoming Sessions',
-                        sessionCards: cardsForUI.map((c) => ({
-                          ...c,
-                          showActions: false,
-                        })),
-                        onStartTracking: startTracking,
-                        onOpenCalendar: openInCalendar,
-                      }}
-                    />
-                  ) : (
-                    /* Empty State - No sessions found */
-                    <View className="flex flex-row items-center justify-center gap-2">
-                      <Text
-                        style={{ color: isDark ? '#e5e7eb' : '#111827' }}
-                        className="text-md text-center"
-                      >
-                        {filter === 'TODAY'
-                          ? 'No sessions for Today'
-                          : 'No sessions in the next 7 days'}
-                      </Text>
-                      <FontAwesome6
-                        name="beer-mug-empty"
-                        size={14}
-                        color={isDark ? '#e5e7eb' : '#111827'}
+          {(() => {
+            console.log(
+              '[ATHLETE HOME] Rendering Accordion, filteredCards:',
+              filteredCards.length
+            );
+            return (
+              <Accordion
+                type="multiple"
+                collapsable
+                defaultValue={['sessionsFilters']}
+              >
+                <AccordionItem value="sessionsFilters">
+                  <AccordionTrigger>
+                    <Text
+                      style={{ color: isDark ? '#f9fafb' : '#111827' }}
+                      className="text-lg font-medium"
+                    >
+                      Upcoming Sessions ({String(filteredCards.length)})
+                    </Text>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <View>
+                      <SessionFilters
+                        value={filter}
+                        onChange={setFilter}
+                        count={filteredCards.length}
+                        showTitle={false}
                       />
+                      <View style={{ height: 10 }} />
+                      {cardsForUI.length > 0 ? (
+                        <SessionCardMapperByDate
+                          childrenProps={{
+                            title: 'Upcoming Sessions',
+                            sessionCards: cardsForUI.map((c) => ({
+                              ...c,
+                              showActions: false,
+                            })),
+                            onStartTracking: startTracking,
+                            onOpenCalendar: openInCalendar,
+                          }}
+                        />
+                      ) : (
+                        /* Empty State - No sessions found */
+                        <View className="flex flex-row items-center justify-center gap-2">
+                          <Text
+                            style={{ color: isDark ? '#e5e7eb' : '#111827' }}
+                            className="text-md text-center"
+                          >
+                            {filter === 'TODAY'
+                              ? 'No sessions for Today'
+                              : 'No sessions in the next 7 days'}
+                          </Text>
+                          <FontAwesome6
+                            name="beer-mug-empty"
+                            size={14}
+                            color={isDark ? '#e5e7eb' : '#111827'}
+                          />
+                        </View>
+                      )}
                     </View>
-                  )}
-                </View>
-              </AccordionContent>
-            </AccordionItem>
+                  </AccordionContent>
+                </AccordionItem>
 
-            <AccordionItem value="bluetoothButton">
-              <AccordionTrigger>
-                <Text
-                  style={{ color: isDark ? '#f9fafb' : '#111827' }}
-                  className="text-lg font-medium"
-                >
-                  Bluetooth Data
-                </Text>
-              </AccordionTrigger>
-              <AccordionContent>
-                <TouchableOpacity
-                  onPress={() =>
-                    router.push('/(app)/(app-athlete)/connectDevice')
-                  }
-                  className={`mb-4 flex-row items-center justify-center gap-2 rounded-lg p-4 ${
-                    isDark ? 'bg-teal-600' : 'bg-blue-500'
-                  }`}
-                >
-                  <FontAwesome6 name="bluetooth" size={18} color="white" />
-                  <Text className="text-base font-semibold text-white">
-                    Connect Your Device
-                  </Text>
-                </TouchableOpacity>
-              </AccordionContent>
-            </AccordionItem>
+                <AccordionItem value="bluetoothButton">
+                  <AccordionTrigger>
+                    <Text
+                      style={{ color: isDark ? '#f9fafb' : '#111827' }}
+                      className="text-lg font-medium"
+                    >
+                      Bluetooth Data
+                    </Text>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <TouchableOpacity
+                      onPress={() =>
+                        router.push('/(app)/(app-athlete)/connectDevice')
+                      }
+                    >
+                      <View
+                        className={`mb-4 flex-row items-center justify-center gap-2 rounded-lg p-4 ${
+                          isDark ? 'bg-teal-600' : 'bg-blue-500'
+                        }`}
+                      >
+                        <FontAwesome6
+                          name="bluetooth"
+                          size={18}
+                          color="white"
+                        />
+                        <Text className="text-base font-semibold text-white">
+                          Connect Your Device
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  </AccordionContent>
+                </AccordionItem>
 
-            {/* Weekly Goals Section */}
-            <AccordionItem value="weeklyGoal">
-              <AccordionTrigger>
-                <Text
-                  style={{ color: isDark ? '#f9fafb' : '#111827' }}
-                  className="text-lg font-medium"
-                >
-                  Weekly Goals
-                </Text>
-              </AccordionTrigger>
-              <AccordionContent>
-                {/* Weekly Goal Component */}
-                <View
-                  className={`rounded-xl p-3 ${
-                    isDark ? 'bg-slate-900' : 'bg-white'
-                  }`}
-                >
-                  <WeeklyGoalScreen />
-                </View>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+                {/* Weekly Goals Section */}
+                <AccordionItem value="weeklyGoal">
+                  <AccordionTrigger>
+                    <Text
+                      style={{ color: isDark ? '#f9fafb' : '#111827' }}
+                      className="text-lg font-medium"
+                    >
+                      Weekly Goals
+                    </Text>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {/* Weekly Goal Component */}
+                    {(() => {
+                      console.log(
+                        '[ATHLETE HOME] About to render WeeklyGoalScreen'
+                      );
+                      try {
+                        return (
+                          <View
+                            className={`rounded-xl p-3 ${
+                              isDark ? 'bg-slate-900' : 'bg-white'
+                            }`}
+                          >
+                            <WeeklyGoalScreen />
+                          </View>
+                        );
+                      } catch (error) {
+                        console.error(
+                          '[ATHLETE HOME] Error rendering WeeklyGoalScreen:',
+                          error
+                        );
+                        return (
+                          <View className="p-4">
+                            <Text
+                              style={{ color: isDark ? '#e5e7eb' : '#111827' }}
+                            >
+                              Failed to load weekly goals
+                            </Text>
+                          </View>
+                        );
+                      }
+                    })()}
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            );
+          })()}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -43,6 +43,18 @@ import { useTheme } from '@/context/themeContext';
 import { COLORS, PRESET_GOALS } from '@/mock/weeklyGoalData';
 
 export default function WeeklyGoalUi() {
+  console.log('[WeeklyGoalUi] Component function called');
+
+  let hookResult;
+  try {
+    console.log('[WeeklyGoalUi] Calling useWeeklyGoalLogic...');
+    hookResult = useWeeklyGoalLogic();
+    console.log('[WeeklyGoalUi] useWeeklyGoalLogic returned successfully');
+  } catch (error) {
+    console.error('[WeeklyGoalUi] Error in useWeeklyGoalLogic:', error);
+    throw error;
+  }
+
   const {
     goals,
     stats,
@@ -64,11 +76,17 @@ export default function WeeklyGoalUi() {
     updateGoal,
     deleteGoal,
     addPresetGoal,
-  } = useWeeklyGoalLogic();
+  } = hookResult;
+
+  console.log('[WeeklyGoalUi] Goals loaded:', goals?.length || 0);
+  console.log('[WeeklyGoalUi] Stats:', JSON.stringify(stats));
 
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const placeholderColor = isDark ? '#9CA3AF' : '#6B7280';
+
+  console.log('[WeeklyGoalUi] Theme:', theme);
+  console.log('[WeeklyGoalUi] About to return JSX');
 
   return (
     <ScrollView className={`flex-1 ${isDark ? 'bg-slate-950' : 'bg-gray-100'}`}>
@@ -263,7 +281,17 @@ export default function WeeklyGoalUi() {
           </Text>
         </View>
       ) : (
-        goals.map((goal) => {
+        goals.map((goal, index) => {
+          console.log(`[WeeklyGoalUi] Rendering goal ${index}:`, {
+            id: goal.id,
+            title: goal.title,
+            current: goal.current,
+            target: goal.target,
+            unit: goal.unit,
+            icon: goal.icon,
+            color: goal.color,
+          });
+
           const progress = Math.min((goal.current / goal.target) * 100, 100);
           const over = goal.current > goal.target;
 
@@ -296,7 +324,7 @@ export default function WeeklyGoalUi() {
                       isDark ? 'text-slate-400' : 'text-gray-600'
                     }`}
                   >
-                    Target: {goal.target} {goal.unit}
+                    Target: {String(goal.target)} {goal.unit || 'units'}
                   </Text>
                 </View>
 
@@ -330,7 +358,8 @@ export default function WeeklyGoalUi() {
                       isDark ? 'text-slate-300' : 'text-gray-600'
                     }`}
                   >
-                    {goal.current} / {goal.target} {goal.unit}
+                    {String(goal.current)} / {String(goal.target)}{' '}
+                    {goal.unit || 'units'}
                   </Text>
 
                   <Text
@@ -361,7 +390,10 @@ export default function WeeklyGoalUi() {
 
                 {over && (
                   <Text className="mt-1 text-xs font-semibold text-green-600">
-                    🎉 Over-achieved by {Math.round(goal.current - goal.target)}{' '}
+                    🎉 Over-achieved by{' '}
+                    {String(
+                      Math.round((goal.current || 0) - (goal.target || 0))
+                    )}{' '}
                     {goal.unit || 'units'}!
                   </Text>
                 )}
@@ -387,7 +419,7 @@ export default function WeeklyGoalUi() {
                       : 'border-gray-300 bg-white text-black'
                   }`}
                   keyboardType="numeric"
-                  value={goal.current.toString()}
+                  value={String(goal.current || 0)}
                   onChangeText={(t) =>
                     updateProgress(goal.id, parseFloat(t) || 0)
                   }

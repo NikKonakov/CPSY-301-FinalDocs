@@ -41,6 +41,16 @@ export type SessionCardProps = {
 };
 
 const SessionCard: React.FC<SessionCardProps> = (props) => {
+  console.log('[SessionCard] Rendering:', {
+    cardTitle: props.cardTitle,
+    hasTime: !!props.time,
+    startTime: props.time?.startTime,
+    endTime: props.time?.endTime,
+    hasLocation: !!props.location,
+    teamName: props.teamName,
+    eventId: props.meta?.eventId,
+  });
+
   const {
     cardTitle,
     time,

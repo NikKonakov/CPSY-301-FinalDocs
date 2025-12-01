@@ -14,12 +14,28 @@ export default function GreetingRow({
   greeting,
   isDark,
 }: Props & { isDark: boolean }) {
+  console.log('[GreetingRow] Rendering:', { name, greeting, isDark });
+  console.log('[GreetingRow] Rendering with values:', {
+    nameType: typeof name,
+    greetingType: typeof greeting,
+    greetingValue: greeting,
+  });
+
+  const safeGreeting = String(greeting || 'Welcome!');
+  console.log('[GreetingRow] Safe greeting:', safeGreeting);
+
   return (
-    <View className="flex-row items-center justify-between ">
-      <View className="flex-1">
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}
+    >
+      <View style={{ flex: 1 }}>
         <SmartMessageDisplayer name={name ?? ''} isDark={isDark} />
         <Text style={{ fontSize: 14, color: isDark ? '#d1d5db' : '#6b7280' }}>
-          {greeting}
+          {safeGreeting}
         </Text>
       </View>
       <UserMenu />

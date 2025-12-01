@@ -16,6 +16,12 @@ type SessionCardMapperExtendedProps = {
 };
 
 export const SessionCardMapper = (props: SessionCardMapperProps) => {
+  console.log(
+    '[SessionCardMapper] Rendering with',
+    props.sessionCards?.length || 0,
+    'cards'
+  );
+
   const listOfCards = React.useMemo(
     () => props.sessionCards,
     [props.sessionCards]
@@ -25,6 +31,13 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
     <View>
       <ScrollView style={styles.scrollViewBox}>
         {listOfCards.map((card, index) => {
+          console.log(`[SessionCardMapper] Rendering card ${index}:`, {
+            cardTitle: card?.cardTitle,
+            hasTime: !!card?.time,
+            startTime: card?.time?.startTime,
+            eventId: card?.meta?.eventId,
+          });
+
           const startTime = card?.time?.startTime;
           const timestamp =
             startTime instanceof Date && !isNaN(startTime.getTime())
@@ -59,17 +72,31 @@ export const SessionCardMapper = (props: SessionCardMapperProps) => {
 export const SessionCardMapperByDate = (
   props: SessionCardMapperExtendedProps
 ) => {
+  console.log(
+    '[SessionCardMapperByDate] Sorting',
+    props.childrenProps.sessionCards?.length || 0,
+    'cards'
+  );
+
   const pProps = props.childrenProps;
 
   const sorted = React.useMemo(
     () =>
-      [...pProps.sessionCards].sort(
-        (a, b) =>
-          new Date(a.time.startTime).getTime() -
-          new Date(b.time.startTime).getTime()
-      ),
+      [...pProps.sessionCards].sort((a, b) => {
+        const aTime =
+          a.time?.startTime instanceof Date
+            ? a.time.startTime.getTime()
+            : new Date(a.time?.startTime || 0).getTime();
+        const bTime =
+          b.time?.startTime instanceof Date
+            ? b.time.startTime.getTime()
+            : new Date(b.time?.startTime || 0).getTime();
+        return aTime - bTime;
+      }),
     [pProps.sessionCards]
   );
+
+  console.log('[SessionCardMapperByDate] Sorted', sorted.length, 'cards');
 
   return (
     <SessionCardMapper

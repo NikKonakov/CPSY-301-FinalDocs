@@ -18,6 +18,10 @@ function Accordion({
   ...props
 }: Omit<AccordionPrimitive.RootProps, 'asChild'> &
   React.RefAttributes<AccordionPrimitive.RootRef>) {
+  console.log('[Accordion] Rendering with props:', {
+    type: props.type,
+    defaultValue: props.defaultValue,
+  });
   return (
     <LayoutAnimationConfig skipEntering>
       <AccordionPrimitive.Root
@@ -39,6 +43,7 @@ function AccordionItem({
   ...props
 }: AccordionPrimitive.ItemProps &
   React.RefAttributes<AccordionPrimitive.ItemRef>) {
+  console.log('[AccordionItem] Rendering with value:', value);
   return (
     <AccordionPrimitive.Item
       className={cn(
@@ -70,6 +75,7 @@ function AccordionTrigger({
   children?: React.ReactNode;
 } & React.RefAttributes<AccordionPrimitive.TriggerRef>) {
   const { isExpanded } = AccordionPrimitive.useItemContext();
+  console.log('[AccordionTrigger] Rendering, isExpanded:', isExpanded);
 
   const progress = useDerivedValue(
     () =>
@@ -130,6 +136,7 @@ function AccordionContent({
 }: AccordionPrimitive.ContentProps &
   React.RefAttributes<AccordionPrimitive.ContentRef>) {
   const { isExpanded } = AccordionPrimitive.useItemContext();
+  console.log('[AccordionContent] Rendering, isExpanded:', isExpanded);
   return (
     <TextClassContext.Provider value="text-sm">
       <AccordionPrimitive.Content

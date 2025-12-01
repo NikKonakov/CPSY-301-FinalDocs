@@ -16,10 +16,10 @@
  *
  * Navigation: Accessible from athlete home screen
  */
-import { useState, useCallback, useMemo } from 'react';
+import { COLORS } from '@/mock/weeklyGoalData';
+import type { PresetGoal, WeeklyGoal } from '@/types/goalTypes';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
-import { COLORS, PRESET_GOALS, INITIAL_GOALS } from '@/mock/weeklyGoalData';
-import type { WeeklyGoal, PresetGoal } from '@/types/goalTypes';
 // Goal Types
 export type GoalType = 'distance' | 'duration' | 'sessions' | 'custom';
 
@@ -55,6 +55,8 @@ export const getCurrentWeekRange = () => {
  * Main weekly goal logic
  */
 export function useWeeklyGoalLogic() {
+  console.log('[useWeeklyGoalLogic] Hook called');
+
   const [goals, setGoals] = useState<WeeklyGoal[]>([
     {
       id: '1',
@@ -221,7 +223,7 @@ export function useWeeklyGoalLogic() {
     setGoals((prev) => [...prev, goal]);
   }, []);
 
-  return {
+  const result = {
     goals,
     stats,
     isAddModalVisible,
@@ -242,4 +244,11 @@ export function useWeeklyGoalLogic() {
     deleteGoal,
     addPresetGoal,
   };
+
+  console.log(
+    '[useWeeklyGoalLogic] Returning result, goals count:',
+    goals.length
+  );
+
+  return result;
 }
