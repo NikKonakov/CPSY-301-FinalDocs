@@ -68,6 +68,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/context/themeContext";
 
 /**
  * getAvatarColor - Generates consistent pastel color from name hash
@@ -153,7 +154,7 @@ export function redirectToChat(
     pathname: `./chat/${chatId}`,
     params: { name: chatName },
   });
-  if (isTest) {
+  if (IS_TEST_LOGGING_ENABLED) {
     console.log(
       `[redirectToChat] Navigating to chat ${chatId} with name "${chatName}"`
     );
@@ -182,6 +183,9 @@ export default function Messenger() {
 
   // Firestore user management
   const sessionUser = useSession().userData as FirebaseAuthUser;
+
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   // Helper function to get conversations as sorted array
   const getConversationsArray = (): ChatX[] => {
@@ -518,10 +522,26 @@ export default function Messenger() {
   }
 
   return (
-    <View className="flex-1 bg-gray-50 mt-12">
+    <View
+      className={`flex-1 ${
+        isDark ? "bg-slate-950" : "bg-gray-50"
+      } pt-12`}
+    >
       {/* Header */}
-      <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-gray-200">
-        <Text className="text-xl font-bold text-gray-900">Messenger</Text>
+      <View
+        className={`flex-row items-center justify-between px-5 py-4 border-b ${
+          isDark
+            ? "bg-neutral-900 border-neutral-800"
+            : "bg-white border-gray-200"
+        }`}
+      >
+        <Text
+          className={`text-xl font-bold ${
+            isDark ? "text-slate-50" : "text-gray-900"
+          }`}
+        >
+          Messenger
+        </Text>
         {/* Always show edit button */}
         <TouchableOpacity
           onPress={() => {
@@ -531,7 +551,11 @@ export default function Messenger() {
             setShowInput(true);
           }}
         >
-          <FontAwesome name="edit" size={22} color="#4B7B7C" />
+          <FontAwesome
+            name="edit"
+            size={22}
+            color={isDark ? "#e5e7eb" : "#4B7B7C"}
+          />
         </TouchableOpacity>
       </View>
       {/* Conversation List */}
@@ -545,7 +569,13 @@ export default function Messenger() {
         </View>
       ) : conversationsArray.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Text className="text-base text-gray-400">No messages</Text>
+          <Text
+            className={`text-base ${
+              isDark ? "text-slate-500" : "text-gray-400"
+            }`}
+          >
+            No messages
+          </Text>
         </View>
       ) : (
         <ScrollView className="flex-1">
@@ -554,7 +584,11 @@ export default function Messenger() {
             return (
               <TouchableOpacity
                 key={conv.id}
-                className="flex-row items-center px-5 py-4 bg-white border-b border-gray-100"
+                className={`flex-row items-center px-5 py-4 border-b ${
+                  isDark
+                    ? "bg-neutral-900 border-neutral-800"
+                    : "bg-white border-gray-100"
+                }`}
                 onPress={() => {
                   if (IS_TEST_LOGGING_ENABLED) {
                     console.log(
@@ -566,17 +600,30 @@ export default function Messenger() {
               >
                 <Avatar name={conv.name} />
                 <View className="flex-1 ml-4">
-                  <Text className="font-semibold text-base text-gray-900 mb-0.5">
+                  <Text
+                    className={`font-semibold text-base mb-0.5 ${
+                      isDark ? "text-slate-50" : "text-gray-900"
+                    }`}
+                  >
                     {conv.isGroupChat
                       ? conv.name || "Unnamed Group Chat"
                       : conv.name || "Direct Message"}
                   </Text>
-                  <Text className="text-sm text-gray-500" numberOfLines={1}>
+                  <Text
+                    className={`text-sm ${
+                      isDark ? "text-slate-400" : "text-gray-500"
+                    }`}
+                    numberOfLines={1}
+                  >
                     {lastMessage?.content || "No messages yet"}
                   </Text>
                 </View>
                 <View className="items-end ml-3">
-                  <Text className="text-xs text-gray-400 mb-1">
+                  <Text
+                    className={`text-xs mb-1 ${
+                      isDark ? "text-slate-500" : "text-gray-400"
+                    }`}
+                  >
                     {conv.createdAt?.toDate().toLocaleDateString()}
                   </Text>
                   {conv.unreadCount && conv.unreadCount > 0 && (
@@ -595,8 +642,18 @@ export default function Messenger() {
 
       {/* New Chat Popup */}
       {showInput && (
-        <View className="absolute inset-0 bg-white/50 backdrop-blur-xl justify-center items-center">
-          <View className="bg-white rounded-xl border p-6 w-72 items-center shadow ">
+        <View
+          className={`absolute inset-0 justify-center items-center ${
+            isDark ? "bg-black/70" : "bg-white/50"
+          } backdrop-blur-xl`}
+        >
+          <View
+            className={`rounded-xl border p-6 w-72 items-center shadow ${
+              isDark
+                ? "bg-neutral-900 border-white/10"
+                : "bg-white border-gray-200"
+            }`}
+          >
             <View className="w-full flex flex-row justify-between items-center">
               <Select
                 onValueChange={(option) => {
@@ -619,23 +676,40 @@ export default function Messenger() {
                   }
                 }}
               >
-                <SelectTrigger className="w-full border rounded-md border-slate-400 mb-4">
+                <SelectTrigger
+                  className={`w-full border rounded-md mb-4 ${
+                    isDark
+                      ? "border-slate-600 bg-neutral-900"
+                      : "border-slate-400 bg-white"
+                  }`}
+                >
                   <SelectValue
-                    className="text-foreground text-sm"
+                    className={`text-sm ${
+                      isDark ? "text-slate-100" : "text-foreground"
+                    }`}
                     placeholder="Select a coach"
                   />
                 </SelectTrigger>
                 <SelectContent
                   insets={contentInsets}
-                  className="w-full border border-slate-400 rounded-md mt-4"
+                  className={`w-full border rounded-md mt-4 ${
+                    isDark
+                      ? "border-slate-600 bg-neutral-900"
+                      : "border-slate-400 bg-white"
+                  }`}
                 >
                   <SelectGroup>
-                    <SelectLabel>Your Coaches</SelectLabel>
+                    <SelectLabel
+                      className={isDark ? "text-slate-200" : "text-slate-700"}
+                    >
+                      Your Coaches
+                    </SelectLabel>
                     {userQueryResults.map((user) => (
                       <SelectItem
                         key={user.id}
                         label={user.name || user.email}
                         value={user.id}
+                        className={isDark ? "bg-neutral-900" : "bg-white"}
                       >
                         {user.name || user.email}
                       </SelectItem>
@@ -658,13 +732,21 @@ export default function Messenger() {
             <TouchableOpacity
               onPress={() => {
                 if (IS_TEST_LOGGING_ENABLED) {
-                  console.log("[Messenger] Cancel button pressed in popup.");
+                  console.log(
+                    "[Messenger] Cancel button pressed in popup."
+                  );
                 }
                 setShowInput(false);
               }}
               className="py-1.5 px-6"
             >
-              <Text className="text-blue-600">Cancel</Text>
+              <Text
+                className={
+                  isDark ? "text-blue-300 font-medium" : "text-blue-600"
+                }
+              >
+                Cancel
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

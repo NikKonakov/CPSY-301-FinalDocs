@@ -20,16 +20,18 @@
 
 import { formatTimeDuration } from "@/_utils/bleDataParsers";
 import AthleteSelector from "@/components/AthleteSelector";
-import AthleteLiveData, { type LiveDataMetrics } from "@/components/AthleteLiveData";
-import DataSaving from "@/components/DataSaving";
-import { getDocument } from "@/firebase/firestoreFunctions";
+import AthleteLiveData, {
+  type LiveDataMetrics,
+} from "@/components/AthleteLiveData";
+import { addDocument, getDocument } from "@/firebase/firestoreFunctions";
 import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
 import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 import { GoogleMaps, useLocationPermissions } from "expo-maps";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useTheme } from "@/context/themeContext";
 
 export default function Performance() {
   // === URL PARAMETERS ===
@@ -51,6 +53,9 @@ export default function Performance() {
   /** Location permissions (currently unused - TODO: Remove if not needed) */
   const [_status, _requestPermission] = useLocationPermissions();
 
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   /** Map error state */
   const [mapError] = useState<string | null>(null);
 
@@ -60,7 +65,8 @@ export default function Performance() {
   const [sessionError, setSessionError] = useState<string | null>(null);
 
   /** Selected athlete ID */
-  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
+  const [selectedAthleteId, setSelectedAthleteId] =
+    useState<string | null>(null);
 
   /** State to control if live data fetching is paused */
   const [isFetchingPaused, setIsFetchingPaused] = useState(false);
@@ -156,7 +162,7 @@ export default function Performance() {
    */
   const formatTime = (date: Date | any | null): string => {
     if (!date) return "--";
-    
+
     // Handle Firestore Timestamp
     if (date?.toDate) {
       return date.toDate().toLocaleTimeString("en-US", {
@@ -165,7 +171,7 @@ export default function Performance() {
         hour12: true,
       });
     }
-    
+
     // Handle Date object
     if (date instanceof Date) {
       return date.toLocaleTimeString("en-US", {
@@ -174,7 +180,7 @@ export default function Performance() {
         hour12: true,
       });
     }
-    
+
     return "--";
   };
 
@@ -185,10 +191,10 @@ export default function Performance() {
   const handleAthleteSelect = useCallback((athleteId: string | null) => {
     setSelectedAthleteId(athleteId);
     console.log("[Performance] Selected athlete ID:", athleteId);
-    
+
     // Reset pause state when selecting new athlete (start fetching automatically)
     setIsFetchingPaused(false);
-    
+
     // Reset historical data when athlete changes
     setHistoricalData({
       heartRate: 0,
@@ -214,12 +220,7 @@ export default function Performance() {
   const handleLiveDataUpdate = useCallback((data: LiveDataMetrics | null) => {
     if (data) {
       console.log("[Performance] Live data received, updating grid:", data);
-      
-      // Store this data point for average calculation (only if not paused)
-      if (!isFetchingPaused) {
-        setAllDataPoints((prev) => [...prev, data]);
-      }
-      
+
       // Update historical data for grid display
       setHistoricalData({
         heartRate: data.heartRate,
@@ -261,89 +262,132 @@ export default function Performance() {
   }, [loadingSession, teamId]);
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <ScrollView 
-        className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 }}
-        showsVerticalScrollIndicator={false}
+      <View
+        className={isDark ? "flex-1 bg-slate-950" : "flex-1 bg-gray-50"}
       >
-        {/* Map Container */}
-        <View className="bg-white rounded-2xl overflow-hidden shadow-sm mb-6">
-          <View className="bg-gray-100 h-64">
-            {mapError ? (
-              <View className="flex-1 justify-center items-center p-5 bg-red-50">
-                <Text className="text-lg font-bold text-red-600 mb-2">
-                  ❌ Map Error
-                </Text>
-                <Text className="text-sm text-red-800 text-center mb-3">
-                  {mapError}
-                </Text>
-                <Text className="text-xs text-gray-600 text-center italic">
-                  Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3)
-                  Maps SDK is enabled
-                </Text>
-              </View>
-            ) : (
-              <GoogleMaps.View
-                style={{ flex: 1, width: "100%", height: "100%" }}
-                cameraPosition={{
-                  coordinates: {
-                    latitude: initialRegion.latitude,
-                    longitude: initialRegion.longitude,
-                  },
-                  zoom: 14,
-                }}
-              />
-            )}
-          </View>
+      {/* Map Container */}
+      <View
+        className={`rounded-2xl overflow-hidden shadow-sm mb-6 ${
+          isDark ? "bg-slate-900" : "bg-white"
+        }`}
+      >
+        <View
+          className={`h-64 ${
+            isDark ? "bg-slate-950" : "bg-gray-100"
+          }`}
+        >
+          {mapError ? (
+            <View
+              className={`flex-1 justify-center items-center p-5 ${
+                isDark ? "bg-red-950" : "bg-red-50"
+              }`}
+            >
+              <Text
+                className={`text-lg font-bold mb-2 ${
+                  isDark ? "text-red-200" : "text-red-600"
+                }`}
+              >
+                ❌ Map Error
+              </Text>
+              <Text
+                className={`text-sm text-center mb-3 ${
+                  isDark ? "text-red-100" : "text-red-800"
+                }`}
+              >
+                {mapError}
+              </Text>
+              <Text
+                className={`text-xs text-center italic ${
+                  isDark ? "text-slate-300" : "text-gray-600"
+                }`}
+              >
+                Check: 1) API key is valid, 2) SHA1 fingerprint is added, 3)
+                Maps SDK is enabled
+              </Text>
+            </View>
+          ) : (
+            <GoogleMaps.View
+              style={{ flex: 1, width: "100%", height: "100%" }}
+              cameraPosition={{
+                coordinates: {
+                  latitude: initialRegion.latitude,
+                  longitude: initialRegion.longitude,
+                },
+                zoom: 14,
+              }}
+            />
+          )}
         </View>
 
-        {/* Error State */}
-        {sessionError && (
-          <View className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg mb-4">
-            <Text className="text-base font-bold text-red-600 mb-1">
-              ⚠️ Session Error
-            </Text>
-            <Text className="text-sm text-red-800">{sessionError}</Text>
-          </View>
-        )}
+      {/* Stats Grid */}
+      <View className="mb-4">
+        <Text
+          className={`text-xl font-bold mb-4 ${
+            isDark ? "text-slate-50" : "text-gray-900"
+          }`}
+        >
+          Session Stats
+        </Text>
 
-        {/* Stats Grid */}
-        <View className="mb-4">
-          <Text className="text-xl font-bold mb-4 text-gray-900">
-            Session Stats
-          </Text>
-          
-          {/* Athlete Selection Dropdown */}
-          <AthleteSelector
-            teamId={teamId}
-            onAthleteSelect={handleAthleteSelect}
-            placeholder={athleteSelectorPlaceholder}
-          />
+        {/* Athlete Selection Dropdown */}
+        <AthleteSelector
+          teamId={teamId}
+          onAthleteSelect={handleAthleteSelect}
+          placeholder={athleteSelectorPlaceholder}
+        />
 
-          {/* Live Data Component - Fetches and displays live data from Firebase */}
-          <AthleteLiveData
-            athleteId={selectedAthleteId}
-            onDataUpdate={handleLiveDataUpdate}
-            showLoading={false}
-            containerClassName="mt-4"
-            showEmptyState={false}
-            paused={isFetchingPaused}
-          />
-        </View>
+        {/* Live Data Component - Fetches and displays live data from Firebase */}
+        <AthleteLiveData
+          athleteId={selectedAthleteId}
+          onDataUpdate={handleLiveDataUpdate}
+          showLoading={false}
+          containerClassName="mt-4"
+          showEmptyState={false}
+          paused={isFetchingPaused}
+        />
+      </View>
+
+      <ScrollView>
         <View className="flex-row flex-wrap justify-between mb-6">
           {/* Power & Distance */}
-          <View className="w-[48%] bg-white p-4 rounded-xl mb-3 shadow-sm border border-gray-200">
+          <View
+            className={`w-[48%] p-4 rounded-xl mb-3 shadow-sm border ${
+              isDark
+                ? "bg-slate-900 border-slate-700"
+                : "bg-white border-gray-200"
+            }`}
+          >
             <View className="flex-row items-center mb-3">
-              <View className="bg-orange-100 p-2 rounded-full mr-3">
+              <View
+                className={`p-2 rounded-full mr-3 ${
+                  isDark ? "bg-orange-900/60" : "bg-orange-100"
+                }`}
+              >
                 <Icon name="lightning-bolt" size={22} color="#f97316" />
               </View>
               <View>
-                <Text className="text-xs text-gray-600">Avg Power</Text>
-                <Text className="text-xl font-bold text-gray-900">
+                <Text
+                  className={`text-xs ${
+                    isDark ? "text-slate-300" : "text-gray-600"
+                  }`}
+                >
+                  Avg Power
+                </Text>
+                <Text
+                  className={`text-xl font-bold ${
+                    isDark ? "text-slate-50" : "text-gray-900"
+                  }`}
+                >
                   {historicalData.power > 0 ? (
                     <>
-                      {historicalData.power} <Text className="text-sm">w</Text>
+                      {historicalData.power}{" "}
+                      <Text
+                        className={`text-sm ${
+                          isDark ? "text-slate-200" : "text-gray-900"
+                        }`}
+                      >
+                        w
+                      </Text>
                     </>
                   ) : (
                     "--"
@@ -352,15 +396,40 @@ export default function Performance() {
               </View>
             </View>
             <View className="flex-row items-center">
-              <View className="bg-blue-100 p-2 rounded-full mr-3">
-                <Icon name="map-marker-distance" size={22} color="#2196f3" />
+              <View
+                className={`p-2 rounded-full mr-3 ${
+                  isDark ? "bg-blue-900/60" : "bg-blue-100"
+                }`}
+              >
+                <Icon
+                  name="map-marker-distance"
+                  size={22}
+                  color="#2196f3"
+                />
               </View>
               <View>
-                <Text className="text-xs text-gray-600">Distance</Text>
-                <Text className="text-xl font-bold text-gray-900">
+                <Text
+                  className={`text-xs ${
+                    isDark ? "text-slate-300" : "text-gray-600"
+                  }`}
+                >
+                  Distance
+                </Text>
+                <Text
+                  className={`text-xl font-bold ${
+                    isDark ? "text-slate-50" : "text-gray-900"
+                  }`}
+                >
                   {historicalData.distance > 0 ? (
                     <>
-                      {historicalData.distance} <Text className="text-sm">km</Text>
+                      {historicalData.distance}{" "}
+                      <Text
+                        className={`text-sm ${
+                          isDark ? "text-slate-200" : "text-gray-900"
+                        }`}
+                      >
+                        km
+                      </Text>
                     </>
                   ) : (
                     "--"
@@ -370,39 +439,118 @@ export default function Performance() {
             </View>
           </View>
           {/* Time Stats */}
-          <View className="w-[48%] bg-purple-50 p-4 rounded-xl mb-3 shadow-sm border border-purple-100">
-            <Text className="text-xs text-gray-600 mb-1">Elapsed Time</Text>
-            <Text className="text-2xl font-bold text-gray-900 mb-3">
+          <View
+            className={`w-[48%] p-4 rounded-xl mb-3 shadow-sm border ${
+              isDark
+                ? "bg-purple-950 border-purple-700"
+                : "bg-purple-50 border-purple-100"
+            }`}
+          >
+            <Text
+              className={`text-xs mb-1 ${
+                isDark ? "text-slate-300" : "text-gray-600"
+              }`}
+            >
+              Elapsed Time
+            </Text>
+            <Text
+              className={`text-2xl font-bold mb-3 ${
+                isDark ? "text-slate-50" : "text-gray-900"
+              }`}
+            >
               {historicalData.timeDuration > 0
                 ? formatTimeDuration(historicalData.timeDuration)
                 : "--"}
             </Text>
-            <Text className="text-xs text-gray-600 mb-1">Paused Time</Text>
-            <Text className="text-xl font-bold text-gray-900">
+            <Text
+              className={`text-xs mb-1 ${
+                isDark ? "text-slate-300" : "text-gray-600"
+              }`}
+            >
+              Paused Time
+            </Text>
+            <Text
+              className={`text-xl font-bold ${
+                isDark ? "text-slate-50" : "text-gray-900"
+              }`}
+            >
               {historicalData.pausedTime}
             </Text>
           </View>
           {/* Start/End Time */}
-          <View className="w-[48%] bg-indigo-50 p-4 rounded-xl mb-3 shadow-sm border border-indigo-100">
-            <Text className="text-xs text-gray-600 mb-1">Starting Time</Text>
-            <Text className="text-xl font-bold text-gray-900 mb-3">
+          <View
+            className={`w-[48%] p-4 rounded-xl mb-3 shadow-sm border ${
+              isDark
+                ? "bg-indigo-950 border-indigo-700"
+                : "bg-indigo-50 border-indigo-100"
+            }`}
+          >
+            <Text
+              className={`text-xs mb-1 ${
+                isDark ? "text-slate-300" : "text-gray-600"
+              }`}
+            >
+              Starting Time
+            </Text>
+            <Text
+              className={`text-xl font-bold mb-3 ${
+                isDark ? "text-slate-50" : "text-gray-900"
+              }`}
+            >
               {historicalData.startTime}
             </Text>
-            <Text className="text-xs text-gray-600 mb-1">Ending Time</Text>
-            <Text className="text-xl font-bold text-gray-900">
+            <Text
+              className={`text-xs mb-1 ${
+                isDark ? "text-slate-300" : "text-gray-600"
+              }`}
+            >
+              Ending Time
+            </Text>
+            <Text
+              className={`text-xl font-bold ${
+                isDark ? "text-slate-50" : "text-gray-900"
+              }`}
+            >
               {historicalData.endTime}
             </Text>
           </View>
           {/* Heart Rate */}
-          <View className="w-[48%] bg-red-50 p-4 rounded-xl mb-3 shadow-sm border border-red-100">
-            <View className="bg-red-100 p-2 rounded-full self-start mb-2">
+          <View
+            className={`w-[48%] p-4 rounded-xl mb-3 shadow-sm border ${
+              isDark
+                ? "bg-red-950 border-red-700"
+                : "bg-red-50 border-red-100"
+            }`}
+          >
+            <View
+              className={`p-2 rounded-full self-start mb-2 ${
+                isDark ? "bg-red-900/60" : "bg-red-100"
+              }`}
+            >
               <Icon name="heart-pulse" size={22} color="#e53935" />
             </View>
-            <Text className="text-xs text-gray-600">Avg Heart Rate</Text>
-            <Text className="text-2xl font-bold text-gray-900">
+            <Text
+              className={`text-xs ${
+                isDark ? "text-slate-300" : "text-gray-600"
+              }`}
+            >
+              Avg Heart Rate
+            </Text>
+            <Text
+              className={`text-2xl font-bold ${
+                isDark ? "text-slate-50" : "text-gray-900"
+              }`}
+            >
               {historicalData.heartRate > 0 ? (
                 <>
-                  {historicalData.heartRate} <Text className="text-sm">bpm</Text>
+                  {historicalData.heartRate}{" "}
+                  <Text
+                    className={`text-sm ${
+                      isDark ? "text-slate-200" : "text-gray-900"
+                    }`}
+                  >
+                    bpm
+                  </Text>
                 </>
               ) : (
                 "--"
@@ -410,16 +558,42 @@ export default function Performance() {
             </Text>
           </View>
           {/* Speed */}
-          <View className="w-[48%] bg-green-50 p-4 rounded-xl mb-3 shadow-sm border border-green-100">
-            <View className="bg-green-100 p-2 rounded-full self-start mb-2">
+          <View
+            className={`w-[48%] p-4 rounded-xl mb-3 shadow-sm border ${
+              isDark
+                ? "bg-green-950 border-green-700"
+                : "bg-green-50 border-green-100"
+            }`}
+          >
+            <View
+              className={`p-2 rounded-full self-start mb-2 ${
+                isDark ? "bg-green-900/60" : "bg-green-100"
+              }`}
+            >
               <Icon name="speedometer" size={22} color="#4caf50" />
             </View>
-            <Text className="text-xs text-gray-600">Avg Speed</Text>
-            <Text className="text-2xl font-bold text-gray-900">
+            <Text
+              className={`text-xs ${
+                isDark ? "text-slate-300" : "text-gray-600"
+              }`}
+            >
+              Avg Speed
+            </Text>
+            <Text
+              className={`text-2xl font-bold ${
+                isDark ? "text-slate-50" : "text-gray-900"
+              }`}
+            >
               {historicalData.speed > 0 ? (
                 <>
                   {historicalData.speed.toFixed(1)}{" "}
-                  <Text className="text-sm">km/h</Text>
+                  <Text
+                    className={`text-sm ${
+                      isDark ? "text-slate-200" : "text-gray-900"
+                    }`}
+                  >
+                    km/h
+                  </Text>
                 </>
               ) : (
                 "--"
@@ -427,17 +601,44 @@ export default function Performance() {
             </Text>
           </View>
           {/* Cadence */}
-          <View className="w-full bg-violet-50 p-4 rounded-xl mb-3 shadow-sm border border-violet-100">
+          <View
+            className={`w-full p-4 rounded-xl mb-3 shadow-sm border ${
+              isDark
+                ? "bg-violet-950 border-violet-700"
+                : "bg-violet-50 border-violet-100"
+            }`}
+          >
             <View className="flex-row items-center">
-              <View className="bg-violet-100 p-2 rounded-full mr-3">
+              <View
+                className={`p-2 rounded-full mr-3 ${
+                  isDark ? "bg-violet-900/60" : "bg-violet-100"
+                }`}
+              >
                 <Icon name="repeat" size={22} color="#9c27b0" />
               </View>
               <View>
-                <Text className="text-xs text-gray-600">Avg Cadence</Text>
-                <Text className="text-2xl font-bold text-gray-900">
+                <Text
+                  className={`text-xs ${
+                    isDark ? "text-slate-300" : "text-gray-600"
+                  }`}
+                >
+                  Avg Cadence
+                </Text>
+                <Text
+                  className={`text-2xl font-bold ${
+                    isDark ? "text-slate-50" : "text-gray-900"
+                  }`}
+                >
                   {historicalData.cadence > 0 ? (
                     <>
-                      {historicalData.cadence} <Text className="text-sm">rpm</Text>
+                      {historicalData.cadence}{" "}
+                      <Text
+                        className={`text-sm ${
+                          isDark ? "text-slate-200" : "text-gray-900"
+                        }`}
+                      >
+                        rpm
+                      </Text>
                     </>
                   ) : (
                     "--"
@@ -448,11 +649,25 @@ export default function Performance() {
           </View>
         </View>
         {/* Feedback Box - TODO: Load from Firestore session document */}
-        <View className="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-lg mb-6 shadow-sm">
-          <Text className="text-base font-bold text-gray-900 mb-2">
+        <View
+          className={`border-l-4 p-4 rounded-lg mb-6 shadow-sm ${
+            isDark
+              ? "bg-rose-950 border-rose-500"
+              : "bg-rose-50 border-rose-500"
+          }`}
+        >
+          <Text
+            className={`text-base font-bold mb-2 ${
+              isDark ? "text-slate-50" : "text-gray-900"
+            }`}
+          >
             📝 Coach&apos;s feedback
           </Text>
-          <Text className="text-sm text-gray-700 leading-5">
+          <Text
+            className={`text-sm leading-5 ${
+              isDark ? "text-slate-200" : "text-gray-700"
+            }`}
+          >
             Strong ride today! Keep cadence steady on climbs.
           </Text>
         </View>
@@ -464,14 +679,16 @@ export default function Performance() {
             onPress={() => {
               setIsFetchingPaused(!isFetchingPaused);
               console.log(
-                `[Performance] ${!isFetchingPaused ? "⏸️ Pausing" : "▶️ Resuming"} live data fetching`
+                `[Performance] ${
+                  !isFetchingPaused ? "⏸️ Pausing" : "▶️ Resuming"
+                } live data fetching`
               );
             }}
-            activeOpacity={0.8}
-            style={{
-              backgroundColor: isFetchingPaused ? "#468189" : "#ED6C6C",
-            }}
-            className="h-12 w-24 rounded-xl items-center"
+            className={`h-12 w-24 rounded-xl items-center justify-center ${
+              isFetchingPaused
+                ? "bg-green-500 active:bg-green-600"
+                : "bg-red-500 active:bg-red-600"
+            }`}
           >
             <Text className="text-white font-bold text-base">
               {isFetchingPaused ? "▶ Resume" : "⏸ Pause"}
@@ -479,31 +696,64 @@ export default function Performance() {
           </TouchableOpacity>
 
           {/* Save Data Button */}
-          <DataSaving
-            athleteId={selectedAthleteId}
-            sessionId={sessionId}
-            dataPoints={allDataPoints}
-            fallbackData={
-              // Pass fallback data if there's any meaningful data (check multiple fields)
-              historicalData.timeDuration > 0 ||
-              historicalData.distance > 0 ||
-              historicalData.heartRate > 0 ||
-              historicalData.power > 0 ||
-              historicalData.cadence > 0 ||
-              historicalData.speed > 0
-                ? {
+          <TouchableOpacity
+            onPress={async () => {
+              if (!selectedAthleteId) {
+                console.log(
+                  "[Performance] Cannot save: No athlete selected"
+                );
+                return;
+              }
+
+              if (
+                !historicalData ||
+                (historicalData.heartRate === 0 &&
+                  historicalData.power === 0)
+              ) {
+                console.log(
+                  "[Performance] Cannot save: No data to save"
+                );
+                return;
+              }
+
+              try {
+                console.log(
+                  "[Performance] 💾 Saving live data snapshot to Firebase..."
+                );
+
+                // Create a snapshot document with current metrics
+                // Note: addDocument will automatically add createdAt/updatedAt timestamps
+                const snapshotData: any = {
+                  id: "", // Will be auto-generated by addDocument
+                  athleteId: selectedAthleteId,
+                  sessionId: sessionId || null,
+                  metrics: {
                     heartRate: historicalData.heartRate,
                     cadence: historicalData.cadence,
                     power: historicalData.power,
                     speed: historicalData.speed,
                     timeDuration: historicalData.timeDuration,
-                    distance: historicalData.distance,
-                  }
-                : null
-            }
-            onSaveSuccess={(snapshotId) => {
-              console.log(`[Performance] ✅ Save successful: ${snapshotId}`);
-              // You can add success notification here
+                  },
+                };
+
+                // Save to "sessionSnapshots" collection
+                // addDocument will automatically add createdAt/updatedAt as Timestamps
+                const snapshotId = await addDocument(
+                  snapshotData,
+                  "sessionSnapshots"
+                );
+                console.log(
+                  `[Performance] ✅ Data saved successfully with ID: ${snapshotId}`
+                );
+
+                // You might want to show a success message to the user here
+              } catch (error) {
+                console.error(
+                  "[Performance] ❌ Error saving data:",
+                  error
+                );
+                // You might want to show an error message to the user here
+              }
             }}
             onSaveError={(error) => {
               console.error("[Performance] ❌ Save error:", error);
@@ -511,7 +761,7 @@ export default function Performance() {
             }}
           />
         </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
+        </ScrollView>
+      </View>
+    );
 }
