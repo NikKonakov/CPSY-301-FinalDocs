@@ -5,8 +5,8 @@
  * PortalHost enables modal overlays and dropdowns to render above navigation
  */
 
-import { PortalHost } from "@rn-primitives/portal";
-import { Stack } from "expo-router";
+import { PortalHost } from '@rn-primitives/portal';
+import { Stack } from 'expo-router';
 
 /**
  * HomeLayout - Stack navigation wrapper for athlete home screens

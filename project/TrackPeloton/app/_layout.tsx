@@ -9,16 +9,17 @@
  * @module app/_layout
  */
 
-import { PortalHost } from "@rn-primitives/portal";
-import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import "react-native-reanimated";
-import "../global.css";
+import { PortalHost } from '@rn-primitives/portal';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import 'react-native-reanimated';
+import '../global.css';
 
-import { SENTRY_DSN } from "@/constants/constants";
-import { SessionProvider, useSession } from "@/context/authContext";
-import * as Sentry from "@sentry/react-native";
+import { SENTRY_DSN } from '@/constants/constants';
+import { SessionProvider, useSession } from '@/context/authContext';
+import { ThemeProvider } from '@/context/themeContext';
+import * as Sentry from '@sentry/react-native';
 
 /**
  * Sentry Configuration
@@ -34,10 +35,7 @@ Sentry.init({
   profilesSampleRate: 1.0, // Profile 100% of traced transactions
   replaysOnErrorSampleRate: 1.0, // Replay 100% of error sessions
   replaysSessionSampleRate: 0.1, // Replay 10% of normal sessions
-  integrations: [
-    Sentry.mobileReplayIntegration(),
-    Sentry.feedbackIntegration(),
-  ],
+  integrations: [Sentry.mobileReplayIntegration(), Sentry.feedbackIntegration()],
   // Enable Spotlight for local debugging: https://spotlightjs.com
   // spotlight: __DEV__,
 });
@@ -50,7 +48,7 @@ Sentry.init({
  */
 export default Sentry.wrap(function RootLayout() {
   const [loaded] = useFonts({
-    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
+    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
 
   // Wait for fonts to load before rendering app (development only)
@@ -59,11 +57,13 @@ export default Sentry.wrap(function RootLayout() {
   }
 
   return (
-    <SessionProvider>
-      <PortalHost />
-      <RootLayoutNavigator />
-      <StatusBar style="auto" />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <PortalHost />
+        <RootLayoutNavigator />
+        <StatusBar style="auto" />
+      </SessionProvider>
+    </ThemeProvider>
   );
 });
 

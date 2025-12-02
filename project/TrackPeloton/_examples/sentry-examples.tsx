@@ -4,7 +4,7 @@
  * This file demonstrates different ways to send errors to Sentry
  */
 
-import * as Sentry from "@sentry/react-native";
+import * as Sentry from '@sentry/react-native';
 
 // ============================================
 // 1. CAPTURE EXCEPTIONS
@@ -14,7 +14,7 @@ import * as Sentry from "@sentry/react-native";
 export const captureSimpleException = () => {
   try {
     // Some code that might throw
-    throw new Error("Something went wrong!");
+    throw new Error('Something went wrong!');
   } catch (error) {
     Sentry.captureException(error);
   }
@@ -23,18 +23,18 @@ export const captureSimpleException = () => {
 // Exception with context
 export const captureExceptionWithContext = () => {
   try {
-    throw new Error("User action failed");
+    throw new Error('User action failed');
   } catch (error) {
     Sentry.captureException(error, {
       tags: {
-        section: "user-profile",
-        action: "update",
+        section: 'user-profile',
+        action: 'update',
       },
       extra: {
-        userId: "user123",
+        userId: 'user123',
         attemptCount: 3,
       },
-      level: "error", // or "fatal", "warning", "info", "debug"
+      level: 'error', // or "fatal", "warning", "info", "debug"
     });
   }
 };
@@ -45,21 +45,21 @@ export const captureExceptionWithContext = () => {
 
 // Simple message
 export const captureSimpleMessage = () => {
-  Sentry.captureMessage("User clicked the button", "info");
+  Sentry.captureMessage('User clicked the button', 'info');
 };
 
 // Message with context
 export const captureMessageWithContext = () => {
-  Sentry.captureMessage("Payment processed", {
-    level: "info",
+  Sentry.captureMessage('Payment processed', {
+    level: 'info',
     tags: {
-      feature: "payments",
-      environment: "production",
+      feature: 'payments',
+      environment: 'production',
     },
     extra: {
       amount: 99.99,
-      currency: "USD",
-      transactionId: "txn_123",
+      currency: 'USD',
+      transactionId: 'txn_123',
     },
   });
 };
@@ -68,7 +68,12 @@ export const captureMessageWithContext = () => {
 // 3. SET USER CONTEXT
 // ============================================
 
-export const setUserContext = (user: any) => {
+export const setUserContext = (user: {
+  id: string;
+  email?: string;
+  name?: string;
+  role?: string;
+}) => {
   Sentry.setUser({
     id: user.id,
     email: user.email,
@@ -90,7 +95,7 @@ export const addBreadcrumb = (message: string, category: string) => {
   Sentry.addBreadcrumb({
     message: message,
     category: category,
-    level: "info",
+    level: 'info',
     timestamp: Date.now() / 1000,
   });
 };
@@ -99,17 +104,17 @@ export const addBreadcrumb = (message: string, category: string) => {
 export const trackNavigation = (screenName: string) => {
   Sentry.addBreadcrumb({
     message: `Navigated to ${screenName}`,
-    category: "navigation",
-    level: "info",
+    category: 'navigation',
+    level: 'info',
   });
 };
 
 // User action breadcrumb
-export const trackUserAction = (action: string, data?: any) => {
+export const trackUserAction = (action: string, data?: Record<string, unknown>) => {
   Sentry.addBreadcrumb({
     message: action,
-    category: "user-action",
-    level: "info",
+    category: 'user-action',
+    level: 'info',
     data: data,
   });
 };
@@ -119,20 +124,20 @@ export const trackUserAction = (action: string, data?: any) => {
 // ============================================
 
 export const setCustomTags = () => {
-  Sentry.setTag("feature", "live-tracking");
-  Sentry.setTag("user_role", "coach");
+  Sentry.setTag('feature', 'live-tracking');
+  Sentry.setTag('user_role', 'coach');
 };
 
 // ============================================
 // 6. SET EXTRA CONTEXT
 // ============================================
 
-export const setExtraContext = (key: string, value: any) => {
+export const setExtraContext = (key: string, value: unknown) => {
   Sentry.setContext(key, value);
 };
 
-export const setSessionContext = (sessionData: any) => {
-  Sentry.setContext("session", {
+export const setSessionContext = (sessionData: Record<string, unknown>) => {
+  Sentry.setContext('session', {
     id: sessionData.id,
     duration: sessionData.duration,
     type: sessionData.type,
@@ -147,16 +152,16 @@ export const trackPerformance = async () => {
   // Use startSpan for performance tracking (updated API)
   return await Sentry.startSpan(
     {
-      name: "Load User Profile",
-      op: "http.request",
+      name: 'Load User Profile',
+      op: 'http.request',
     },
     async () => {
       try {
         // Your async operation with nested span
         await Sentry.startSpan(
           {
-            name: "Fetch user data from Firestore",
-            op: "db.query",
+            name: 'Fetch user data from Firestore',
+            op: 'db.query',
           },
           async () => {
             // Simulate async work
@@ -180,9 +185,9 @@ export const wrapWithErrorHandling = async (fn: () => Promise<any>) => {
     return await fn();
   } catch (error) {
     Sentry.captureException(error, {
-      level: "error",
+      level: 'error',
       tags: {
-        handled: "true",
+        handled: 'true',
       },
     });
     throw error; // Re-throw if you want calling code to handle it
@@ -193,10 +198,10 @@ export const wrapWithErrorHandling = async (fn: () => Promise<any>) => {
 // 9. NETWORK ERROR TRACKING
 // ============================================
 
-export const trackNetworkError = (url: string, error: any) => {
+export const trackNetworkError = (url: string, error: Error) => {
   Sentry.captureException(error, {
     tags: {
-      type: "network",
+      type: 'network',
       url: url,
     },
     extra: {
@@ -212,29 +217,25 @@ export const trackNetworkError = (url: string, error: any) => {
 // ============================================
 
 // Example: Track Firebase Auth Error
-export const trackAuthError = (error: any, action: string) => {
+export const trackAuthError = (error: Error, action: string) => {
   Sentry.captureException(error, {
     tags: {
-      feature: "authentication",
+      feature: 'authentication',
       action: action, // "sign-in", "sign-up", "sign-out"
     },
     extra: {
       errorCode: error.code,
       errorMessage: error.message,
     },
-    level: "error",
+    level: 'error',
   });
 };
 
 // Example: Track Firestore Error
-export const trackFirestoreError = (
-  error: any,
-  collection: string,
-  operation: string
-) => {
+export const trackFirestoreError = (error: Error, collection: string, operation: string) => {
   Sentry.captureException(error, {
     tags: {
-      feature: "firestore",
+      feature: 'firestore',
       collection: collection,
       operation: operation, // "read", "write", "delete"
     },
@@ -246,12 +247,12 @@ export const trackFirestoreError = (
 };
 
 // Example: Track Location Permission Error
-export const trackLocationError = (error: any) => {
-  Sentry.captureMessage("Location permission denied", {
-    level: "warning",
+export const trackLocationError = (error: Error) => {
+  Sentry.captureMessage('Location permission denied', {
+    level: 'warning',
     tags: {
-      feature: "location",
-      permission: "denied",
+      feature: 'location',
+      permission: 'denied',
     },
     extra: {
       error: error,
@@ -260,11 +261,11 @@ export const trackLocationError = (error: any) => {
 };
 
 // Example: Track App Lifecycle Events
-export const trackAppEvent = (event: string, data?: any) => {
+export const trackAppEvent = (event: string, data?: Record<string, unknown>) => {
   Sentry.addBreadcrumb({
     message: event,
-    category: "app-lifecycle",
-    level: "info",
+    category: 'app-lifecycle',
+    level: 'info',
     data: data,
   });
 };
@@ -275,18 +276,18 @@ export const trackAppEvent = (event: string, data?: any) => {
 
 export const testSentrySetup = () => {
   // This will throw an error that Sentry will catch
-  Sentry.captureMessage("🧪 Test message from TrackPeloton", "info");
+  Sentry.captureMessage('🧪 Test message from TrackPeloton', 'info');
 
   // Capture a test exception
   try {
-    throw new Error("🧪 Test error from TrackPeloton");
+    throw new Error('🧪 Test error from TrackPeloton');
   } catch (error) {
     Sentry.captureException(error, {
       tags: {
-        test: "true",
+        test: 'true',
       },
     });
   }
 
-  console.log("✅ Sentry test errors sent! Check your Sentry dashboard.");
+  console.log('✅ Sentry test errors sent! Check your Sentry dashboard.');
 };

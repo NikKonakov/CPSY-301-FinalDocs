@@ -17,15 +17,14 @@
  * @module app/(app)/(app-coach)/_layout
  */
 
-import { Tabs } from "expo-router";
-import { Platform } from "react-native";
+import { Tabs } from 'expo-router';
 
-import { HapticTab } from "@/components/HapticTab";
-import TabBarBackground from "@/components/ui/TabBarBackground";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { FontAwesome } from "@expo/vector-icons";
-import { PortalHost } from "@rn-primitives/portal";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { HapticTab } from '@/components/HapticTab';
+import { useTheme } from '@/context/themeContext';
+import { FontAwesome } from '@expo/vector-icons';
+import { PortalHost } from '@rn-primitives/portal';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { colorScheme, useColorScheme } from 'react-native-css-interop/dist/runtime/web/api';
 
 /**
  * Root Tabbed Coach Layout
@@ -49,67 +48,89 @@ export default function RootTabbedCoachLayout() {
  * @returns {JSX.Element} Tabs navigator
  */
 function CoachTabLayout() {
-  const colorScheme = useColorScheme();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
-  // Theme-aware tab colors
-  const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c";
-  const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c";
+  // ====== Theme Colors ======
+  const LIGHT_BG = '#ffffff';
+  const DARK_BG = '#000000';
+
+  const HEADER_BG_LIGHT = '#ffffff';
+  const HEADER_BG_DARK = '#020617';
+  const HEADER_TEXT_LIGHT = '#020617';
+  const HEADER_TEXT_DARK = '#f9fafb';
+
+  const activeColor = isDark ? '#ffffff' : '#468189';
+  const inactiveColor = isDark ? '#9ca3af' : '#94a3b8';
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inActiveColor,
         headerShown: false,
         tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: "absolute",
-          },
-          default: {},
-        }),
+
+        // Bar background style
+        tabBarStyle: {
+          backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+          borderTopWidth: 0,
+          height: 65,
+        },
+
+        // Icon colors
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
       }}
     >
       <Tabs.Screen
         name="home"
         options={{
-          title: "Home",
+          title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="home"
-              color={focused ? activeColor : inActiveColor}
-            />
+            <FontAwesome size={28} name="home" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
       <Tabs.Screen
         name="calendar"
         options={{
-          title: "Calendar",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="calendar" color={color} />
+          title: 'Calendar',
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome size={28} name="calendar" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
       <Tabs.Screen
         name="performance"
         options={{
-          title: "My Performance",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="line-chart" color={color} />
+          title: 'My Performance',
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="line-chart"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
           headerShown: true,
+          headerStyle: {
+            backgroundColor: isDark ? HEADER_BG_DARK : HEADER_BG_LIGHT,
+          },
+          headerTitleStyle: {
+            color: isDark ? HEADER_TEXT_DARK : HEADER_TEXT_LIGHT,
+          },
+          headerTintColor: isDark ? HEADER_TEXT_DARK : HEADER_TEXT_LIGHT,
+          headerShadowVisible: false,
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
-          title: "Chat",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="comments-o" color={color} />
+          title: 'Chat',
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="comments-o"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
         }}
       />

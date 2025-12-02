@@ -19,17 +19,15 @@
  * Context: Relies on AuthContext for user role
  */
 
-import { Tabs } from "expo-router";
-import { useState } from "react";
-import { Platform } from "react-native";
+import { Tabs } from 'expo-router';
+import { useMemo } from 'react';
 
-import { HapticTab } from "@/components/HapticTab";
-import TabBarBackground from "@/components/ui/TabBarBackground";
-import { useSession } from "@/context/authContext";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { FirebaseAuthUser } from "@/types/authTypes";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { HapticTab } from '@/components/HapticTab';
+import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
+import { FirebaseAuthUser } from '@/types/authTypes';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 /**
  * TabbedAthleteView - Root wrapper for athlete tab navigation
@@ -54,103 +52,116 @@ export default function TabbedAthleteView() {
 function AtheleteTabLayout() {
   const { session } = useSession();
   /** Current user from session (parsed from JSON string) */
-  const [firebaseUser] = useState<FirebaseAuthUser>(
-    JSON.parse(session as string) as FirebaseAuthUser
-  );
+  const firebaseUser = useMemo<FirebaseAuthUser>(() => {
+    try {
+      if (!session) {
+        return { role: 'athlete' } as FirebaseAuthUser;
+      }
+      const parsed = JSON.parse(session);
+      if (!parsed || typeof parsed !== 'object') {
+        return { role: 'athlete' } as FirebaseAuthUser;
+      }
+      return parsed as FirebaseAuthUser;
+    } catch (e) {
+      console.error('[AtheleteTabLayout] Failed to parse session:', e);
+      return { role: 'athlete' } as FirebaseAuthUser;
+    }
+  }, [session]);
 
-  // Theme-aware tab colors
-  const colorScheme = useColorScheme();
-  const activeColor = colorScheme === "dark" ? "#fdf5c3" : "#4b7b7c"; // Yellow/Teal
-  const inActiveColor = colorScheme === "dark" ? "#ffffff7a" : "#0000007c"; // Translucent
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const LIGHT_BG = '#ffffff';
+  const DARK_BG = '#000000';
+
+  const activeColor = isDark ? '#ffffff' : '#468189';
+  const inactiveColor = isDark ? '#9ca3af' : '#94a3b8';
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inActiveColor,
         headerShown: false,
-        tabBarButton: HapticTab, // Haptic feedback on tab press
-        tabBarBackground: TabBarBackground, // Custom blurred background
-        tabBarStyle: Platform.select({
-          ios: {
-            position: "absolute", // iOS: transparent for blur effect
-          },
-          default: {}, // Android: solid background
-        }),
+        tabBarButton: HapticTab,
+
+        tabBarStyle: {
+          backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+          borderTopWidth: 0,
+          height: 65,
+        },
+
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
       }}
     >
       {/* Home Tab - Athlete dashboard with upcoming sessions */}
       <Tabs.Screen
         name="home"
         options={{
-          title: "Home",
+          title: 'Home',
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome size={28} name="home" color={focused ? activeColor : inactiveColor} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="calendar"
+        options={{
+          title: 'Calendar',
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome size={28} name="calendar" color={focused ? activeColor : inactiveColor} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="performance"
+        options={{
+          title: 'Performance',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
-              name="home"
-              color={focused ? activeColor : inActiveColor}
+              name="line-chart"
+              color={focused ? activeColor : inactiveColor}
             />
           ),
         }}
       />
 
-      {/* Calendar Tab - View scheduled sessions */}
-      <Tabs.Screen
-        name="calendar"
-        options={{
-          title: "Calendar",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="calendar" color={color} />
-          ),
-        }}
-      />
-
-      {/* Performance Tab - Historical session data */}
-      <Tabs.Screen
-        name="performance"
-        options={{
-          title: "Performance",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="line-chart" color={color} />
-          ),
-        }}
-      />
-
-      {/* Chat Tab - Messaging with coaches */}
       <Tabs.Screen
         name="chat"
         options={{
-          title: "Chat",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="comments-o" color={color} />
+          title: 'Chat',
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome
+              size={28}
+              name="comments-o"
+              color={focused ? activeColor : inactiveColor}
+            />
           ),
         }}
       />
 
-      {/* 
-        Sign Up Tab - Become a coach
-        Conditionally displayed: Only shows for athletes (not already coaches)
-        Uses both tabBarStyle (visual hiding) and href (navigation hiding)
-      */}
       <Tabs.Screen
         name="signUpAsCoach"
         options={{
-          title: "Sign Up",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="user-plus" color={color} />
+          title: 'Sign Up',
+          tabBarIcon: ({ focused }) => (
+            <FontAwesome size={28} name="user-plus" color={focused ? activeColor : inactiveColor} />
           ),
-          tabBarStyle: {
-            display: firebaseUser.role === "coach" ? "none" : "flex", // Hide tab if coach
-          },
-          href: firebaseUser.role === "coach" ? null : undefined, // Prevent navigation if coach
+          tabBarStyle:
+            firebaseUser?.role === 'coach'
+              ? { display: 'none' }
+              : {
+                  backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+                  borderTopWidth: 0,
+                  height: 65,
+                },
+          href: firebaseUser?.role === 'coach' ? null : undefined,
         }}
       />
-      <Tabs.Screen
-        name="connectDevice"
-        options={{
-          href: null,
-        }}
-      />
+
+      <Tabs.Screen name="connectDevice" options={{ href: null }} />
     </Tabs>
   );
 }

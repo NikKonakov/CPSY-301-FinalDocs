@@ -1,5 +1,5 @@
-import { Timestamp } from "@react-native-firebase/firestore";
-import { FirebaseBaseDocument } from "./dbTypes";
+import { Timestamp } from '@react-native-firebase/firestore';
+import { FirebaseBaseDocument } from './dbTypes';
 
 export type AuthPayload = {
   //keeps only necessary data
@@ -20,12 +20,12 @@ export type AuthPayload = {
  */
 export interface FirebaseAuthUser extends FirebaseBaseDocument {
   /** Firebase Auth user payload (typed, not `any`). */
-  user?: AuthPayload["user"]; // replaced `any` with proper reference type
+  user?: AuthPayload['user']; // replaced `any` with proper reference type
   email: string;
   name: string;
-  role: "coach" | "athlete" | "admin";
+  role: 'coach' | 'athlete' | 'admin';
   lastSignedIn: Timestamp;
-};
+}
 
 /**
  * Represents an athlete user in the Firebase system.
@@ -39,4 +39,4 @@ export interface FirebaseAuthUser extends FirebaseBaseDocument {
 export interface FirebaseAthleteUser extends FirebaseAuthUser {
   teamId: string | string[] | null;
   displayName?: string;
-};
+}

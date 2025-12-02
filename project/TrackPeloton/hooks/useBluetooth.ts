@@ -1,7 +1,7 @@
-import * as Sentry from "@sentry/react-native";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Permission, PermissionsAndroid, Platform } from "react-native";
-import { BleManager } from "react-native-ble-plx";
+import * as Sentry from '@sentry/react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Permission, PermissionsAndroid, Platform } from 'react-native';
+import { BleManager } from 'react-native-ble-plx';
 
 /**
  * Custom React hook for managing Bluetooth Low Energy (BLE) connections and device scanning.
@@ -84,17 +84,20 @@ import { BleManager } from "react-native-ble-plx";
  *
  * @see {@link https://github.com/dotintent/react-native-ble-plx BLE PLX Documentation}
  */
+// Device type from react-native-ble-plx
+type Device = import('react-native-ble-plx').Device;
+
 export const useBluetooth = () => {
   const bleManagerRef = useRef(new BleManager());
-  const [devices, setDevices] = useState<any[]>([]);
-  const [connectedDevices, setConnectedDevices] = useState<any[]>([]);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [connectedDevices, setConnectedDevices] = useState<Device[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [permissionsGranted, setPermissionsGranted] = useState(false);
 
   useEffect(() => {
     const requestBluetoothPermissions = async () => {
       try {
-        if (Platform.OS === "android") {
+        if (Platform.OS === 'android') {
           let permissionsToRequest: Permission[] = [];
 
           if (Platform.Version >= 31) {
@@ -111,20 +114,19 @@ export const useBluetooth = () => {
             );
           }
 
-          const granted =
-            await PermissionsAndroid.requestMultiple(permissionsToRequest);
+          const granted = await PermissionsAndroid.requestMultiple(permissionsToRequest);
           const allGranted = Object.values(granted).every(
             (permission) => permission === PermissionsAndroid.RESULTS.GRANTED
           );
 
           if (!allGranted) {
             Alert.alert(
-              "Permissions Required",
-              "Bluetooth permissions are required to scan for devices."
+              'Permissions Required',
+              'Bluetooth permissions are required to scan for devices.'
             );
-            Sentry.captureMessage("Bluetooth permissions denied", {
-              level: "warning",
-              tags: { feature: "bluetooth" },
+            Sentry.captureMessage('Bluetooth permissions denied', {
+              level: 'warning',
+              tags: { feature: 'bluetooth' },
             });
             setPermissionsGranted(false);
             return false;
@@ -136,7 +138,7 @@ export const useBluetooth = () => {
         return true;
       } catch (error) {
         Sentry.captureException(error, {
-          tags: { feature: "bluetooth", action: "permission_request" },
+          tags: { feature: 'bluetooth', action: 'permission_request' },
         });
         setPermissionsGranted(false);
         return false;
@@ -152,7 +154,7 @@ export const useBluetooth = () => {
         bleManager.stopDeviceScan();
       } catch (error) {
         Sentry.captureException(error, {
-          tags: { feature: "bluetooth", action: "cleanup" },
+          tags: { feature: 'bluetooth', action: 'cleanup' },
         });
       }
       bleManager.destroy();
@@ -160,15 +162,65 @@ export const useBluetooth = () => {
   }, []);
 
   /**
+   * Checks if a device is a Wahoo speed or cadence sensor.
+   * Filters scan results to only show Wahoo speed/cadence sensors.
+   *
+   * @param {any} device - The BLE device to check
+   * @returns {boolean} True if device is a Wahoo speed or cadence sensor
+   *
+   * @remarks
+   * - Matches common Wahoo speed/cadence sensor names
+   * - Case-insensitive matching
+   * - Includes combo speed/cadence sensors
+   */
+  const isWahooSpeedCadenceSensor = (device: Device | null): boolean => {
+    if (!device || !device.name) return false;
+
+    const deviceName = device.name.toLowerCase();
+
+    // Common Wahoo speed/cadence sensor name patterns
+    const wahooSpeedCadencePatterns = [
+      'wahoo speed',
+      'wahoo cadence',
+      'wahoo rpm',
+      'wahoo blue sc', // Speed/Cadence combo
+      'wahoo sc', // Speed/Cadence combo
+      'wahoo speed sensor',
+      'wahoo cadence sensor',
+      'wahoo rpm cadence',
+      'wahoo rpm speed',
+    ];
+
+    // Check if device name contains "wahoo" and speed/cadence keywords
+    const hasWahoo = deviceName.includes('wahoo');
+    const hasSpeedCadence =
+      deviceName.includes('speed') ||
+      deviceName.includes('cadence') ||
+      deviceName.includes('rpm') ||
+      deviceName.includes('sc');
+
+    // Must be Wahoo brand AND speed/cadence related
+    if (hasWahoo && hasSpeedCadence) {
+      return true;
+    }
+
+    // Also check against known patterns
+    return wahooSpeedCadencePatterns.some((pattern) => deviceName.includes(pattern));
+  };
+
+  /**
    * Initiates BLE device scanning or stops it if already scanning.
    * Discovered devices with names will be added to the devices array.
+   * FILTERED: Only shows Wahoo speed and cadence sensors in scan results.
    *
    * @remarks
    * - Toggles scanning state automatically
    * - Clears previous device list on new scan
    * - Only adds devices that have a name property
+   * - Filters to only show Wahoo speed/cadence sensors
    * - Prevents duplicate devices in the list
    * - Logs scan activity to Sentry
+   * - Note: Once connected, all sensor types (HR, power, speed, cadence) are still monitored
    */
   const scanForDevices = () => {
     if (isScanning) {
@@ -180,25 +232,26 @@ export const useBluetooth = () => {
     setIsScanning(true);
 
     Sentry.addBreadcrumb({
-      category: "bluetooth",
-      message: "Started scanning for devices",
-      level: "info",
+      category: 'bluetooth',
+      message: 'Started scanning for Wahoo speed/cadence sensors',
+      level: 'info',
     });
 
     bleManagerRef.current.startDeviceScan(
       null,
       null,
-      (error: any, device: any) => {
+      (error: BleError | null, device: Device | null) => {
         if (error) {
           setIsScanning(false);
           Sentry.captureException(error, {
-            tags: { feature: "bluetooth", action: "scan" },
+            tags: { feature: 'bluetooth', action: 'scan' },
           });
           return;
         }
 
-        if (device && device.name) {
-          setDevices((prevDevices: any[]) => {
+        // Filter: Only add Wahoo speed/cadence sensors to the device list
+        if (device && device.name && isWahooSpeedCadenceSensor(device)) {
+          setDevices((prevDevices: Device[]) => {
             const exists = prevDevices.some((d) => d.id === device.id);
             if (!exists) {
               return [...prevDevices, device];
@@ -224,13 +277,13 @@ export const useBluetooth = () => {
       setIsScanning(false);
 
       Sentry.addBreadcrumb({
-        category: "bluetooth",
-        message: "Stopped scanning for devices",
-        level: "info",
+        category: 'bluetooth',
+        message: 'Stopped scanning for devices',
+        level: 'info',
       });
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "bluetooth", action: "stop_scan" },
+        tags: { feature: 'bluetooth', action: 'stop_scan' },
       });
     }
   };
@@ -256,31 +309,31 @@ export const useBluetooth = () => {
    * }
    * ```
    */
-  const connectToDevice = async (device: any): Promise<boolean> => {
+  const connectToDevice = async (device: Device): Promise<boolean> => {
     try {
       Sentry.addBreadcrumb({
-        category: "bluetooth",
+        category: 'bluetooth',
         message: `Attempting to connect to device: ${device.name}`,
-        level: "info",
+        level: 'info',
         data: { deviceId: device.id },
       });
 
       await device.connect();
       setConnectedDevices((prev) => [...prev, device]);
 
-      Sentry.captureMessage("Device connected successfully", {
-        level: "info",
-        tags: { feature: "bluetooth", action: "connect" },
+      Sentry.captureMessage('Device connected successfully', {
+        level: 'info',
+        tags: { feature: 'bluetooth', action: 'connect' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
 
       return true;
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "bluetooth", action: "connect" },
+        tags: { feature: 'bluetooth', action: 'connect' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
-      Alert.alert("Connection Failed", "Failed to connect to device");
+      Alert.alert('Connection Failed', 'Failed to connect to device');
       return false;
     }
   };
@@ -296,20 +349,20 @@ export const useBluetooth = () => {
    * - Safe to call even if device is not connected
    * - Handles errors gracefully
    */
-  const disconnectDevice = async (device: any) => {
+  const disconnectDevice = async (device: Device) => {
     try {
       await device.cancelConnection();
       setConnectedDevices((prev) => prev.filter((d) => d.id !== device.id));
 
       Sentry.addBreadcrumb({
-        category: "bluetooth",
+        category: 'bluetooth',
         message: `Disconnected device: ${device.name}`,
-        level: "info",
+        level: 'info',
         data: { deviceId: device.id },
       });
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "bluetooth", action: "disconnect" },
+        tags: { feature: 'bluetooth', action: 'disconnect' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
     }
@@ -331,14 +384,14 @@ export const useBluetooth = () => {
       }
 
       Sentry.addBreadcrumb({
-        category: "bluetooth",
-        message: "Disconnected all devices",
-        level: "info",
+        category: 'bluetooth',
+        message: 'Disconnected all devices',
+        level: 'info',
         data: { deviceCount: connectedDevices.length },
       });
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "bluetooth", action: "disconnect_all" },
+        tags: { feature: 'bluetooth', action: 'disconnect_all' },
       });
     }
   };

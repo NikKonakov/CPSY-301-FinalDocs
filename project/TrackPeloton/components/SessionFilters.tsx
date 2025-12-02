@@ -1,14 +1,17 @@
-import React from "react";
-import { View, TouchableOpacity, Text } from "react-native";
-import styles from "@/_utils/css";
+import styles from '@/_utils/css';
+import { useTheme } from '@/context/themeContext';
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 
-type FilterKey = "TODAY" | "WEEK";
+type FilterKey = 'TODAY' | 'WEEK';
+
 type Props = {
   value: FilterKey;
   onChange: (next: FilterKey) => void;
   count?: number;
   showTitle?: boolean;
   title?: string;
+  isDark?: boolean;
 };
 
 export default function SessionFilters({
@@ -16,28 +19,78 @@ export default function SessionFilters({
   onChange,
   count,
   showTitle = true,
-  title = "Upcoming Sessions",
+  title = 'Upcoming Sessions',
+  isDark: propIsDark,
 }: Props) {
+  const { theme } = useTheme();
+  const isDark = propIsDark ?? theme === 'dark';
+
   return (
     <View style={styles.sectionHeaderRow}>
       {showTitle && (
         <View style={styles.sectionTitleWrap}>
-          <Text style={styles.sectionTitle}>{title}</Text>
-          {!!count && <Text style={styles.sectionCounter}>{count}</Text>}
+          {/* 🔥 Title */}
+          <Text style={[styles.sectionTitle, { color: isDark ? '#f9fafb' : '#111827' }]}>
+            {title}
+          </Text>
+
+          {/* 🔥 Counter */}
+          {!!count && (
+            <Text
+              style={[
+                styles.sectionCounter,
+                {
+                  color: isDark ? '#ffffff' : '#ffffff',
+                  backgroundColor: isDark ? '#468189' : '#468189',
+                  paddingHorizontal: 6,
+                  paddingVertical: 2,
+                  borderRadius: 10,
+                },
+              ]}
+            >
+              {count}
+            </Text>
+          )}
         </View>
       )}
 
+      {/* 🔥 Filter Buttons */}
       <View style={styles.filterChipsRow}>
-        {(["TODAY", "WEEK"] as const).map((k) => {
+        {(['TODAY', 'WEEK'] as const).map((k) => {
           const selected = value === k;
           return (
             <TouchableOpacity
               key={k}
               onPress={() => onChange(k)}
-              style={[styles.chip, selected && styles.chipSelected]}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: selected
+                    ? isDark
+                      ? '#468189'
+                      : '#468189'
+                    : isDark
+                      ? '#1f2937'
+                      : '#ffffff',
+                  borderColor: isDark ? '#374151' : '#468189',
+                  borderWidth: 1,
+                },
+              ]}
             >
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                {k === "WEEK" ? "Next 7 Days" : "Today"}
+              <Text
+                style={[
+                  styles.chipText,
+                  selected
+                    ? {
+                        color: isDark ? '#fff' : '#ffffff',
+                        fontWeight: '600',
+                      }
+                    : {
+                        color: isDark ? '#fff' : '#468189',
+                      },
+                ]}
+              >
+                {k === 'WEEK' ? 'Next 7 Days' : 'Today'}
               </Text>
             </TouchableOpacity>
           );

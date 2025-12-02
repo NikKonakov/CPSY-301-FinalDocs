@@ -1,8 +1,8 @@
-export const COOKIE_NAME = "auth_token";
-export const REFRESH_COOKIE_NAME = "refresh_token";
+export const COOKIE_NAME = 'auth_token';
+export const REFRESH_COOKIE_NAME = 'refresh_token';
 export const COOKIE_MAX_AGE = 20; //20 Sec
-export const JWT_EXPIRATION_TIME = "20s"; //20 sec
-export const REFRESH_TOKEN_EXPIRY = "30d"; //30 days
+export const JWT_EXPIRATION_TIME = '20s'; //20 sec
+export const REFRESH_TOKEN_EXPIRY = '30d'; //30 days
 export const REFRESH_TOKEN_MAX_AGE = 30 * 24 * 60 * 60; //30 days in seconds
 
 //Environment Constants
@@ -14,18 +14,15 @@ export const JWT_SECRET = process.env.JWT_SECRET;
 export const REFRESH_BEFORE_EXPIRY_SEC = 60; //Refresh token 1 minute before expiry
 
 //Google OAuth Constants
-export const GOOGLE_CLIENT_WEB_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID;
+export const GOOGLE_CLIENT_WEB_ID = process.env.EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID;
 export const GOOGLE_CLIENT_WEB_SECRET = process.env.GOOGLE_AUTH_CLIENT_SECRET;
 export const GOOGLE_REDIRECT_URL = `${BASE_URL}/api/auth/callback`;
-export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-export const GOOGLE_CLIENT_ANDROID_ID =
-  process.env.GOOGLE_AUTH_ANDROID_CLIENT_ID;
+export const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+export const GOOGLE_CLIENT_ANDROID_ID = process.env.GOOGLE_AUTH_ANDROID_CLIENT_ID;
 export const GOOGLE_CLIENT_IOS_ID = process.env.GOOGLE_AUTH_IOS_CLIENT_ID;
 
 //Test Constants
-export const IS_TEST_LOGGING_ENABLED =
-  process.env.EXPO_PUBLIC_TEST_LOGS === "true";
+export const IS_TEST_LOGGING_ENABLED = process.env.EXPO_PUBLIC_TEST_LOGS === 'true';
 
 //Sentry Consts
 export const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;

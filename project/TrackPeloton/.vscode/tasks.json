@@ -6,43 +6,181 @@
 
   "version": "2.0.0",
   "tasks": [
+    // ========== Development Tasks ==========
     {
-      "label": "Deploy to EAS",
-      "type": "shell",
-      "command": "eas build --platform android --profile development"
-    },
-    {
-      "label": "Install Dependencies",
-      "type": "shell",
-      "command": "npm install",
-      "group": "build"
-    },
-    {
-      "label": "Expo Prebuild",
-      "type": "shell",
-      "command": "npx expo prebuild --clean",
-      "group": "build",
-      "dependsOn": "Install Dependencies"
-    },
-    {
-      "label": "Run Android",
+      "label": "Dev: Start Metro",
       "type": "shell",
       "command": "npx expo start",
-      "group": "build",
-      "dependsOn": "Expo Prebuild"
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
     },
     {
-      "label": "EXPO: Full Build and Run Android",
-      "dependsOrder": "sequence",
-      "dependsOn": [
-        "Install Dependencies",
-        "Expo Prebuild Clean",
-        "Run Android"
-      ],
+      "label": "Dev: Run Android",
+      "type": "shell",
+      "command": "npx expo run:android",
+      "isBackground": true,
       "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
       "group": {
         "kind": "build",
         "isDefault": true
+      }
+    },
+    {
+      "label": "Dev: Run iOS",
+      "type": "shell",
+      "command": "npx expo run:ios",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+
+    // ========== Build Tasks ==========
+    {
+      "label": "Build: Install Dependencies",
+      "type": "shell",
+      "command": "npm install",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Build: Prebuild Clean",
+      "type": "shell",
+      "command": "npx expo prebuild --clean",
+      "dependsOn": "Build: Install Dependencies",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Build: Full Android",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Build: Install Dependencies", "Build: Prebuild Clean", "Dev: Run Android"],
+      "problemMatcher": []
+    },
+
+    // ========== Code Quality Tasks ==========
+    {
+      "label": "Lint: ESLint Check",
+      "type": "shell",
+      "command": "npx eslint . --ext .ts,.tsx,.js,.jsx",
+      "problemMatcher": ["$eslint-stylish"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "Lint: ESLint Fix",
+      "type": "shell",
+      "command": "npx eslint . --ext .ts,.tsx,.js,.jsx --fix",
+      "problemMatcher": ["$eslint-stylish"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "Format: Prettier Check",
+      "type": "shell",
+      "command": "npx prettier --check . --ignore-path .gitignore",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "Format: Prettier Fix",
+      "type": "shell",
+      "command": "npx prettier --write . --ignore-path .gitignore",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "Quality: Check All",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Lint: ESLint Check", "Format: Prettier Check"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Quality: Fix All",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Format: Prettier Fix", "Lint: ESLint Fix"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+
+    // ========== Deployment Tasks ==========
+    {
+      "label": "Deploy: EAS Development",
+      "type": "shell",
+      "command": "eas build --platform android --profile development",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Deploy: EAS Production",
+      "type": "shell",
+      "command": "eas build --platform android --profile production",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+
+    // ========== Utility Tasks ==========
+    {
+      "label": "Utils: Clear Metro Cache",
+      "type": "shell",
+      "command": "npx expo start --clear",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Utils: Clean All",
+      "type": "shell",
+      "command": "npx expo prebuild --clean; Remove-Item -Recurse -Force node_modules; npm install",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
       }
     }
   ]

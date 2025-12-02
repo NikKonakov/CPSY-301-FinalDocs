@@ -4,23 +4,24 @@ import {
   parseYmd,
   startOfDayYmd,
   toLocalYmd,
-} from "@/_utils/timeUtils";
+} from '@/_utils/timeUtils';
 
-import { useSession } from "@/context/authContext";
+import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
 import {
   getTeamSessionsForTeamsInMonth,
   getTeamSessionsForTeamsOnDay,
   getTeamsForMember,
-} from "@/firebase/firestoreFunctions";
-import styles from "@/styles/calendar.styles";
-import type { FirebaseAthleteUser, FirebaseAuthUser } from "@/types/authTypes";
-import { DaySession, MonthDotMap } from "@/types/calendarTypes";
-import type { FirebaseReturnedDocument } from "@/types/dbTypes";
-import type { Team } from "@/types/teamsTypes";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { Calendar as MyCalendar } from "react-native-calendars";
+} from '@/firebase/firestoreFunctions';
+import styles from '@/styles/calendar.styles';
+import type { FirebaseAthleteUser } from '@/types/authTypes';
+import { DaySession, MonthDotMap } from '@/types/calendarTypes';
+import type { FirebaseReturnedDocument } from '@/types/dbTypes';
+import type { Team } from '@/types/teamsTypes';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { Calendar } from 'react-native-calendars';
 
 // Load all teams for a given athlete
 export async function loadAthleteTeams(
@@ -39,9 +40,7 @@ export async function buildMonthDots(
   const end = lastDayOfMonth(yyyyMmDd);
 
   const teamIds = teams.map((t) => t.id);
-  const teamColor = Object.fromEntries(
-    teams.map((t) => [t.id, t.color || "#468189"])
-  ); // Array -> Object
+  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || '#468189'])); // Array -> Object
 
   // fetch all team session docs for these teams within the month range
   const rows = await getTeamSessionsForTeamsInMonth(teamIds, start, end);
@@ -54,7 +53,7 @@ export async function buildMonthDots(
     const d = row.startAt?.toDate?.();
     if (!d) return; // skip if no startAt date
     const ymd = toLocalYmd(d);
-    const color = teamColor[row.teamId] ?? row.teamColor ?? "#468189"; // team color -> session color -> default
+    const color = teamColor[row.teamId] ?? row.teamColor ?? '#468189'; // team color -> session color -> default
     // if the date key doesn't exist, initialize with empty array
     // then append the current session's color to that date's color list
     if (!perDayColors.has(ymd)) perDayColors.set(ymd, []);
@@ -92,7 +91,7 @@ export async function loadDaySessions(
     id: row.id,
     title: row.title,
     teamId: row.teamId,
-    teamName: row.teamName || teamById[row.teamId]?.name || "No Team",
+    teamName: row.teamName || teamById[row.teamId]?.name || 'No Team',
     teamColor: teamById[row.teamId]?.color || row.teamColor,
     startAt: row.startAt.toDate(),
     endAt: row.endAt.toDate(),
@@ -108,14 +107,7 @@ export async function loadDaySessions(
 export default function AthleteCalendarScreen() {
   const TODAY = toLocalYmd(new Date());
 
-  const { userData } = useSession() as {
-    userData: FirebaseAuthUser[] | FirebaseAuthUser | undefined;
-  };
-  const sessionUserBase = Array.isArray(userData) ? userData[0] : userData;
-  const sessionUser =
-    sessionUserBase?.role === "athlete"
-      ? (sessionUserBase as FirebaseAthleteUser & FirebaseReturnedDocument)
-      : undefined;
+  const { userData: sessionUser } = useSession();
 
   const [selectedDate, setSelectedDate] = useState(TODAY);
   const [visibleMonth, setVisibleMonth] = useState(TODAY);
@@ -129,12 +121,15 @@ export default function AthleteCalendarScreen() {
 
   const primaryTeam = teams[0] || null;
   const badgeLabel = !teams.length
-    ? "No team"
+    ? 'No team'
     : teams.length === 1
-      ? (primaryTeam?.name ?? "My Team")
-      : `${primaryTeam?.name ?? "My Team"} +${teams.length - 1}`;
+      ? (primaryTeam?.name ?? 'My Team')
+      : `${primaryTeam?.name ?? 'My Team'} +${teams.length - 1}`;
 
-  const badgeColor = primaryTeam?.color ?? "#468189";
+  const badgeColor = primaryTeam?.color ?? '#468189';
+
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
   // initial load
   useEffect(() => {
@@ -142,19 +137,9 @@ export default function AthleteCalendarScreen() {
 
     (async () => {
       // If user session data is not yet loaded, show loading state and clear any previous error
-      if (!sessionUserBase) {
+      if (!sessionUser) {
         setLoading(true);
         setErr(null);
-        return;
-      }
-
-      // If user is not an athlete, show error
-      if (sessionUserBase.role !== "athlete") {
-        setErr("Not an athlete");
-        setLoading(false);
-        setTeams([]);
-        setSessions([]);
-        setMarkedDots({});
         return;
       }
 
@@ -163,9 +148,7 @@ export default function AthleteCalendarScreen() {
         setErr(null);
 
         // Load teams
-        const ts = await loadAthleteTeams(
-          sessionUser as FirebaseAthleteUser & FirebaseReturnedDocument
-        );
+        const ts = await getTeamsForMember(sessionUser?.id as string);
         if (cancelled) return;
         setTeams(ts);
 
@@ -177,8 +160,8 @@ export default function AthleteCalendarScreen() {
         const dayList = await loadDaySessions(ts, selectedDate);
         if (cancelled) return;
         setSessions(dayList);
-      } catch (e: any) {
-        if (!cancelled) setErr(e?.message ?? String(e));
+      } catch (e: unknown) {
+        if (!cancelled) setErr(e instanceof Error ? e.message : String(e));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -187,9 +170,7 @@ export default function AthleteCalendarScreen() {
     return () => {
       cancelled = true;
     };
-    // dependencies: sessionUserBase changes (login/logout or role change)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionUserBase?.id, sessionUserBase?.role]);
+  }, [selectedDate, sessionUser, sessionUser?.id, sessionUser?.role, visibleMonth]);
 
   // update month dots when teams or visible month changes
   useEffect(() => {
@@ -224,86 +205,114 @@ export default function AthleteCalendarScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isDark && { backgroundColor: '#020617' }]}>
       <View className="flex-row items-center justify-between">
-        <Text style={styles.screenTitle}>Calendar</Text>
-        <View
-          style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}
-        >
-          <Text style={styles.teamBadgeText}>{badgeLabel}</Text>
+        <Text style={[styles.screenTitle, isDark && { color: '#f9fafb' }]}>Calendar</Text>
+        <View style={[styles.teamBadgeContainer, { backgroundColor: badgeColor }]}>
+          <Text style={[styles.teamBadgeText, isDark && { color: '#f9fafb' }]}>{badgeLabel}</Text>
         </View>
       </View>
 
-      <MyCalendar
+      <Calendar
+        style={{ backgroundColor: isDark ? '#020617' : '#ffffff' }}
+        key={`${visibleMonth}-${theme}`}
         current={selectedDate}
         onDayPress={onDayPress}
         onMonthChange={onMonthChange}
         markingType="multi-dot"
         markedDates={{
           ...Object.fromEntries(
-            Object.entries(markedDots).map(([k, v]) => [
-              k,
-              { marked: true, dots: v.dots },
-            ])
+            Object.entries(markedDots).map(([k, v]) => [k, { marked: true, dots: v.dots }])
           ),
           [toLocalYmd(new Date())]: {
-            ...((markedDots[toLocalYmd(new Date())] as any) || {}),
+            ...(markedDots[toLocalYmd(new Date())] || {}),
             selected: true,
-            selectedColor: "#468189",
-            selectedTextColor: "#ffffff",
+            selectedColor: isDark ? '#0f172a' : '#468189',
+            selectedTextColor: '#ffffff',
           },
           [selectedDate]: {
-            ...((markedDots[selectedDate] as any) || {}),
+            ...(markedDots[selectedDate] || {}),
             selected: true,
-            selectedColor: "#a9cacf",
-            selectedTextColor: "#031926",
+            selectedColor: isDark ? '#1e293b' : '#a9cacf',
+            selectedTextColor: isDark ? '#e5e7eb' : '#031926',
           },
         }}
         enableSwipeMonths
         theme={{
-          arrowColor: "#468189",
-          monthTextColor: "#031926",
-          textDayFontWeight: "500",
-          textDayStyle: { color: "#031926" },
+          backgroundColor: isDark ? '#020617' : '#ffffff',
+          calendarBackground: isDark ? '#020617' : '#ffffff',
+          arrowColor: isDark ? '#e5e7eb' : '#468189',
+          monthTextColor: isDark ? '#e5e7eb' : '#031926',
+          textDayFontWeight: '500',
+          textDayStyle: { color: isDark ? '#e5e7eb' : '#031926' },
         }}
       />
 
       <View style={{ marginTop: 12 }}>
-        <Text style={styles.dayHeader}>
+        <Text style={[styles.dayHeader, isDark && { color: '#e5e7eb' }]}>
           {parseYmd(selectedDate).toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
           })}
-          {sessions.length
-            ? ` • ${sessions.length} session${sessions.length > 1 ? "s" : ""}`
-            : ""}
+          {sessions.length ? ` • ${sessions.length} session${sessions.length > 1 ? 's' : ''}` : ''}
         </Text>
 
         {err ? (
-          <View style={styles.dayCard}>
-            <Text style={{ color: "#c00" }}>{err}</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: '#020617',
+                borderColor: '#1f2937',
+              },
+            ]}
+          >
+            <Text style={{ color: isDark ? '#fecaca' : '#c00' }}>{err}</Text>
           </View>
         ) : loading ? (
-          <View style={styles.dayCard}>
-            <Text>Loading…</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: '#020617',
+                borderColor: '#1f2937',
+              },
+            ]}
+          >
+            <Text style={isDark ? { color: '#e5e7eb' } : undefined}>Loading…</Text>
           </View>
         ) : !teams.length ? (
-          <View style={styles.dayCard}>
-            <Text>No teams assigned</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: '#020617',
+                borderColor: '#1f2937',
+              },
+            ]}
+          >
+            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>No teams assigned</Text>
           </View>
         ) : sessions.length ? (
-          <ScrollView
-            style={{ maxHeight: 360 }}
-            contentContainerStyle={{ paddingBottom: 8 }}
-          >
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ paddingBottom: 8 }}>
             {sessions.map((s) => (
-              <View key={s.id} style={styles.dayCard}>
+              <View
+                key={s.id}
+                style={[
+                  styles.dayCard,
+                  isDark && {
+                    backgroundColor: '#020617',
+                    borderColor: '#1f2937',
+                  },
+                ]}
+              >
                 <View style={[styles.cardRow, styles.rowFix]}>
                   <Text
                     style={[
                       styles.textFix,
-                      { fontWeight: "600", fontSize: 18, marginBottom: 4 },
+                      { fontWeight: '600', fontSize: 18, marginBottom: 4 },
+                      isDark && { color: '#e5e7eb' },
                     ]}
                   >
                     {s.title}
@@ -314,27 +323,28 @@ export default function AthleteCalendarScreen() {
                   <MaterialCommunityIcons
                     name="account-group"
                     size={14}
-                    color={s.teamColor ?? "#031926"}
+                    color={s.teamColor ?? (isDark ? '#bfdbfe' : '#031926')}
                     style={styles.iconFix}
                   />
-                  <Text style={styles.textFix}>{s.teamName}</Text>
+                  <Text style={[styles.textFix, isDark && { color: '#e5e7eb' }]}>{s.teamName}</Text>
                 </View>
 
                 <View style={[styles.cardRow, styles.rowFix]}>
                   <MaterialCommunityIcons
                     name="clock-time-four-outline"
                     size={14}
+                    color={isDark ? '#e5e7eb' : '#031926'}
                     style={styles.iconFix}
                   />
-                  <Text>
+                  <Text style={isDark ? { color: '#e5e7eb' } : undefined}>
                     {s.startAt.toLocaleTimeString([], {
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}{" "}
-                    -
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}{' '}
+                    -{' '}
                     {s.endAt.toLocaleTimeString([], {
-                      hour: "numeric",
-                      minute: "2-digit",
+                      hour: 'numeric',
+                      minute: '2-digit',
                     })}
                   </Text>
                 </View>
@@ -344,10 +354,16 @@ export default function AthleteCalendarScreen() {
                     <MaterialCommunityIcons
                       name="map-marker"
                       size={14}
-                      color="#031926"
+                      color={isDark ? '#e5e7eb' : '#031926'}
                       style={styles.iconFix}
                     />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                    <Text
+                      style={[
+                        styles.textFix,
+                        styles.textPadRight40,
+                        isDark && { color: '#e5e7eb' },
+                      ]}
+                    >
                       {s.location}
                     </Text>
                   </View>
@@ -358,10 +374,16 @@ export default function AthleteCalendarScreen() {
                     <MaterialCommunityIcons
                       name="note-text-outline"
                       size={14}
-                      color="#031926"
+                      color={isDark ? '#e5e7eb' : '#031926'}
                       style={styles.iconFix}
                     />
-                    <Text style={[styles.textFix, styles.textPadRight40]}>
+                    <Text
+                      style={[
+                        styles.textFix,
+                        styles.textPadRight40,
+                        isDark && { color: '#e5e7eb' },
+                      ]}
+                    >
                       {s.coachNote}
                     </Text>
                   </View>
@@ -370,8 +392,16 @@ export default function AthleteCalendarScreen() {
             ))}
           </ScrollView>
         ) : (
-          <View style={styles.dayCard}>
-            <Text>No sessions</Text>
+          <View
+            style={[
+              styles.dayCard,
+              isDark && {
+                backgroundColor: '#020617',
+                borderColor: '#1f2937',
+              },
+            ]}
+          >
+            <Text style={{ color: isDark ? '#e5e7eb' : '#031926' }}>No sessions</Text>
           </View>
         )}
       </View>
