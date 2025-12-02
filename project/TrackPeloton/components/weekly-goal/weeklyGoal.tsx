@@ -16,12 +16,19 @@
  *
  * Navigation: Accessible from athlete home screen
  */
-import { useState, useCallback, useMemo } from "react";
+import { useSession } from "@/context/authContext";
+import {
+  addDocument,
+  DB,
+  listenToCollection
+} from "@/firebase/firestoreFunctions";
+import { COLORS } from "@/mock/weeklyGoalData";
+import type { PresetGoal, WeeklyGoal } from "@/types/goalTypes";
+import * as RNFB_DB from "@react-native-firebase/firestore";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 // Goal Types
 export type GoalType = "distance" | "duration" | "sessions" | "custom";
-import { COLORS, PRESET_GOALS, INITIAL_GOALS } from "@/mock/weeklyGoalData";
-import type { WeeklyGoal, PresetGoal} from "@/types/goalTypes";
 
 
 // Calculate week range
@@ -43,42 +50,10 @@ export const getCurrentWeekRange = () => {
  * Main weekly goal logic
  */
 export function useWeeklyGoalLogic() {
+  const { userData } = useSession();
 
-  const [goals, setGoals] = useState<WeeklyGoal[]>([
-    {
-      id: "1",
-      type: "distance",
-      title: "Running Distance",
-      target: 25,
-      current: 15,
-      unit: "km",
-      icon: "run",
-      color: COLORS.primary,
-      completed: false,
-    },
-    {
-      id: "2",
-      type: "sessions",
-      title: "Workout Sessions",
-      target: 5,
-      current: 3,
-      unit: "sessions",
-      icon: "dumbbell",
-      color: COLORS.orange,
-      completed: false,
-    },
-    {
-      id: "3",
-      type: "duration",
-      title: "Training Time",
-      target: 10,
-      current: 6,
-      unit: "hours",
-      icon: "clock-outline",
-      color: COLORS.purple,
-      completed: false,
-    },
-  ]);
+  // Start with empty list; Firestore listener will populate athlete-specific goals
+  const [goals, setGoals] = useState<WeeklyGoal[]>([]);
 
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
@@ -89,6 +64,41 @@ export function useWeeklyGoalLogic() {
     unit: "",
     type: "custom" as GoalType,
   });
+
+  // Load/save goals for current athlete from Firestore
+  useEffect(() => {
+    if (!userData?.id) return;
+
+    const q = RNFB_DB.query(
+      RNFB_DB.collection(DB, "weeklyGoals"),
+      RNFB_DB.where("athleteId", "==", userData.id)
+    );
+
+    const unsubscribe = listenToCollection<WeeklyGoal>(
+      (docs) => {
+        // Ensure numeric values and boolean are normalized
+        const mapped = docs.map((d: any) => ({
+          id: d.id,
+          type: d.type,
+          title: d.title,
+          target: Number(d.target) || 0,
+          current: Number(d.current) || 0,
+          unit: d.unit || "",
+          icon: d.icon,
+          color: d.color || COLORS.primary,
+          completed: !!d.completed,
+        } as WeeklyGoal));
+        setGoals(mapped);
+      },
+      "weeklyGoals",
+      q as any,
+      false
+    );
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, [userData?.id]);
 
   // Stats memo
   const stats = useMemo(() => {
@@ -101,62 +111,107 @@ export function useWeeklyGoalLogic() {
     return { totalGoals: count, completedGoals: completed, overallProgress, averageProgress };
   }, [goals]);
 
-  // Update progress
-  const updateProgress = useCallback((id: string, value: number) => {
-    setGoals((prev) =>
-      prev.map((g) =>
-        g.id === id
-          ? {
-              ...g,
-              current: Math.max(0, Math.min(value, g.target * 1.5)),
-              completed: value >= g.target,
-            }
-          : g
-      )
-    );
-  }, []);
+  // Update progress (persist to Firestore)
+  const updateProgress = useCallback(
+    async (id: string, value: number) => {
+      setGoals((prev) =>
+        prev.map((g) =>
+          g.id === id
+            ? {
+                ...g,
+                current: Math.max(0, Math.min(value, g.target * 1.5)),
+                completed: value >= g.target,
+              }
+            : g
+        )
+      );
 
-  // Toggle completion
-  const toggleCompletion = useCallback((id: string) => {
-    setGoals((prev) =>
-      prev.map((g) =>
-        g.id === id
-          ? {
-              ...g,
-              completed: !g.completed,
-              current: !g.completed ? g.target : g.current,
-            }
-          : g
-      )
-    );
-  }, []);
+      try {
+        const goal = goals.find((g) => g.id === id);
+        if (!goal) return;
+        // Use direct RNFB calls to ensure correct doc path
+        await RNFB_DB.setDoc(
+          RNFB_DB.doc(DB, "weeklyGoals", id),
+          {
+            current: Math.max(0, Math.min(value, goal.target * 1.5)),
+            completed: value >= goal.target,
+          },
+          { merge: true }
+        );
+      } catch (e) {
+        console.error("Failed to update goal progress:", e);
+      }
+    },
+    [goals]
+  );
 
-  // Add new goal
-  const addGoal = useCallback(() => {
-    if (!newGoal.title || !newGoal.target || !newGoal.unit) {
-      Alert.alert("Error", "Please fill all fields");
-      return;
-    }
+  // Toggle completion (persist)
+  const toggleCompletion = useCallback(
+    async (id: string) => {
+      setGoals((prev) =>
+        prev.map((g) =>
+          g.id === id
+            ? {
+                ...g,
+                completed: !g.completed,
+                current: !g.completed ? g.target : g.current,
+              }
+            : g
+        )
+      );
 
-    const icons = ["target", "trophy", "star", "flag-checkered", "bullseye"];
-    const colors = [COLORS.primary, COLORS.orange, COLORS.purple, COLORS.blue, COLORS.red];
+      try {
+        const goal = goals.find((g) => g.id === id);
+        if (!goal) return;
+        const newCompleted = !goal.completed;
+        const newCurrent = newCompleted ? goal.target : goal.current;
+        await RNFB_DB.setDoc(
+          RNFB_DB.doc(DB, "weeklyGoals", id),
+          { completed: newCompleted, current: newCurrent },
+          { merge: true }
+        );
+      } catch (e) {
+        console.error("Failed to toggle completion:", e);
+      }
+    },
+    [goals]
+  );
 
-    const g: WeeklyGoal = {
-      id: Date.now().toString(),
-      title: newGoal.title,
-      target: parseFloat(newGoal.target),
-      current: 0,
-      unit: newGoal.unit,
-      type: newGoal.type,
-      icon: icons[goals.length % icons.length],
-      color: colors[goals.length % colors.length],
-      completed: false,
-    };
+  // Add new goal (persist to Firestore)
+  const addGoal = useCallback(
+    async ( ) => {
+      if (!newGoal.title || !newGoal.target || !newGoal.unit) {
+        Alert.alert("Error", "Please fill all fields");
+        return;
+      }
 
-    setGoals((prev) => [...prev, g]);
-    setNewGoal({ title: "", target: "", unit: "", type: "custom" });
-    setIsAddModalVisible(false);
-  }, [goals.length, newGoal]);
+      const icons = ["target", "trophy", "star", "flag-checkered", "bullseye"];
+      const colors = [COLORS.primary, COLORS.orange, COLORS.purple, COLORS.blue, COLORS.red];
+
+      const payload = {
+        title: newGoal.title,
+        target: parseFloat(newGoal.target),
+        current: 0,
+        unit: newGoal.unit,
+        type: newGoal.type,
+        icon: icons[goals.length % icons.length],
+        color: colors[goals.length % colors.length],
+        completed: false,
+        athleteId: userData?.id || null,
+      } as any;
+
+      try {
+        await addDocument(payload, "weeklyGoals");
+        // Rely on listener to update local state
+        setNewGoal({ title: "", target: "", unit: "", type: "custom" });
+        setIsAddModalVisible(false);
+      } catch (e) {
+        console.error("Failed to add goal:", e);
+        Alert.alert("Error", "Failed to add goal. Please try again.");
+      }
+    },
+    [goals.length, newGoal, userData?.id]
+  );
 
   // Open edit modal
   const openEditModal = useCallback((goal: WeeklyGoal) => {
@@ -164,40 +219,62 @@ export function useWeeklyGoalLogic() {
     setIsEditModalVisible(true);
   }, []);
 
-  // Update existing goal
-  const updateGoal = useCallback(() => {
+  // Update existing goal (persist)
+  const updateGoal = useCallback(async () => {
     if (!editingGoal) return;
-    setGoals((prev) =>
-      prev.map((g) => (g.id === editingGoal.id ? { ...g, ...editingGoal } : g))
-    );
-    setIsEditModalVisible(false);
-    setEditingGoal(null);
+    try {
+      // Use setDoc with merge to avoid not-found errors and ensure full update
+      await RNFB_DB.setDoc(RNFB_DB.doc(DB, "weeklyGoals", editingGoal.id), editingGoal as any, { merge: true });
+      setIsEditModalVisible(false);
+      setEditingGoal(null);
+      // listener will sync local state
+    } catch (e) {
+      console.error("Failed to update goal:", e);
+      Alert.alert("Error", "Failed to update goal. Please try again.");
+    }
   }, [editingGoal]);
 
-  // Delete goal
-  const deleteGoal = useCallback((id: string) => {
-    Alert.alert("Delete Goal", "Are you sure?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => setGoals((prev) => prev.filter((g) => g.id !== id)),
-      },
-    ]);
-  }, []);
+  // Delete goal (persist)
+  const deleteGoal = useCallback(
+    (id: string) => {
+      Alert.alert("Delete Goal", "Are you sure?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await RNFB_DB.deleteDoc(RNFB_DB.doc(DB, "weeklyGoals", id));
+              // listener will remove it locally
+            } catch (e) {
+              console.error("Failed to delete goal:", e);
+              Alert.alert("Error", "Failed to delete goal. Please try again.");
+            }
+          },
+        },
+      ]);
+    },
+    []
+  );
 
   // Add preset goal
   const addPresetGoal = useCallback(
-  (preset: PresetGoal) => {
-      const goal: WeeklyGoal = {
-        id: Date.now().toString(),
+    async (preset: PresetGoal) => {
+      const payload = {
         ...preset,
         current: 0,
         completed: false,
-      };
-      setGoals((prev) => [...prev, goal]);
+        athleteId: userData?.id || null,
+      } as any;
+
+      try {
+        await addDocument(payload, "weeklyGoals");
+      } catch (e) {
+        console.error("Failed to add preset goal:", e);
+        Alert.alert("Error", "Failed to add preset goal. Please try again.");
+      }
     },
-    []
+    [userData?.id]
   );
 
   return {

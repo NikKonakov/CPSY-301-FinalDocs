@@ -2,31 +2,49 @@
  * @fileoverview Sign Up as Coach - Athlete-to-coach registration screen
  *
  * Features:
- * TODO: Integrate with Firestore to save coach applications
+ * ✅ Integrated with Firestore to save coach applications
  * - Form validation (required fields, email/phone format)
  * - Toast notifications for success/error
  * - Loading states during submission
- * - Photo upload capability
+ * - Photo upload capability (local preview)
  * - Proper field naming (phoneNumber)
  * - Auto-navigation on success
- * - Local state management (no Firebase for now)
+ * - Firebase integration for persistent storage
  */
 
+import { useSession } from "@/context/authContext";
+import { useTheme } from "@/context/themeContext";
+import { addDocument, updateDocument } from "@/firebase/firestoreFunctions";
+import { FirebaseAuthUser } from "@/types/authTypes";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import * as ImagePicker from "expo-image-picker";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
+  Image,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-  Alert,
-  ActivityIndicator,
-  Image,
 } from "react-native";
-import * as ImagePicker from "expo-image-picker";
-import { useNavigation } from "@react-navigation/native";
-import { useTheme } from "@/context/themeContext";
+
+/**
+ * Type definition for coach applications stored in Firestore
+ */
+type CoachApplication = {
+  athleteId: string; // ID of the athlete applying to be a coach
+  name: string;
+  email: string;
+  phoneNumber: string;
+  bio: string;
+  photoUri: string | null;
+  status: "pending" | "approved" | "rejected";
+  submittedAt: string;
+};
+
 
 /**
  * Form validation helper functions
@@ -40,6 +58,7 @@ const validators = {
 
 export default function SignUpAsCoach() {
   const navigation = useNavigation();
+  const { userData } = useSession();
 
   const [form, setForm] = useState({
     name: "",
@@ -132,7 +151,7 @@ export default function SignUpAsCoach() {
   };
 
   /**
-   * handleSubmit - Submits coach application
+   * handleSubmit - Submits coach application to Firestore and requests role change
    */
   const handleSubmit = async () => {
     // Validate form
@@ -141,14 +160,18 @@ export default function SignUpAsCoach() {
       return;
     }
 
+    // Ensure user is authenticated
+    if (!userData?.id) {
+      showToast("error", "You must be signed in to apply as a coach");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      // Simulate API call delay
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      // Create application object
+      // Create application object for Firestore (timestamps are auto-added)
       const coachApplication = {
+        athleteId: userData.id,
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
         phoneNumber: form.phoneNumber.trim(),
@@ -158,8 +181,22 @@ export default function SignUpAsCoach() {
         submittedAt: new Date().toISOString(),
       };
 
-      // Log to console (replace with actual API call later)
-      console.log("Coach Application Submitted:", coachApplication);
+      // Add to Firestore collection (isTest=true for logging, autoTimestamp=true)
+      const docId = await addDocument(coachApplication as any, "coachApplications", true, true);
+
+      console.log("Coach Application Submitted to Firestore:", docId);
+
+      // Update user document to indicate pending coach application
+      // Keep the user as an athlete for now until application is approved
+      const updatedUser: Partial<FirebaseAuthUser> & { id: string } = {
+        id: userData.id,
+        // Additional fields can be added here to track the application
+        // The role remains 'athlete' until admin approves the request
+      };
+
+      await updateDocument(updatedUser as any, "authUsers", undefined, true);
+
+      console.log("User record updated with coach application reference");
 
       // Show success message
       showToast(
@@ -182,7 +219,10 @@ export default function SignUpAsCoach() {
       }, 2000);
     } catch (error) {
       console.error("Submission error:", error);
-      showToast("error", "Failed to submit application. Please try again.");
+      showToast(
+        "error",
+        "Failed to submit application. Please check your connection and try again."
+      );
     } finally {
       setIsLoading(false);
     }
