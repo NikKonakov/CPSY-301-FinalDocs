@@ -26,10 +26,7 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "@react-navigation/native";
-<<<<<<< HEAD
-=======
 import { useTheme } from "@/context/themeContext";
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
 
 /**
  * Form validation helper functions
@@ -54,14 +51,11 @@ export default function SignUpAsCoach() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
-<<<<<<< HEAD
-=======
 
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
   const placeholderColor = isDark ? "#9CA3AF" : "#888";
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
 
   /**
    * handleChange - Updates form field and clears its error
@@ -196,23 +190,6 @@ export default function SignUpAsCoach() {
 
   return (
     <ScrollView
-<<<<<<< HEAD
-      className="flex-grow bg-gray-50 p-5"
-      contentContainerStyle={{
-        justifyContent: "center",
-        alignItems: "center",
-      }}>
-
-      <View className="bg-white w-[90%] rounded-2xl p-6 items-center shadow-lg">
-        {/* Whistle Icon */}
-        <Icon name="whistle" size={64} color="#468189" className="mb-2" />
-
-        <Text className="text-2xl font-bold text-black mb-1">
-          Sign Up as a Coach
-        </Text>
-
-        <Text className="text-sm text-gray-500 text-center mb-5">
-=======
       className={`flex-grow p-5 ${
         isDark ? "bg-slate-950" : "bg-gray-50"
       }`}
@@ -248,7 +225,6 @@ export default function SignUpAsCoach() {
             isDark ? "text-slate-300" : "text-gray-500"
           }`}
         >
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
           Help athletes reach their goals by joining TrackPeloton as a certified
           coach.
         </Text>
@@ -257,22 +233,14 @@ export default function SignUpAsCoach() {
         <TouchableOpacity
           className="mb-5"
           onPress={pickImage}
-<<<<<<< HEAD
-          disabled={isLoading}>
-
-=======
           disabled={isLoading}
         >
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
           {form.photoUri ? (
             <Image
               source={{ uri: form.photoUri }}
               className="w-[120px] h-[120px] rounded-full"
             />
           ) : (
-<<<<<<< HEAD
-            <View className="w-[120px] h-[120px] rounded-full bg-gray-100 justify-center items-center border-2 border-dashed border-[#468189]">
-=======
             <View
               className={`w-[120px] h-[120px] rounded-full justify-center items-center border-2 border-dashed ${
                 isDark
@@ -280,7 +248,6 @@ export default function SignUpAsCoach() {
                   : "bg-gray-100 border-[#468189]"
               }`}
             >
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
               <Icon name="camera-plus" size={32} color="#468189" />
               <Text className="mt-2 text-[#468189] text-sm font-semibold">
                 Add Photo
@@ -291,22 +258,6 @@ export default function SignUpAsCoach() {
 
         {/* Full Name Input */}
         <TextInput
-<<<<<<< HEAD
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
-            errors.name ? "border-red-500" : "border-transparent"
-          }`}
-          placeholder="Full Name *"
-          value={form.name}
-          onChangeText={(v) => handleChange("name", v)}
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
-
-        {errors.name && (
-          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
-            {errors.name}
-          </Text>
-        )}
-=======
           className={`rounded-xl p-3 mb-1 text-base w-full border ${
             isDark ? "bg-slate-900 text-slate-100 border-slate-600"
             : "bg-gray-100 text-black border-transparent"
@@ -317,7 +268,6 @@ export default function SignUpAsCoach() {
           placeholderTextColor={placeholderColor}
           editable={!isLoading}
         />
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
 
         {errors.name && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
@@ -327,29 +277,18 @@ export default function SignUpAsCoach() {
 
         {/* Email Input */}
         <TextInput
-<<<<<<< HEAD
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
-            errors.email ? "border-red-500" : "border-transparent"
-          }`}
-=======
           className={`rounded-xl p-3 mb-1 text-base w-full border ${
             isDark ? "bg-slate-900 text-slate-100 border-slate-600"
             : "bg-gray-100 text-black border-transparent"
           } ${errors.email ? "border-red-500" : ""}`}
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
           placeholder="Email *"
           value={form.email}
           onChangeText={(v) => handleChange("email", v)}
           keyboardType="email-address"
           autoCapitalize="none"
-<<<<<<< HEAD
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
-=======
           placeholderTextColor={placeholderColor}
           editable={!isLoading}
         />
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
 
         {errors.email && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
@@ -359,28 +298,17 @@ export default function SignUpAsCoach() {
 
         {/* Phone Number Input */}
         <TextInput
-<<<<<<< HEAD
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full border ${
-            errors.phoneNumber ? "border-red-500" : "border-transparent"
-          }`}
-=======
           className={`rounded-xl p-3 mb-1 text-base w-full border ${
             isDark ? "bg-slate-900 text-slate-100 border-slate-600"
             : "bg-gray-100 text-black border-transparent"
           } ${errors.phoneNumber ? "border-red-500" : ""}`}
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
           placeholder="Phone Number *"
           value={form.phoneNumber}
           onChangeText={(v) => handleChange("phoneNumber", v)}
           keyboardType="phone-pad"
-<<<<<<< HEAD
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
-=======
           placeholderTextColor={placeholderColor}
           editable={!isLoading}
         />
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
 
         {errors.phoneNumber && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
@@ -390,39 +318,19 @@ export default function SignUpAsCoach() {
 
         {/* Bio Input */}
         <TextInput
-<<<<<<< HEAD
-          className={`bg-gray-100 rounded-xl p-3 mb-1 text-base text-black w-full h-24 border ${
-            errors.bio ? "border-red-500" : "border-transparent"
-          }`}
-=======
           className={`rounded-xl p-3 mb-1 text-base w-full h-24 border ${
             isDark ? "bg-slate-900 text-slate-100 border-slate-600"
             : "bg-gray-100 text-black border-transparent"
           } ${errors.bio ? "border-red-500" : ""}`}
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
           style={{ textAlignVertical: "top" }}
           placeholder="Short Bio (minimum 50 characters) *"
           value={form.bio}
           onChangeText={(v) => handleChange("bio", v)}
           multiline
           numberOfLines={4}
-<<<<<<< HEAD
-          placeholderTextColor="#888"
-          editable={!isLoading}/>
-
-        {errors.bio && (
-          <Text className="text-red-500 text-xs self-start mb-2 ml-1">
-            {errors.bio}
-          </Text>
-        )}
-        <Text className="self-end text-xs text-gray-500 mb-2">
-          {form.bio.length} characters
-        </Text>
-=======
           placeholderTextColor={placeholderColor}
           editable={!isLoading}
         />
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
 
         {errors.bio && (
           <Text className="text-red-500 text-xs self-start mb-2 ml-1">
@@ -443,13 +351,8 @@ export default function SignUpAsCoach() {
             isLoading ? "bg-gray-400" : "bg-[#468189]"
           }`}
           onPress={handleSubmit}
-<<<<<<< HEAD
-          disabled={isLoading}>
-
-=======
           disabled={isLoading}
         >
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
           {isLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
@@ -459,15 +362,11 @@ export default function SignUpAsCoach() {
           )}
         </TouchableOpacity>
 
-<<<<<<< HEAD
-        <Text className="mt-3 text-xs text-gray-500 italic">
-=======
         <Text
           className={`mt-3 text-xs italic ${
             isDark ? "text-slate-400" : "text-gray-500"
           }`}
         >
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
           * Required fields
         </Text>
       </View>

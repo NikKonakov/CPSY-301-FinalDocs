@@ -436,16 +436,6 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </AccordionContent>
             </AccordionItem>
-<<<<<<< HEAD
-            {/* Weekly Goals Section */}
-            <AccordionItem value="weeklyGoal">
-              <AccordionTrigger>
-                <Text className="text-lg font-medium">Weekly Goals</Text>
-              </AccordionTrigger>
-              <AccordionContent>
-                {/* Weekly Goal Component */}
-                <View>
-=======
 
             {/* Weekly Goals Section */}
             <AccordionItem value="weeklyGoal">
@@ -464,7 +454,6 @@ export default function HomeScreen() {
                     isDark ? "bg-slate-900" : "bg-white"
                   }`}
                 >
->>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
                   <WeeklyGoalScreen />
                 </View>
               </AccordionContent>
