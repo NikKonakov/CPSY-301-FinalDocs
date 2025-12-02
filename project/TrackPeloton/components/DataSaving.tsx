@@ -7,16 +7,31 @@
  * 
  * @example
  * ```tsx
- * import DataSaving, { calculateAverages, saveSessionData } from '@/components/DataSaving';
+ * import DataSaving, { 
+ *   calculateAverages, 
+ *   saveSessionData, 
+ *   saveDataWithAverages 
+ * } from '@/components/DataSaving';
  * 
  * // As a button component
  * <DataSaving
  *   athleteId={athleteId}
  *   sessionId={sessionId}
  *   dataPoints={allDataPoints}
+ *   fallbackData={currentData}
  *   onSaveSuccess={(id) => console.log('Saved:', id)}
  *   onSaveError={(error) => console.error('Error:', error)}
  * />
+ * 
+ * // Or use the complete save function directly (recommended)
+ * await saveDataWithAverages({
+ *   athleteId,
+ *   sessionId,
+ *   dataPoints: allDataPoints,
+ *   fallbackData: currentData,
+ *   onSaveSuccess: (id) => console.log('Saved:', id),
+ *   onSaveError: (error) => console.error('Error:', error)
+ * });
  * 
  * // Or use the utility functions directly
  * const averages = calculateAverages(allDataPoints);
@@ -149,6 +164,124 @@ export async function saveSessionData(
 }
 
 /**
+ * Options for saving data with automatic average calculation
+ */
+export interface SaveDataWithAveragesOptions {
+  /** Athlete ID */
+  athleteId: string | null;
+  /** Session ID (optional) */
+  sessionId?: string | null;
+  /** Array of data points to calculate averages from */
+  dataPoints: LiveDataMetrics[];
+  /** Fallback data to use if no data points are collected (optional) */
+  fallbackData?: LiveDataMetrics | null;
+  /** Callback when save is successful */
+  onSaveSuccess?: (snapshotId: string) => void;
+  /** Callback when save fails */
+  onSaveError?: (error: Error) => void;
+}
+
+/**
+ * Saves data with automatic average calculation from data points
+ * 
+ * This function handles the complete save logic:
+ * - Calculates averages from data points if available
+ * - Falls back to fallbackData if no data points
+ * - Validates that meaningful data exists
+ * - Saves to Firebase with proper metadata
+ * 
+ * @param options - Save options including athleteId, dataPoints, and fallbackData
+ * @returns Promise resolving to the document ID of the saved snapshot, or null if save was skipped
+ * @throws Error if saving fails
+ */
+export async function saveDataWithAverages(
+  options: SaveDataWithAveragesOptions
+): Promise<string | null> {
+  const { athleteId, sessionId, dataPoints, fallbackData, onSaveSuccess, onSaveError } = options;
+
+  if (!athleteId) {
+    const error = new Error("No athlete selected");
+    console.log("[DataSaving] Cannot save:", error.message);
+    onSaveError?.(error);
+    return null;
+  }
+
+  // Debug logging
+  console.log("[DataSaving] Save attempt - Data points:", dataPoints.length);
+  console.log("[DataSaving] Save attempt - Fallback data:", fallbackData);
+
+  // Calculate averages from all fetched data points
+  const averageMetrics = calculateAverages(dataPoints);
+
+  // Determine which metrics to save
+  let metricsToSave: LiveDataMetrics | null = null;
+  let dataPointCount: number | undefined = undefined;
+  let isAverage = true;
+
+  if (averageMetrics && dataPoints.length > 0) {
+    // Use calculated averages if we have data points
+    metricsToSave = averageMetrics;
+    dataPointCount = dataPoints.length;
+    isAverage = true;
+    console.log(
+      `[DataSaving] Using calculated averages from ${dataPoints.length} data points:`,
+      averageMetrics
+    );
+  } else if (fallbackData) {
+    // Use fallback data if available (even if values are zero - zero might be valid)
+    // Check if there's at least some meaningful data (timeDuration or distance > 0)
+    const hasMeaningfulData = 
+      fallbackData.timeDuration > 0 || 
+      fallbackData.distance > 0 || 
+      fallbackData.heartRate > 0 || 
+      fallbackData.power > 0 ||
+      fallbackData.cadence > 0 ||
+      fallbackData.speed > 0;
+    
+    if (hasMeaningfulData) {
+      metricsToSave = fallbackData;
+      dataPointCount = undefined;
+      isAverage = false;
+      console.log("[DataSaving] No data points collected, using fallback current data:", fallbackData);
+    } else {
+      // Fallback data exists but all values are zero/empty
+      const error = new Error(
+        "No data to save. The current data shows all zeros. Please ensure:\n1. An athlete is selected\n2. Data fetching is active (not paused)\n3. Live data exists in Firebase for this athlete\n4. Wait for data to be received before saving"
+      );
+      console.log("[DataSaving] Cannot save:", error.message);
+      onSaveError?.(error);
+      return null;
+    }
+  } else {
+    // No data available at all
+    const error = new Error(
+      "No data to save. Please ensure:\n1. An athlete is selected\n2. Data fetching is active (not paused)\n3. Live data exists in Firebase for this athlete\n4. Wait for data to appear on screen before saving"
+    );
+    console.log("[DataSaving] Cannot save:", error.message);
+    onSaveError?.(error);
+    return null;
+  }
+
+  try {
+    const snapshotId = await saveSessionData({
+      athleteId,
+      sessionId,
+      metrics: metricsToSave,
+      dataPointCount,
+      isAverage,
+    });
+
+    onSaveSuccess?.(snapshotId);
+    return snapshotId;
+  } catch (error: any) {
+    console.error("[DataSaving] ❌ Error saving data:", error);
+    const saveError = error instanceof Error ? error : new Error(String(error));
+    onSaveError?.(saveError);
+    throw saveError;
+  }
+}
+
+/**
  * Props for the DataSaving button component
  */
 export interface DataSavingProps {
@@ -198,85 +331,16 @@ export default function DataSaving({
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = useCallback(async () => {
-    if (!athleteId) {
-      console.log("[DataSaving] Cannot save: No athlete selected");
-      onSaveError?.(new Error("No athlete selected"));
-      return;
-    }
-
-    // Debug logging
-    console.log("[DataSaving] Save attempt - Data points:", dataPoints.length);
-    console.log("[DataSaving] Save attempt - Fallback data:", fallbackData);
-
-    // Calculate averages from all fetched data points
-    const averageMetrics = calculateAverages(dataPoints);
-
-    // Determine which metrics to save
-    let metricsToSave: LiveDataMetrics | null = null;
-    let dataPointCount: number | undefined = undefined;
-    let isAverage = true;
-
-    if (averageMetrics && dataPoints.length > 0) {
-      // Use calculated averages if we have data points
-      metricsToSave = averageMetrics;
-      dataPointCount = dataPoints.length;
-      isAverage = true;
-      console.log(
-        `[DataSaving] Using calculated averages from ${dataPoints.length} data points:`,
-        averageMetrics
-      );
-    } else if (fallbackData) {
-      // Use fallback data if available (even if values are zero - zero might be valid)
-      // Check if there's at least some meaningful data (timeDuration or distance > 0)
-      const hasMeaningfulData = 
-        fallbackData.timeDuration > 0 || 
-        fallbackData.distance > 0 || 
-        fallbackData.heartRate > 0 || 
-        fallbackData.power > 0 ||
-        fallbackData.cadence > 0 ||
-        fallbackData.speed > 0;
-      
-      if (hasMeaningfulData) {
-        metricsToSave = fallbackData;
-        dataPointCount = undefined;
-        isAverage = false;
-        console.log("[DataSaving] No data points collected, using fallback current data:", fallbackData);
-      } else {
-        // Fallback data exists but all values are zero/empty
-        console.log("[DataSaving] Cannot save: Fallback data exists but all values are zero");
-        onSaveError?.(
-          new Error(
-            "No data to save. The current data shows all zeros. Please ensure:\n1. An athlete is selected\n2. Data fetching is active (not paused)\n3. Live data exists in Firebase for this athlete\n4. Wait for data to be received before saving"
-          )
-        );
-        return;
-      }
-    } else {
-      // No data available at all
-      console.log("[DataSaving] Cannot save: No data points collected and no fallback data available");
-      onSaveError?.(
-        new Error(
-          "No data to save. Please ensure:\n1. An athlete is selected\n2. Data fetching is active (not paused)\n3. Live data exists in Firebase for this athlete\n4. Wait for data to appear on screen before saving"
-        )
-      );
-      return;
-    }
-
     try {
       setIsSaving(true);
-
-      const snapshotId = await saveSessionData({
+      await saveDataWithAverages({
         athleteId,
         sessionId,
-        metrics: metricsToSave,
-        dataPointCount,
-        isAverage,
+        dataPoints,
+        fallbackData,
+        onSaveSuccess,
+        onSaveError,
       });
-
-      onSaveSuccess?.(snapshotId);
-    } catch (error: any) {
-      console.error("[DataSaving] ❌ Error saving data:", error);
-      onSaveError?.(error instanceof Error ? error : new Error(String(error)));
     } finally {
       setIsSaving(false);
     }
