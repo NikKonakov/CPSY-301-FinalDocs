@@ -100,16 +100,48 @@ export function useWeeklyGoalLogic() {
     };
   }, [userData?.id]);
 
-  // Stats memo
+  // Listen to archived/completed goals (history) for this athlete
+  const [completions, setCompletions] = useState<any[]>([]);
+  useEffect(() => {
+    if (!userData?.id) return;
+
+    const q = RNFB_DB.query(
+      RNFB_DB.collection(DB, "goalCompletions"),
+      RNFB_DB.where("athleteId", "==", userData.id)
+    );
+
+    const unsub = listenToCollection<any>(
+      (docs) => {
+        setCompletions(docs as any[]);
+      },
+      "goalCompletions",
+      q as any,
+      false
+    );
+
+    return () => {
+      if (unsub) unsub();
+    };
+  }, [userData?.id]);
+
+  // Stats memo — include historical completions so counts update when completions load
   const stats = useMemo(() => {
     const count = goals.length;
-    const completed = goals.filter((g) => g.completed).length;
-    const overallProgress = count ? Math.round((completed / count) * 100) : 0;
+    const activeCompleted = goals.filter((g) => g.completed).length;
+    const completed = activeCompleted + (completions ? completions.length : 0);
+
+    // averageProgress: average percent completion of active goals
     const averageProgress = count
-      ? Math.round(goals.reduce((s, g) => s + (g.current / g.target) * 100, 0) / count)
+      ? Math.round(
+          goals.reduce((s, g) => s + Math.min((g.current / (g.target || 1)) * 100, 100), 0) / count
+        )
       : 0;
+
+    // overallProgress: use averageProgress (keeps percentage meaningful even when historical completions exist)
+    const overallProgress = averageProgress;
+
     return { totalGoals: count, completedGoals: completed, overallProgress, averageProgress };
-  }, [goals]);
+  }, [goals, completions]);
 
   // Update progress (persist to Firestore)
   const updateProgress = useCallback(
@@ -148,26 +180,54 @@ export function useWeeklyGoalLogic() {
   // Toggle completion (persist)
   const toggleCompletion = useCallback(
     async (id: string) => {
+      // Find goal locally first
+      const goal = goals.find((g) => g.id === id);
+      if (!goal) return;
+
+      const newCompleted = !goal.completed;
+      const newCurrent = newCompleted ? goal.target : goal.current;
+
+      // If marking completed => archive then remove
+      if (newCompleted) {
+        try {
+          // Create an archival record for tracking
+          const completionRecord = {
+            athleteId: userData?.id || null,
+            goalId: id,
+            title: goal.title,
+            type: goal.type,
+            unit: goal.unit,
+            target: goal.target,
+            achieved: newCurrent,
+            icon: goal.icon,
+            color: goal.color,
+            completedAt: new Date().toISOString(),
+          } as any;
+
+          // Save archive
+          await addDocument(completionRecord, "goalCompletions");
+
+          // Delete original goal doc
+          await RNFB_DB.deleteDoc(RNFB_DB.doc(DB, "weeklyGoals", id));
+
+          // Optimistically remove locally
+          setGoals((prev) => prev.filter((g) => g.id !== id));
+        } catch (e) {
+          console.error("Failed to archive & remove completed goal:", e);
+          Alert.alert("Error", "Failed to complete goal. Please try again.");
+        }
+        return;
+      }
+
+      // If un-completing, update the existing doc
       setGoals((prev) =>
-        prev.map((g) =>
-          g.id === id
-            ? {
-                ...g,
-                completed: !g.completed,
-                current: !g.completed ? g.target : g.current,
-              }
-            : g
-        )
+        prev.map((g) => (g.id === id ? { ...g, completed: false, current: newCurrent } : g))
       );
 
       try {
-        const goal = goals.find((g) => g.id === id);
-        if (!goal) return;
-        const newCompleted = !goal.completed;
-        const newCurrent = newCompleted ? goal.target : goal.current;
         await RNFB_DB.setDoc(
           RNFB_DB.doc(DB, "weeklyGoals", id),
-          { completed: newCompleted, current: newCurrent },
+          { completed: false, current: newCurrent },
           { merge: true }
         );
       } catch (e) {
