@@ -15,10 +15,18 @@ import "@/global.css";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import * as WebBrowser from "expo-web-browser";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 // Complete any pending authentication sessions from WebBrowser
 WebBrowser.maybeCompleteAuthSession();
+
+const PRIMARY_COLOR = "#468189";
 
 /**
  * Login Page Component
@@ -31,13 +39,29 @@ export default function LoginPage() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.title}>Welcome to TrackPeloton</Text>
-        <Text style={styles.subtitle}>Sign In with Google</Text>
-        <View style={styles.divider} />
-        <TouchableOpacity onPress={signIn} style={styles.signInContainer}>
+
+      {/* ---- Top Teal Strip ---- */}
+      <View style={styles.topStrip} />
+
+      {/* ---- Middle White Area (Logo + Name Only) ---- */}
+      <View style={styles.middleWhiteArea}>
+        <Image
+          source={require("../assets/images/small_logo.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <Text style={styles.appName}>TrackPeloton</Text>
+      </View>
+
+      {/* ---- Bottom Teal Section (Login Button) ---- */}
+      <View style={styles.bottomSection}>
+        <Text style={styles.subtitle}>Sign in to continue</Text>
+
+        <TouchableOpacity onPress={signIn}>
           <GoogleSigninButton style={styles.googleButton} />
         </TouchableOpacity>
+
+        <Text style={styles.footerText}>Secure Google authentication</Text>
       </View>
     </View>
   );
@@ -46,51 +70,58 @@ export default function LoginPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F9FA",
+    backgroundColor: PRIMARY_COLOR,
+  },
+
+  /* ---------- Top Teal Strip ---------- */
+  topStrip: {
+    flex: 0.7,
+    backgroundColor: PRIMARY_COLOR,
+  },
+
+  /* ---------- White Center Area ---------- */
+  middleWhiteArea: {
+    backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    height: 150,
+  
   },
-  card: {
-    backgroundColor: "#FFFFFF",
-    width: "90%",
-    borderRadius: 16,
-    paddingVertical: 30,
-    paddingHorizontal: 20,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+  logo: {
+    width: 100,
+    height: 100,
   },
-  icon: {
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#000",
-    marginBottom: 5,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#777",
-    textAlign: "center",
+  appName: {
+    fontSize: 30,
+    fontWeight: "800",
+    color: PRIMARY_COLOR,
+    letterSpacing: 1,
     marginBottom: 15,
   },
-  divider: {
-    height: 1,
-    backgroundColor: "#E0E0E0",
-    width: "80%",
-    marginVertical: 10,
-  },
-  signInContainer: {
-    width: "100%",
+
+  /* ---------- Bottom Teal Section ---------- */
+  bottomSection: {
+    flex: 0.7,
+    backgroundColor: PRIMARY_COLOR,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 30,
     alignItems: "center",
-    marginTop: 10,
+    paddingHorizontal: 30,
+  },
+  subtitle: {
+    fontSize: 15,
+    fontWeight: "500", 
+    color: "#E3F4F4",
+    marginBottom: 10,
   },
   googleButton: {
-    width: 200,
-    height: 48,
+    width: 230,
+    height: 50,
+  },
+  footerText: {
+    fontSize: 12,
+    color: "#E0F2F2",
+    marginTop: 10,
   },
 });

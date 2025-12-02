@@ -336,20 +336,35 @@ export default function HomeScreen() {
    *    - Session cards grouped by date
    *    - Empty state if no sessions
    */
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#ffffff" }}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}
+    return (
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#ffffff" }}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
         style={{ backgroundColor: isDark ? "#000000" : "#ffffff" }}
       >
-        <View style={[styles.topContainer, { backgroundColor: isDark ? "#000000" : "#ffffff" }]}>
+        <View
+          style={[
+            styles.topContainer,
+            { backgroundColor: isDark ? "#000000" : "#ffffff" },
+          ]}
+        >
           {/* Personalized greeting */}
-          <GreetingRow name={googleUserData.user.name} greeting={greeting} isDark={isDark} />
+          <GreetingRow
+            name={googleUserData.user.name}
+            greeting={greeting}
+            isDark={isDark}
+          />
 
           {/* Collapsible Sessions Section */}
           <Accordion type="multiple" collapsable defaultValue="sessionsFilters">
             <AccordionItem value="sessionsFilters">
               <AccordionTrigger>
-                <Text style={{ color: isDark ? "#f9fafb" : "#111827" }} className="text-lg font-medium">
+                <Text
+                  style={{ color: isDark ? "#f9fafb" : "#111827" }}
+                  className="text-lg font-medium"
+                >
                   Upcoming Sessions ({filteredCards.length})
                 </Text>
               </AccordionTrigger>
@@ -377,7 +392,10 @@ export default function HomeScreen() {
                   ) : (
                     /* Empty State - No sessions found */
                     <View className="flex flex-row items-center justify-center gap-2">
-                      <Text style={{ color: isDark ? "#e5e7eb" : "#111827" }} className="text-md text-center">
+                      <Text
+                        style={{ color: isDark ? "#e5e7eb" : "#111827" }}
+                        className="text-md text-center"
+                      >
                         {filter === "TODAY"
                           ? "No sessions for Today"
                           : "No sessions in the next 7 days"}
@@ -392,16 +410,24 @@ export default function HomeScreen() {
                 </View>
               </AccordionContent>
             </AccordionItem>
+
             <AccordionItem value="bluetoothButton">
               <AccordionTrigger>
-                <Text style={{ color: isDark ? "#f9fafb" : "#111827" }} className="text-lg font-medium">Bluetooth Data</Text>
+                <Text
+                  style={{ color: isDark ? "#f9fafb" : "#111827" }}
+                  className="text-lg font-medium"
+                >
+                  Bluetooth Data
+                </Text>
               </AccordionTrigger>
               <AccordionContent>
                 <TouchableOpacity
                   onPress={() =>
                     router.push("/(app)/(app-athlete)/connectDevice")
                   }
-                  className="bg-blue-500 p-4 rounded-lg mb-4 flex-row items-center justify-center gap-2"
+                  className={`p-4 rounded-lg mb-4 flex-row items-center justify-center gap-2 ${
+                    isDark ? "bg-teal-600" : "bg-blue-500"
+                  }`}
                 >
                   <FontAwesome6 name="bluetooth" size={18} color="white" />
                   <Text className="text-white font-semibold text-base">
@@ -410,6 +436,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </AccordionContent>
             </AccordionItem>
+<<<<<<< HEAD
             {/* Weekly Goals Section */}
             <AccordionItem value="weeklyGoal">
               <AccordionTrigger>
@@ -418,6 +445,26 @@ export default function HomeScreen() {
               <AccordionContent>
                 {/* Weekly Goal Component */}
                 <View>
+=======
+
+            {/* Weekly Goals Section */}
+            <AccordionItem value="weeklyGoal">
+              <AccordionTrigger>
+                <Text
+                  style={{ color: isDark ? "#f9fafb" : "#111827" }}
+                  className="text-lg font-medium"
+                >
+                  Weekly Goals
+                </Text>
+              </AccordionTrigger>
+              <AccordionContent>
+                {/* Weekly Goal Component */}
+                <View
+                  className={`rounded-xl p-3 ${
+                    isDark ? "bg-slate-900" : "bg-white"
+                  }`}
+                >
+>>>>>>> 9083d95c2e516371ca12223fcf8afc9366650022
                   <WeeklyGoalScreen />
                 </View>
               </AccordionContent>
