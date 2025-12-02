@@ -9,12 +9,12 @@
 /**
  * GoalType - Allowed categories for weekly goals.
  *
- * "distance" → running / cycling distance in km  
- * "duration" → active time in hours or minutes  
- * "sessions" → number of workouts  
+ * "distance" → running / cycling distance in km
+ * "duration" → active time in hours or minutes
+ * "sessions" → number of workouts
  * "custom"   → user-defined goal
  */
-export type GoalType = "distance" | "duration" | "sessions" | "custom";
+export type GoalType = 'distance' | 'duration' | 'sessions' | 'custom';
 
 /**
  * WeeklyGoal - Represents a single weekly training goal.
@@ -36,7 +36,7 @@ export interface WeeklyGoal {
   target: number;
   current: number;
   unit: string;
-  icon: any;
+  icon: string;
   color: string;
   completed: boolean;
 }
@@ -57,7 +57,7 @@ export interface PresetGoal {
   target: number;
   unit: string;
   type: GoalType;
-  icon: any;
+  icon: string;
   color: string;
   label?: string;
 }

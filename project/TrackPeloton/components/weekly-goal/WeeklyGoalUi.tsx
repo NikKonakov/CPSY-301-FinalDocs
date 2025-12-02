@@ -20,25 +20,14 @@
  * @component
  */
 
-import React from "react";
-import type { WeeklyGoal } from "@/types/goalTypes";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-} from "react-native";
+import type { WeeklyGoal } from '@/types/goalTypes';
+import { MaterialCommunityIcons as Icon, MaterialCommunityIcons } from '@expo/vector-icons';
+import React from 'react';
+import { Modal, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-import { PRESET_GOALS, COLORS } from "@/mock/weeklyGoalData";
-import {
-  useWeeklyGoalLogic,
-  getCurrentWeekRange,
-} from "@/components/weekly-goal/weeklyGoal";
-import { useTheme } from "@/context/themeContext";
+import { getCurrentWeekRange, useWeeklyGoalLogic } from '@/components/weekly-goal/weeklyGoal';
+import { useTheme } from '@/context/themeContext';
+import { COLORS, PRESET_GOALS } from '@/mock/weeklyGoalData';
 
 export default function WeeklyGoalUi() {
   const {
@@ -65,42 +54,30 @@ export default function WeeklyGoalUi() {
   } = useWeeklyGoalLogic();
 
   const { theme } = useTheme();
-  const isDark = theme === "dark";
-  const placeholderColor = isDark ? "#9CA3AF" : "#6B7280";
+  const isDark = theme === 'dark';
+  const placeholderColor = isDark ? '#9CA3AF' : '#6B7280';
 
+  // Using View instead of ScrollView to avoid nested ScrollView crash on Android
+  // This component is rendered inside a parent ScrollView in athlete home
   return (
-    <ScrollView
-      className={`flex-1 ${
-        isDark ? "bg-slate-950" : "bg-gray-100"
-      }`}
-    >
+    <View className={`flex-1 ${isDark ? 'bg-slate-950' : 'bg-gray-100'}`}>
       {/* Header */}
       <View
-        className={`flex-row justify-between items-center px-5 py-4 border-b ${
-          isDark
-            ? "bg-slate-900 border-slate-700"
-            : "bg-white border-gray-300"
+        className={`flex-row items-center justify-between border-b px-5 py-4 ${
+          isDark ? 'border-slate-700 bg-slate-900' : 'border-gray-300 bg-white'
         }`}
       >
         <View>
-          <Text
-            className={`text-2xl font-bold ${
-              isDark ? "text-slate-50" : "text-black"
-            }`}
-          >
+          <Text className={`text-2xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
             Weekly Goals
           </Text>
-          <Text
-            className={`text-xs mt-1 ${
-              isDark ? "text-slate-400" : "text-gray-500"
-            }`}
-          >
+          <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
             {getCurrentWeekRange()}
           </Text>
         </View>
 
         <TouchableOpacity
-          className="w-12 h-12 rounded-full justify-center items-center shadow bg-[#468189]"
+          className="h-12 w-12 items-center justify-center rounded-full bg-[#468189] shadow"
           onPress={() => setIsAddModalVisible(true)}
         >
           <Icon name="plus" size={24} color="#fff" />
@@ -109,87 +86,53 @@ export default function WeeklyGoalUi() {
 
       {/* Weekly Stats Card */}
       <View
-        className={`mx-4 my-4 p-5 rounded-2xl shadow-sm ${
-          isDark ? "bg-slate-900" : "bg-white"
-        }`}
+        className={`mx-4 my-4 rounded-2xl p-5 shadow-sm ${isDark ? 'bg-slate-900' : 'bg-white'}`}
       >
-        <View className="flex-row justify-around mb-5">
+        <View className="mb-5 flex-row justify-around">
           <View className="items-center">
             <Icon name="target" size={28} color={COLORS.primary} />
-            <Text
-              className={`text-xl font-bold mt-2 ${
-                isDark ? "text-slate-50" : "text-black"
-              }`}
-            >
+            <Text className={`mt-2 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
               {stats.totalGoals}
             </Text>
-            <Text
-              className={`text-xs mt-1 ${
-                isDark ? "text-slate-400" : "text-gray-500"
-              }`}
-            >
+            <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
               Total Goals
             </Text>
           </View>
 
           <View className="items-center">
             <Icon name="check-circle" size={28} color={COLORS.green} />
-            <Text
-              className={`text-xl font-bold mt-2 ${
-                isDark ? "text-slate-50" : "text-black"
-              }`}
-            >
+            <Text className={`mt-2 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
               {stats.completedGoals}
             </Text>
-            <Text
-              className={`text-xs mt-1 ${
-                isDark ? "text-slate-400" : "text-gray-500"
-              }`}
-            >
+            <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
               Completed
             </Text>
           </View>
 
           <View className="items-center">
             <Icon name="chart-line" size={28} color={COLORS.orange} />
-            <Text
-              className={`text-xl font-bold mt-2 ${
-                isDark ? "text-slate-50" : "text-black"
-              }`}
-            >
+            <Text className={`mt-2 text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
               {stats.averageProgress}%
             </Text>
-            <Text
-              className={`text-xs mt-1 ${
-                isDark ? "text-slate-400" : "text-gray-500"
-              }`}
-            >
+            <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
               Avg Progress
             </Text>
           </View>
         </View>
 
-        <View
-          className={`pt-4 border-t ${
-            isDark ? "border-slate-700" : "border-gray-300"
-          }`}
-        >
-          <View className="flex-row justify-between items-center mb-2">
+        <View className={`border-t pt-4 ${isDark ? 'border-slate-700' : 'border-gray-300'}`}>
+          <View className="mb-2 flex-row items-center justify-between">
             <Text
-              className={`text-sm font-semibold ${
-                isDark ? "text-slate-300" : "text-gray-600"
-              }`}
+              className={`text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-gray-600'}`}
             >
               Overall Completion
             </Text>
-            <Text className="text-lg font-bold text-[#468189]">
-              {stats.overallProgress}%
-            </Text>
+            <Text className="text-lg font-bold text-[#468189]">{stats.overallProgress}%</Text>
           </View>
 
           <View
-            className={`h-3 rounded-full overflow-hidden ${
-              isDark ? "bg-slate-800" : "bg-gray-300"
+            className={`h-3 overflow-hidden rounded-full ${
+              isDark ? 'bg-slate-800' : 'bg-gray-300'
             }`}
           >
             <View
@@ -206,14 +149,10 @@ export default function WeeklyGoalUi() {
       {/* Quick Add */}
       {goals.length < 3 && (
         <View
-          className={`mx-4 mb-4 p-4 rounded-2xl shadow-sm ${
-            isDark ? "bg-slate-900" : "bg-white"
-          }`}
+          className={`mx-4 mb-4 rounded-2xl p-4 shadow-sm ${isDark ? 'bg-slate-900' : 'bg-white'}`}
         >
           <Text
-            className={`text-base font-semibold mb-3 ${
-              isDark ? "text-slate-50" : "text-black"
-            }`}
+            className={`mb-3 text-base font-semibold ${isDark ? 'text-slate-50' : 'text-black'}`}
           >
             Quick Add Goals
           </Text>
@@ -222,24 +161,17 @@ export default function WeeklyGoalUi() {
             {PRESET_GOALS.map((preset) => (
               <TouchableOpacity
                 key={preset.title}
-                className={`items-center p-3 rounded-xl min-w-[80px] ${
-                  isDark ? "bg-slate-800" : "bg-gray-100"
+                className={`min-w-[80px] items-center rounded-xl p-3 ${
+                  isDark ? 'bg-slate-800' : 'bg-gray-100'
                 }`}
                 onPress={() => addPresetGoal(preset)}
               >
                 <Icon
-                  name={
-                    preset
-                      .icon as keyof typeof MaterialCommunityIcons.glyphMap
-                  }
+                  name={preset.icon as keyof typeof MaterialCommunityIcons.glyphMap}
                   size={24}
                   color={preset.color}
                 />
-                <Text
-                  className={`text-xs mt-2 ${
-                    isDark ? "text-slate-300" : "text-gray-600"
-                  }`}
-                >
+                <Text className={`mt-2 text-xs ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
                   {preset.label}
                 </Text>
               </TouchableOpacity>
@@ -253,93 +185,65 @@ export default function WeeklyGoalUi() {
         <View className="items-center px-10 py-16">
           <Icon name="target" size={80} color={COLORS.grayMedium} />
           <Text
-            className={`text-lg font-semibold mt-4 ${
-              isDark ? "text-slate-400" : "text-gray-500"
-            }`}
+            className={`mt-4 text-lg font-semibold ${isDark ? 'text-slate-400' : 'text-gray-500'}`}
           >
             No goals set yet
           </Text>
           <Text
-            className={`text-sm text-center mt-2 ${
-              isDark ? "text-slate-500" : "text-gray-400"
-            }`}
+            className={`mt-2 text-center text-sm ${isDark ? 'text-slate-500' : 'text-gray-400'}`}
           >
             Set your first goal to start tracking your progress
           </Text>
         </View>
       ) : (
-        goals.map((goal) => {
+        goals.map((goal, index) => {
           const progress = Math.min((goal.current / goal.target) * 100, 100);
           const over = goal.current > goal.target;
 
           return (
             <View
               key={goal.id}
-              className={`mx-4 mb-4 p-4 rounded-2xl shadow-sm ${
-                isDark ? "bg-slate-900" : "bg-white"
+              className={`mx-4 mb-4 rounded-2xl p-4 shadow-sm ${
+                isDark ? 'bg-slate-900' : 'bg-white'
               }`}
             >
               {/* Goal Header */}
-              <View className="flex-row items-center mb-4">
+              <View className="mb-4 flex-row items-center">
                 <View
-                  className="w-12 h-12 rounded-full justify-center items-center mr-3"
-                  style={{ backgroundColor: goal.color + "20" }}
+                  className="mr-3 h-12 w-12 items-center justify-center rounded-full"
+                  style={{ backgroundColor: goal.color + '20' }}
                 >
                   <Icon name={goal.icon} size={24} color={goal.color} />
                 </View>
 
                 <View className="flex-1">
                   <Text
-                    className={`text-base font-semibold ${
-                      isDark ? "text-slate-50" : "text-black"
-                    }`}
+                    className={`text-base font-semibold ${isDark ? 'text-slate-50' : 'text-black'}`}
                   >
                     {goal.title}
                   </Text>
-                  <Text
-                    className={`text-xs mt-1 ${
-                      isDark ? "text-slate-400" : "text-gray-600"
-                    }`}
-                  >
-                    Target: {goal.target} {goal.unit}
+                  <Text className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-gray-600'}`}>
+                    Target: {String(goal.target)} {goal.unit || 'units'}
                   </Text>
                 </View>
 
                 {/* Buttons */}
                 <View className="flex-row">
-                  <TouchableOpacity
-                    onPress={() => openEditModal(goal)}
-                    className="p-2"
-                  >
-                    <Icon
-                      name="pencil"
-                      size={18}
-                      color={COLORS.grayText}
-                    />
+                  <TouchableOpacity onPress={() => openEditModal(goal)} className="p-2">
+                    <Icon name="pencil" size={18} color={COLORS.grayText} />
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => deleteGoal(goal.id)}
-                    className="p-2"
-                  >
-                    <Icon
-                      name="trash-can-outline"
-                      size={18}
-                      color={COLORS.red}
-                    />
+                  <TouchableOpacity onPress={() => deleteGoal(goal.id)} className="p-2">
+                    <Icon name="trash-can-outline" size={18} color={COLORS.red} />
                   </TouchableOpacity>
                 </View>
               </View>
 
               {/* Progress */}
               <View className="mb-4">
-                <View className="flex-row justify-between items-center mb-2">
-                  <Text
-                    className={`text-sm ${
-                      isDark ? "text-slate-300" : "text-gray-600"
-                    }`}
-                  >
-                    {goal.current} / {goal.target} {goal.unit}
+                <View className="mb-2 flex-row items-center justify-between">
+                  <Text className={`text-sm ${isDark ? 'text-slate-300' : 'text-gray-600'}`}>
+                    {String(goal.current)} / {String(goal.target)} {goal.unit || 'units'}
                   </Text>
 
                   <Text
@@ -353,25 +257,24 @@ export default function WeeklyGoalUi() {
                 </View>
 
                 <View
-                  className={`h-2.5 rounded-full overflow-hidden ${
-                    isDark ? "bg-slate-800" : "bg-gray-300"
+                  className={`h-2.5 overflow-hidden rounded-full ${
+                    isDark ? 'bg-slate-800' : 'bg-gray-300'
                   }`}
                 >
                   <View
                     className="h-full rounded-full"
                     style={{
                       width: `${progress}%`,
-                      backgroundColor: goal.completed
-                        ? COLORS.green
-                        : goal.color,
+                      backgroundColor: goal.completed ? COLORS.green : goal.color,
                     }}
                   />
                 </View>
 
                 {over && (
-                  <Text className="text-xs text-green-600 mt-1 font-semibold">
-                    🎉 Over-achieved by{" "}
-                    {Math.round(goal.current - goal.target)} {goal.unit}!
+                  <Text className="mt-1 text-xs font-semibold text-green-600">
+                    🎉 Over-achieved by{' '}
+                    {String(Math.round((goal.current || 0) - (goal.target || 0)))}{' '}
+                    {goal.unit || 'units'}!
                   </Text>
                 )}
               </View>
@@ -380,38 +283,32 @@ export default function WeeklyGoalUi() {
               <View className="flex-row items-center space-x-3">
                 {/* - */}
                 <TouchableOpacity
-                  className={`w-10 h-10 rounded-full justify-center items-center ${
-                    isDark ? "bg-slate-800" : "bg-gray-200"
+                  className={`h-10 w-10 items-center justify-center rounded-full ${
+                    isDark ? 'bg-slate-800' : 'bg-gray-200'
                   }`}
-                  onPress={() =>
-                    updateProgress(goal.id, goal.current - 1)
-                  }
+                  onPress={() => updateProgress(goal.id, goal.current - 1)}
                 >
                   <Icon name="minus" size={20} color={goal.color} />
                 </TouchableOpacity>
 
                 {/* Input */}
                 <TextInput
-                  className={`w-16 h-10 rounded-lg text-center text-base border ${
+                  className={`h-10 w-16 rounded-lg border text-center text-base ${
                     isDark
-                      ? "bg-slate-900 text-slate-100 border-slate-600"
-                      : "bg-white text-black border-gray-300"
+                      ? 'border-slate-600 bg-slate-900 text-slate-100'
+                      : 'border-gray-300 bg-white text-black'
                   }`}
                   keyboardType="numeric"
-                  value={goal.current.toString()}
-                  onChangeText={(t) =>
-                    updateProgress(goal.id, parseFloat(t) || 0)
-                  }
+                  value={String(goal.current || 0)}
+                  onChangeText={(t) => updateProgress(goal.id, parseFloat(t) || 0)}
                 />
 
                 {/* + */}
                 <TouchableOpacity
-                  className={`w-10 h-10 rounded-full justify-center items-center ${
-                    isDark ? "bg-slate-800" : "bg-gray-200"
+                  className={`h-10 w-10 items-center justify-center rounded-full ${
+                    isDark ? 'bg-slate-800' : 'bg-gray-200'
                   }`}
-                  onPress={() =>
-                    updateProgress(goal.id, goal.current + 1)
-                  }
+                  onPress={() => updateProgress(goal.id, goal.current + 1)}
                 >
                   <Icon name="plus" size={20} color={goal.color} />
                 </TouchableOpacity>
@@ -419,31 +316,25 @@ export default function WeeklyGoalUi() {
                 {/* Complete toggle */}
                 <TouchableOpacity
                   className={`flex-1 flex-row items-center justify-center rounded-lg px-4 py-2 ${
-                    isDark ? "bg-slate-800" : "bg-gray-200"
+                    isDark ? 'bg-slate-800' : 'bg-gray-200'
                   }`}
                   onPress={() => toggleCompletion(goal.id)}
                 >
                   <Icon
-                    name={
-                      goal.completed
-                        ? "check-circle"
-                        : "checkbox-blank-circle-outline"
-                    }
+                    name={goal.completed ? 'check-circle' : 'checkbox-blank-circle-outline'}
                     size={22}
-                    color={
-                      goal.completed ? COLORS.green : COLORS.grayMedium
-                    }
+                    color={goal.completed ? COLORS.green : COLORS.grayMedium}
                   />
                   <Text
-                    className={`text-sm font-semibold ml-2 ${
+                    className={`ml-2 text-sm font-semibold ${
                       goal.completed
-                        ? "text-green-600"
+                        ? 'text-green-600'
                         : isDark
-                        ? "text-slate-300"
-                        : "text-gray-600"
+                          ? 'text-slate-300'
+                          : 'text-gray-600'
                     }`}
                   >
-                    {goal.completed ? "Completed" : "Mark Complete"}
+                    {goal.completed ? 'Completed' : 'Mark Complete'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -459,76 +350,55 @@ export default function WeeklyGoalUi() {
         transparent
         onRequestClose={() => setIsAddModalVisible(false)}
       >
-        <View className="flex-1 justify-center items-center bg-[rgba(0,0,0,0.5)]">
+        <View className="flex-1 items-center justify-center bg-[rgba(0,0,0,0.5)]">
           <View
-            className={`w-11/12 max-w-md rounded-2xl p-6 ${
-              isDark ? "bg-slate-900" : "bg-white"
-            }`}
+            className={`w-11/12 max-w-md rounded-2xl p-6 ${isDark ? 'bg-slate-900' : 'bg-white'}`}
           >
-            <View className="flex-row justify-between items-center mb-5">
-              <Text
-                className={`text-xl font-bold ${
-                  isDark ? "text-slate-50" : "text-black"
-                }`}
-              >
+            <View className="mb-5 flex-row items-center justify-between">
+              <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
                 Add New Goal
               </Text>
-              <TouchableOpacity
-                onPress={() => setIsAddModalVisible(false)}
-                className="p-1"
-              >
-                <Icon
-                  name="close"
-                  size={24}
-                  color={isDark ? "#e5e7eb" : "#000"}
-                />
+              <TouchableOpacity onPress={() => setIsAddModalVisible(false)} className="p-1">
+                <Icon name="close" size={24} color={isDark ? '#e5e7eb' : '#000'} />
               </TouchableOpacity>
             </View>
 
             <TextInput
-              className={`rounded-xl px-3 py-3 mb-3 text-base ${
-                isDark ? "bg-slate-800 text-slate-100" : "bg-gray-100 text-black"
+              className={`mb-3 rounded-xl px-3 py-3 text-base ${
+                isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
               }`}
               placeholder="Goal Title"
               value={newGoal.title}
-              onChangeText={(t) =>
-                setNewGoal((prev) => ({ ...prev, title: t }))
-              }
+              onChangeText={(t) => setNewGoal((prev) => ({ ...prev, title: t }))}
               placeholderTextColor={placeholderColor}
             />
 
             <TextInput
-              className={`rounded-xl px-3 py-3 mb-3 text-base ${
-                isDark ? "bg-slate-800 text-slate-100" : "bg-gray-100 text-black"
+              className={`mb-3 rounded-xl px-3 py-3 text-base ${
+                isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
               }`}
               placeholder="Target Value"
               value={newGoal.target}
-              onChangeText={(t) =>
-                setNewGoal((prev) => ({ ...prev, target: t }))
-              }
+              onChangeText={(t) => setNewGoal((prev) => ({ ...prev, target: t }))}
               keyboardType="numeric"
               placeholderTextColor={placeholderColor}
             />
 
             <TextInput
-              className={`rounded-xl px-3 py-3 mb-3 text-base ${
-                isDark ? "bg-slate-800 text-slate-100" : "bg-gray-100 text-black"
+              className={`mb-3 rounded-xl px-3 py-3 text-base ${
+                isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
               }`}
               placeholder="Unit (km, hrs, sessions)"
               value={newGoal.unit}
-              onChangeText={(t) =>
-                setNewGoal((prev) => ({ ...prev, unit: t }))
-              }
+              onChangeText={(t) => setNewGoal((prev) => ({ ...prev, unit: t }))}
               placeholderTextColor={placeholderColor}
             />
 
             <TouchableOpacity
-              className="rounded-xl py-3 items-center bg-[#468189]"
+              className="items-center rounded-xl bg-[#468189] py-3"
               onPress={addGoal}
             >
-              <Text className="text-base font-semibold text-white">
-                Add Goal
-              </Text>
+              <Text className="text-base font-semibold text-white">Add Goal</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -541,39 +411,24 @@ export default function WeeklyGoalUi() {
         transparent
         onRequestClose={() => setIsEditModalVisible(false)}
       >
-        <View className="flex-1 justify-center items-center bg-[rgba(0,0,0,0.5)]">
+        <View className="flex-1 items-center justify-center bg-[rgba(0,0,0,0.5)]">
           <View
-            className={`w-11/12 max-w-md rounded-2xl p-6 ${
-              isDark ? "bg-slate-900" : "bg-white"
-            }`}
+            className={`w-11/12 max-w-md rounded-2xl p-6 ${isDark ? 'bg-slate-900' : 'bg-white'}`}
           >
-            <View className="flex-row justify-between items-center mb-5">
-              <Text
-                className={`text-xl font-bold ${
-                  isDark ? "text-slate-50" : "text-black"
-                }`}
-              >
+            <View className="mb-5 flex-row items-center justify-between">
+              <Text className={`text-xl font-bold ${isDark ? 'text-slate-50' : 'text-black'}`}>
                 Edit Goal
               </Text>
-              <TouchableOpacity
-                onPress={() => setIsEditModalVisible(false)}
-                className="p-1"
-              >
-                <Icon
-                  name="close"
-                  size={24}
-                  color={isDark ? "#e5e7eb" : "#000"}
-                />
+              <TouchableOpacity onPress={() => setIsEditModalVisible(false)} className="p-1">
+                <Icon name="close" size={24} color={isDark ? '#e5e7eb' : '#000'} />
               </TouchableOpacity>
             </View>
 
             {editingGoal && (
               <>
                 <TextInput
-                  className={`rounded-xl px-3 py-3 mb-3 text-base ${
-                    isDark
-                      ? "bg-slate-800 text-slate-100"
-                      : "bg-gray-100 text-black"
+                  className={`mb-3 rounded-xl px-3 py-3 text-base ${
+                    isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
                   }`}
                   placeholder="Goal Title"
                   value={editingGoal.title}
@@ -586,18 +441,14 @@ export default function WeeklyGoalUi() {
                 />
 
                 <TextInput
-                  className={`rounded-xl px-3 py-3 mb-3 text-base ${
-                    isDark
-                      ? "bg-slate-800 text-slate-100"
-                      : "bg-gray-100 text-black"
+                  className={`mb-3 rounded-xl px-3 py-3 text-base ${
+                    isDark ? 'bg-slate-800 text-slate-100' : 'bg-gray-100 text-black'
                   }`}
                   placeholder="Target Value"
                   value={editingGoal.target.toString()}
                   onChangeText={(txt) =>
                     setEditingGoal((prev) =>
-                      prev
-                        ? { ...prev, target: parseFloat(txt) || 0 }
-                        : prev
+                      prev ? { ...prev, target: parseFloat(txt) || 0 } : prev
                     )
                   }
                   keyboardType="numeric"
@@ -605,18 +456,16 @@ export default function WeeklyGoalUi() {
                 />
 
                 <TouchableOpacity
-                  className="rounded-xl py-3 items-center bg-[#468189]"
+                  className="items-center rounded-xl bg-[#468189] py-3"
                   onPress={updateGoal}
                 >
-                  <Text className="text-base font-semibold text-white">
-                    Update Goal
-                  </Text>
+                  <Text className="text-base font-semibold text-white">Update Goal</Text>
                 </TouchableOpacity>
               </>
             )}
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }

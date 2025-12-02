@@ -1,10 +1,10 @@
-import React from "react";
-import { Text, View } from "react-native";
-import StatusBadge from "./StatusBadge";
+import React from 'react';
+import { Text, View } from 'react-native';
+import StatusBadge from './StatusBadge';
 
 type Props = {
   sessionTitle: string;
-  trackingStatus: "connected" | "connecting" | "disconnected";
+  trackingStatus: 'connected' | 'connecting' | 'disconnected';
 };
 
 export default function LiveSessionHeader({ sessionTitle, trackingStatus }: Props) {
@@ -14,7 +14,7 @@ export default function LiveSessionHeader({ sessionTitle, trackingStatus }: Prop
         <Text className="text-xl font-extrabold text-neutral-800">Current Session</Text>
         <StatusBadge status={trackingStatus} />
       </View>
-      <Text className="text-[12px] text-neutral-500 mt-1">{sessionTitle}</Text>
+      <Text className="mt-1 text-[12px] text-neutral-500">{sessionTitle}</Text>
     </View>
   );
 }

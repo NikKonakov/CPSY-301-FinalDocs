@@ -1,12 +1,11 @@
-/* eslint-disable import/no-duplicates */
-import { firstDayOfMonth, lastDayOfMonth, startOfDayYmd, toLocalYmd } from "@/_utils/timeUtils";
-import type { MonthDotMap, DaySession } from "@/types/calendarTypes";
-import type { Team } from "@/types/teamsTypes";
-import type { FirebaseReturnedDocument } from "@/types/dbTypes";
+import { firstDayOfMonth, lastDayOfMonth, startOfDayYmd, toLocalYmd } from '@/_utils/timeUtils';
+import type { MonthDotMap, DaySession } from '@/types/calendarTypes';
+import type { Team } from '@/types/teamsTypes';
+import type { FirebaseReturnedDocument } from '@/types/dbTypes';
 import {
   getTeamSessionsForTeamsInMonth,
   getTeamSessionsForTeamsOnDay,
-} from "@/firebase/firestoreFunctions";
+} from '@/firebase/firestoreFunctions';
 
 /**
  * Builds a per-day dot map for a given month indicating which days have sessions.
@@ -32,7 +31,7 @@ export async function buildMonthDotsShared(
   const end = lastDayOfMonth(yyyyMmDd);
 
   const teamIds = teams.map((t) => t.id);
-  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || "#468189"]));
+  const teamColor = Object.fromEntries(teams.map((t) => [t.id, t.color || '#468189']));
 
   const rows = await getTeamSessionsForTeamsInMonth(teamIds, start, end);
 
@@ -43,7 +42,7 @@ export async function buildMonthDotsShared(
     const d = row.startAt?.toDate?.();
     if (!d) return;
     const ymd = toLocalYmd(d);
-    const color = teamColor[row.teamId] ?? row.teamColor ?? "#468189";
+    const color = teamColor[row.teamId] ?? row.teamColor ?? '#468189';
     if (!perDayColors.has(ymd)) perDayColors.set(ymd, []);
     perDayColors.get(ymd)!.push(color);
   });
@@ -93,7 +92,7 @@ export async function loadDaySessionsShared(
     id: row.id,
     title: row.title,
     teamId: row.teamId,
-    teamName: row.teamName || teamById[row.teamId]?.name || "No Team",
+    teamName: row.teamName || teamById[row.teamId]?.name || 'No Team',
     teamColor: teamById[row.teamId]?.color || row.teamColor,
     startAt: row.startAt.toDate(),
     endAt: row.endAt.toDate(),

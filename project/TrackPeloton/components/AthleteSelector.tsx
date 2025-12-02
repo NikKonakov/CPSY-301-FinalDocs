@@ -1,9 +1,9 @@
 /**
  * @fileoverview AthleteSelector Component
- * 
+ *
  * A reusable component that fetches athletes from Firestore and displays
  * them in a dropdown selector. Handles loading states and athlete selection.
- * 
+ *
  * @component
  * @example
  * ```tsx
@@ -16,13 +16,13 @@
  * ```
  */
 
-import AthleteSelect from "@/components/AthleteSelect";
-import { getAthletesLite, getDocument } from "@/firebase/firestoreFunctions";
-import { Athlete } from "@/types/liveTrackingTypes";
-import { AthleteListItem } from "@/types/athleteTypes";
-import { Team } from "@/types/teamsTypes";
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import AthleteSelect from '@/components/AthleteSelect';
+import { getAthletesLite, getDocument } from '@/firebase/firestoreFunctions';
+import { Athlete } from '@/types/liveTrackingTypes';
+import { AthleteListItem } from '@/types/athleteTypes';
+import { Team } from '@/types/teamsTypes';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 interface AthleteSelectorProps {
   /** Callback function called when an athlete is selected */
@@ -39,25 +39,23 @@ interface AthleteSelectorProps {
 
 /**
  * AthleteSelector Component
- * 
+ *
  * Fetches athletes from Firestore and displays them in a dropdown.
  * Automatically handles loading states and data fetching.
- * 
+ *
  * @param {AthleteSelectorProps} props - Component props
  * @returns {JSX.Element} Athlete selector dropdown component
  */
 export default function AthleteSelector({
   onAthleteSelect,
-  placeholder = "Select athlete",
+  placeholder = 'Select athlete',
   initialAthleteId = null,
-  containerClassName = "mb-4",
+  containerClassName = 'mb-4',
   teamId = null,
 }: AthleteSelectorProps) {
   // State management
   const [athletes, setAthletes] = useState<Athlete[]>([]);
-  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(
-    initialAthleteId
-  );
+  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(initialAthleteId);
   const [athleteOpen, setAthleteOpen] = useState(false);
   const [loadingAthletes, setLoadingAthletes] = useState(true);
 
@@ -71,8 +69,8 @@ export default function AthleteSelector({
         setLoadingAthletes(true);
         const athleteList: AthleteListItem[] = await getAthletesLite();
 
-        console.log("[AthleteSelector] Fetched athletes:", athleteList.length);
-        console.log("[AthleteSelector] Filtering by teamId:", teamId);
+        console.log('[AthleteSelector] Fetched athletes:', athleteList.length);
+        console.log('[AthleteSelector] Filtering by teamId:', teamId);
 
         let filteredAthletes = athleteList;
 
@@ -80,10 +78,10 @@ export default function AthleteSelector({
         if (teamId) {
           // Fetch team document to get memberIds
           try {
-            const team = await getDocument<Team>(teamId, "teams");
+            const team = await getDocument<Team>(teamId, 'teams');
             const teamMemberIds = team?.memberIds || [];
 
-            console.log("[AthleteSelector] Team memberIds:", teamMemberIds.length);
+            console.log('[AthleteSelector] Team memberIds:', teamMemberIds.length);
 
             // Filter athletes by:
             // 1. Athletes whose teamId matches (can be string or array)
@@ -100,15 +98,9 @@ export default function AthleteSelector({
               return hasTeamId || isTeamMember;
             });
 
-            console.log(
-              "[AthleteSelector] Filtered athletes by team:",
-              filteredAthletes.length
-            );
+            console.log('[AthleteSelector] Filtered athletes by team:', filteredAthletes.length);
           } catch (teamError) {
-            console.error(
-              "[AthleteSelector] Failed to fetch team document:",
-              teamError
-            );
+            console.error('[AthleteSelector] Failed to fetch team document:', teamError);
             // Fallback: filter only by athlete.teamId
             filteredAthletes = athleteList.filter((athlete) => {
               return (
@@ -122,13 +114,13 @@ export default function AthleteSelector({
         // Convert AthleteListItem[] to Athlete[] format
         const athletesData: Athlete[] = filteredAthletes.map((athlete) => ({
           id: athlete.id,
-          name: athlete.name || athlete.displayName || "Unknown Athlete",
+          name: athlete.name || athlete.displayName || 'Unknown Athlete',
         }));
 
-        console.log("[AthleteSelector] Final athletes count:", athletesData.length);
+        console.log('[AthleteSelector] Final athletes count:', athletesData.length);
         setAthletes(athletesData);
       } catch (error) {
-        console.error("[AthleteSelector] Failed to fetch athletes:", error);
+        console.error('[AthleteSelector] Failed to fetch athletes:', error);
         setAthletes([]);
       } finally {
         setLoadingAthletes(false);
@@ -148,7 +140,7 @@ export default function AthleteSelector({
   };
 
   // Debug: Log current state
-  console.log("[AthleteSelector] Render state:", {
+  console.log('[AthleteSelector] Render state:', {
     loadingAthletes,
     athletesCount: athletes.length,
     selectedAthleteId,
@@ -159,13 +151,13 @@ export default function AthleteSelector({
   return (
     <View className={containerClassName}>
       {loadingAthletes ? (
-        <View className="bg-white rounded-xl p-4 border border-gray-200 items-center">
+        <View className="items-center rounded-xl border border-gray-200 bg-white p-4">
           <ActivityIndicator size="small" color="#468189" />
-          <Text className="text-sm text-gray-600 mt-2">Loading athletes...</Text>
+          <Text className="mt-2 text-sm text-gray-600">Loading athletes...</Text>
         </View>
       ) : athletes.length === 0 ? (
-        <View className="bg-white rounded-xl p-4 border border-gray-200">
-          <Text className="text-sm text-gray-600 text-center">
+        <View className="rounded-xl border border-gray-200 bg-white p-4">
+          <Text className="text-center text-sm text-gray-600">
             No athletes available. Please add athletes in the athlete manager.
           </Text>
         </View>
@@ -184,4 +176,3 @@ export default function AthleteSelector({
     </View>
   );
 }
-

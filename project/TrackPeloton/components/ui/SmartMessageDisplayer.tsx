@@ -1,7 +1,7 @@
-import styles from "@/_utils/css";
-import { getCurrentTimeOfDay } from "@/_utils/timeUtils";
-import React from "react";
-import { Text } from "react-native";
+import styles from '@/_utils/css';
+import { getCurrentTimeOfDay } from '@/_utils/timeUtils';
+import React from 'react';
+import { Text } from 'react-native';
 
 export const SmartMessageDisplayer = ({
   name,
@@ -10,14 +10,12 @@ export const SmartMessageDisplayer = ({
   name: string | null;
   isDark: boolean;
 }) => {
+  const timeOfDay = getCurrentTimeOfDay();
+  const displayName = name ?? 'Coach';
+
   return (
-    <Text
-      style={[
-        styles.greetingText,
-        { color: isDark ? "#ffffff" : "#111827" },
-      ]}
-    >
-      Good {getCurrentTimeOfDay()}, {name ?? "Coach"}!
+    <Text style={[styles.greetingText, { color: isDark ? '#ffffff' : '#111827' }]}>
+      {`Good ${timeOfDay}, ${displayName}!`}
     </Text>
   );
 };

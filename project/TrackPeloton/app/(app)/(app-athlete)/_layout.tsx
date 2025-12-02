@@ -19,15 +19,15 @@
  * Context: Relies on AuthContext for user role
  */
 
-import { Tabs } from "expo-router";
-import React, { useState } from "react";
+import { Tabs } from 'expo-router';
+import { useMemo } from 'react';
 
-import { HapticTab } from "@/components/HapticTab";
-import { useSession } from "@/context/authContext";
-import { useTheme } from "@/context/themeContext";
-import { FirebaseAuthUser } from "@/types/authTypes";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { HapticTab } from '@/components/HapticTab';
+import { useSession } from '@/context/authContext';
+import { useTheme } from '@/context/themeContext';
+import { FirebaseAuthUser } from '@/types/authTypes';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 /**
  * TabbedAthleteView - Root wrapper for athlete tab navigation
@@ -36,7 +36,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 export default function TabbedAthleteView() {
   return (
     <GestureHandlerRootView>
-      <AtheleteTabLayout></AtheleteTabLayout>
+      <AtheleteTabLayout />
     </GestureHandlerRootView>
   );
 }
@@ -52,46 +52,54 @@ export default function TabbedAthleteView() {
 function AtheleteTabLayout() {
   const { session } = useSession();
   /** Current user from session (parsed from JSON string) */
-  const [firebaseUser] = useState<FirebaseAuthUser>(
-    JSON.parse(session as string) as FirebaseAuthUser
-  );
+  const firebaseUser = useMemo<FirebaseAuthUser>(() => {
+    try {
+      if (!session) {
+        return { role: 'athlete' } as FirebaseAuthUser;
+      }
+      const parsed = JSON.parse(session);
+      if (!parsed || typeof parsed !== 'object') {
+        return { role: 'athlete' } as FirebaseAuthUser;
+      }
+      return parsed as FirebaseAuthUser;
+    } catch (e) {
+      console.error('[AtheleteTabLayout] Failed to parse session:', e);
+      return { role: 'athlete' } as FirebaseAuthUser;
+    }
+  }, [session]);
 
-    const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
-  const LIGHT_BG = "#ffffff";
-  const DARK_BG = "#000000";
+  const LIGHT_BG = '#ffffff';
+  const DARK_BG = '#000000';
 
-  const activeColor = isDark ? "#ffffff" : "#468189";
-  const inactiveColor = isDark ? "#9ca3af" : "#94a3b8";
+  const activeColor = isDark ? '#ffffff' : '#468189';
+  const inactiveColor = isDark ? '#9ca3af' : '#94a3b8';
 
   return (
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarButton: HapticTab,
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarButton: HapticTab,
 
-          tabBarStyle: {
-            backgroundColor: isDark ? DARK_BG : LIGHT_BG,
-            borderTopWidth: 0,
-            height: 65,
-          },
+        tabBarStyle: {
+          backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+          borderTopWidth: 0,
+          height: 65,
+        },
 
-          tabBarActiveTintColor: activeColor,
-          tabBarInactiveTintColor: inactiveColor,
-        }}
-      >
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
+      }}
+    >
       {/* Home Tab - Athlete dashboard with upcoming sessions */}
       <Tabs.Screen
         name="home"
         options={{
-          title: "Home",
+          title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="home"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="home" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
@@ -99,13 +107,9 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
-          title: "Calendar",
+          title: 'Calendar',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="calendar"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="calendar" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
@@ -113,7 +117,7 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="performance"
         options={{
-          title: "Performance",
+          title: 'Performance',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -127,7 +131,7 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: "Chat",
+          title: 'Chat',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -141,26 +145,23 @@ function AtheleteTabLayout() {
       <Tabs.Screen
         name="signUpAsCoach"
         options={{
-          title: "Sign Up",
+          title: 'Sign Up',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="user-plus"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="user-plus" color={focused ? activeColor : inactiveColor} />
           ),
-          tabBarStyle: {
-            display: firebaseUser.role === "coach" ? "none" : "flex",
-            backgroundColor: isDark ? DARK_BG : LIGHT_BG,
-          },
-          href: firebaseUser.role === "coach" ? null : undefined,
+          tabBarStyle:
+            firebaseUser?.role === 'coach'
+              ? { display: 'none' }
+              : {
+                  backgroundColor: isDark ? DARK_BG : LIGHT_BG,
+                  borderTopWidth: 0,
+                  height: 65,
+                },
+          href: firebaseUser?.role === 'coach' ? null : undefined,
         }}
       />
 
-      <Tabs.Screen
-        name="connectDevice"
-        options={{ href: null }}
-      />
+      <Tabs.Screen name="connectDevice" options={{ href: null }} />
     </Tabs>
   );
 }

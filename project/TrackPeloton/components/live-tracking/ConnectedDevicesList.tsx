@@ -1,11 +1,16 @@
-import { liveTrackingStyles } from "@/_utils/css";
-import * as Sentry from "@sentry/react-native";
-import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { liveTrackingStyles } from '@/_utils/css';
+import * as Sentry from '@sentry/react-native';
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+
+interface BLEDevice {
+  id: string;
+  name: string;
+}
 
 interface ConnectedDevicesListProps {
-  devices: any[];
-  onDisconnect: (device: any) => void;
+  devices: BLEDevice[];
+  onDisconnect: (device: BLEDevice) => void;
   onAddSensor: () => void;
   onDisconnectAll: () => void;
 }
@@ -16,12 +21,12 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
   onAddSensor,
   onDisconnectAll,
 }) => {
-  const handleDisconnect = async (device: any) => {
+  const handleDisconnect = async (device: BLEDevice) => {
     try {
       await onDisconnect(device);
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { component: "ConnectedDevicesList", action: "disconnect" },
+        tags: { component: 'ConnectedDevicesList', action: 'disconnect' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
     }
@@ -32,7 +37,7 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
       await onDisconnectAll();
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { component: "ConnectedDevicesList", action: "disconnectAll" },
+        tags: { component: 'ConnectedDevicesList', action: 'disconnectAll' },
         extra: { deviceCount: devices.length },
       });
     }
@@ -41,23 +46,16 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
   return (
     <View style={liveTrackingStyles.connectedContainer}>
       <View style={liveTrackingStyles.connectedHeader}>
-        <Text style={liveTrackingStyles.connectedTitle}>
-          Connected Devices ({devices.length})
-        </Text>
+        <Text style={liveTrackingStyles.connectedTitle}>Connected Devices ({devices.length})</Text>
         <View style={liveTrackingStyles.headerButtons}>
-          <TouchableOpacity
-            style={liveTrackingStyles.addButton}
-            onPress={onAddSensor}
-          >
+          <TouchableOpacity style={liveTrackingStyles.addButton} onPress={onAddSensor}>
             <Text style={liveTrackingStyles.addButtonText}>+ Add Sensor</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={liveTrackingStyles.disconnectButton}
             onPress={handleDisconnectAll}
           >
-            <Text style={liveTrackingStyles.disconnectButtonText}>
-              Disconnect All
-            </Text>
+            <Text style={liveTrackingStyles.disconnectButtonText}>Disconnect All</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -70,9 +68,7 @@ const ConnectedDevicesList: React.FC<ConnectedDevicesListProps> = ({
               style={liveTrackingStyles.disconnectBtn}
               onPress={() => handleDisconnect(device)}
             >
-              <Text style={liveTrackingStyles.disconnectBtnText}>
-                Disconnect
-              </Text>
+              <Text style={liveTrackingStyles.disconnectBtnText}>Disconnect</Text>
             </TouchableOpacity>
           </View>
         ))}
