@@ -22,7 +22,9 @@ import { Icon } from "@/components/ui/icon";
 import { DB } from "@/firebase/firestoreFunctions";
 import { useBluetooth } from "@/hooks/useBluetooth";
 import { useDeviceMonitoring } from "@/hooks/useDeviceMonitoring";
+import { useLiveDataSync } from "@/hooks/useLiveDataSync";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
+import { useSession } from "@/context/authContext";
 import { addDoc, collection } from "@react-native-firebase/firestore";
 import * as Sentry from "@sentry/react-native";
 import { Pause, Play, RefreshCw } from "lucide-react-native";
@@ -44,6 +46,10 @@ import {
  * @returns {JSX.Element} Device connection interface
  */
 export default function ConnectDevice() {
+  // Get authenticated user ID
+  const { userData } = useSession();
+  const athleteId = userData?.id || null;
+
   // Bluetooth device management
   const {
     devices,
@@ -66,6 +72,29 @@ export default function ConnectDevice() {
   // UI state management
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [paused, setPaused] = useState(false);
+
+  // Calculate distance from speed and time for live data
+  const calculateDistance = (speed: number, duration: number): number => {
+    // Distance (km) = Speed (km/h) × Time (hours)
+    // Time in seconds, so divide by 3600 to get hours
+    return parseFloat((speed * (duration / 3600)).toFixed(2));
+  };
+
+  // Sync live data to Firebase every second (supports 20+ concurrent users)
+  // Calculate distance from speed and time for real-time updates
+  const liveDataWithDistance = {
+    ...liveData,
+    distance: calculateDistance(liveData.speed, liveData.timeDuration),
+  };
+
+  const { isSyncing, error: syncError } = useLiveDataSync({
+    athleteId,
+    liveData: liveDataWithDistance,
+    isActive: isSessionActive && connectedDevices.length > 0,
+    paused: paused,
+    updateInterval: 1000, // 1 second as requested
+    debug: __DEV__, // Enable debug logging in development
+  });
   const pausedRef = useRef(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const fadeAnim = useState(new Animated.Value(0))[0];
