@@ -19,11 +19,12 @@
 import ConnectedDevicesList from "@/components/live-tracking/ConnectedDevicesList";
 import DeviceModal from "@/components/live-tracking/DeviceModal";
 import { Icon } from "@/components/ui/icon";
+import { useSession } from "@/context/authContext";
 import { DB } from "@/firebase/firestoreFunctions";
 import { useBluetooth } from "@/hooks/useBluetooth";
 import { useDeviceMonitoring } from "@/hooks/useDeviceMonitoring";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
-import { addDoc, collection } from "@react-native-firebase/firestore";
+import { addDoc, collection, Timestamp } from "@react-native-firebase/firestore";
 import * as Sentry from "@sentry/react-native";
 import { Pause, Play, RefreshCw } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -62,6 +63,9 @@ export default function ConnectDevice() {
   // Session timing
   const { elapsedTime, startSession, stopSession, isSessionActive } =
     useSessionTimer();
+
+  // Get current user
+  const { userData } = useSession();
 
   // UI state management
   const [showDeviceModal, setShowDeviceModal] = useState(false);
@@ -382,8 +386,22 @@ export default function ConnectDevice() {
         (speedAvg * (durationSeconds / 3600)).toFixed(2)
       );
 
+      // Get userId from userData (Firestore document ID, not Firebase Auth UID)
+      const userId = userData?.id;
+      
+      if (!userId) {
+        Alert.alert(
+          "Error",
+          "User data not available. Please ensure you're logged in."
+        );
+        return;
+      }
+
+      console.log("[ConnectDevice] Saving session with userId:", userId);
+
       const payload = {
         sessionTitle: "Personal Training Session",
+        userId: userId,
         metrics: {
           heartRate: hrAvg,
           cadence: cadenceAvg,
@@ -393,10 +411,12 @@ export default function ConnectDevice() {
           durationSeconds,
         },
         deviceCount: connectedDevices.length,
-        startedAt: sessionStartTime ? new Date(sessionStartTime) : null,
-        endedAt,
-        createdAt: new Date(),
+        startedAt: sessionStartTime ? Timestamp.fromDate(new Date(sessionStartTime)) : null,
+        endedAt: Timestamp.fromDate(endedAt),
+        createdAt: Timestamp.now(),
       };
+
+      console.log("[ConnectDevice] Payload:", payload);
 
       // Save to Firestore
       await addDoc(collection(DB, "sessionSummaries"), payload);
