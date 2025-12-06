@@ -1,14 +1,17 @@
-import { liveTrackingStyles } from "@/_utils/css";
-import * as Sentry from "@sentry/react-native";
-import React from "react";
-import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { liveTrackingStyles } from '@/_utils/css';
+import * as Sentry from '@sentry/react-native';
+import React from 'react';
+import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+
+// Device type from react-native-ble-plx
+type Device = import('react-native-ble-plx').Device;
 
 interface DeviceModalProps {
   visible: boolean;
-  devices: any[];
+  devices: Device[];
   isScanning: boolean;
   onClose: () => void;
-  onConnectDevice: (device: any) => void;
+  onConnectDevice: (device: Device) => void;
 }
 
 const DeviceModal: React.FC<DeviceModalProps> = ({
@@ -18,46 +21,34 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
   onClose,
   onConnectDevice,
 }) => {
-  const handleConnect = (device: any) => {
+  const handleConnect = (device: Device) => {
     try {
       onConnectDevice(device);
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { component: "DeviceModal", action: "connect" },
+        tags: { component: 'DeviceModal', action: 'connect' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
     }
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View style={liveTrackingStyles.modalOverlay}>
         <View style={liveTrackingStyles.modalContainer}>
           <View style={liveTrackingStyles.modalHeader}>
-            <Text style={liveTrackingStyles.modalTitle}>
-              Select Device to Connect
-            </Text>
-            <TouchableOpacity
-              onPress={onClose}
-              style={liveTrackingStyles.closeButton}
-            >
+            <Text style={liveTrackingStyles.modalTitle}>Select Device to Connect</Text>
+            <TouchableOpacity onPress={onClose} style={liveTrackingStyles.closeButton}>
               <Text style={liveTrackingStyles.closeButtonText}>✕</Text>
             </TouchableOpacity>
           </View>
 
           <View style={liveTrackingStyles.modalContent}>
             <Text style={liveTrackingStyles.scanStatusText}>
-              {isScanning
-                ? "Scanning for Bluetooth devices..."
-                : "Scan completed"}
+              {isScanning ? 'Scanning for Bluetooth devices...' : 'Scan completed'}
             </Text>
             <Text style={liveTrackingStyles.deviceCountText}>
-              Found {devices.length} device{devices.length !== 1 ? "s" : ""}
+              Found {devices.length} device{devices.length !== 1 ? 's' : ''}
             </Text>
 
             {devices.length > 0 ? (
@@ -70,19 +61,15 @@ const DeviceModal: React.FC<DeviceModalProps> = ({
                   >
                     <View style={liveTrackingStyles.modalDeviceInfo}>
                       <Text style={liveTrackingStyles.modalDeviceName}>
-                        {device.name || "Unknown Device"}
+                        {device.name || 'Unknown Device'}
                       </Text>
-                      <Text style={liveTrackingStyles.modalDeviceId}>
-                        ID: {device.id}
-                      </Text>
+                      <Text style={liveTrackingStyles.modalDeviceId}>ID: {device.id}</Text>
                     </View>
                     <TouchableOpacity
                       style={liveTrackingStyles.modalConnectButton}
                       onPress={() => handleConnect(device)}
                     >
-                      <Text style={liveTrackingStyles.modalConnectButtonText}>
-                        Connect
-                      </Text>
+                      <Text style={liveTrackingStyles.modalConnectButtonText}>Connect</Text>
                     </TouchableOpacity>
                   </TouchableOpacity>
                 ))}

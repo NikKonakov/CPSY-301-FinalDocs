@@ -1,11 +1,11 @@
-import styles from "@/_utils/css";
-import React from "react";
-import { Text, TextInput, View } from "react-native";
+import styles from '@/_utils/css';
+import React from 'react';
+import { Text, TextInput, View } from 'react-native';
 
 type SessionCardTextInputComponentProps = {
   title: string;
-  value: any;
-  onChangeText: React.Dispatch<React.SetStateAction<any>>;
+  value: string;
+  onChangeText: React.Dispatch<React.SetStateAction<string>>;
   isMultiline?: boolean;
 };
 
@@ -17,7 +17,7 @@ const SessionCardTextInputComponent = ({
 }: SessionCardTextInputComponentProps) => {
   return (
     <View>
-      <Text>{title + ":"}</Text>
+      <Text>{title + ':'}</Text>
       <TextInput
         style={styles.modalContentInput}
         value={value}
@@ -26,7 +26,7 @@ const SessionCardTextInputComponent = ({
         //TODO: Understand what these options do!
         //for number of lines, it's ternary operator that decides amount of lines based on isMultiline prop
         numberOfLines={isMultiline ? 4 : 1}
-        textAlignVertical={isMultiline ? "top" : "center"}
+        textAlignVertical={isMultiline ? 'top' : 'center'}
       ></TextInput>
     </View>
   );

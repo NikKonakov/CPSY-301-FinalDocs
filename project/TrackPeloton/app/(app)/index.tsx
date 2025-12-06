@@ -1,21 +1,21 @@
-import styles from "@/_utils/css";
-import { getRandomGreeting } from "@/_utils/randomGreeting";
-import GreetingRow from "@/components/GreetingRow";
-import { SessionCardProps } from "@/components/SessionCard";
-import { SessionCardMapperByDate } from "@/components/SessionCardMapper";
-import SessionFilters from "@/components/SessionFilters";
-import { useSession } from "@/context/authContext";
+import styles from '@/_utils/css';
+import { getRandomGreeting } from '@/_utils/randomGreeting';
+import GreetingRow from '@/components/GreetingRow';
+import { SessionCardProps } from '@/components/SessionCard';
+import { SessionCardMapperByDate } from '@/components/SessionCardMapper';
+import SessionFilters from '@/components/SessionFilters';
+import { useSession } from '@/context/authContext';
 import firestore, {
   collection,
   FirebaseFirestoreTypes,
   onSnapshot,
   query,
   where,
-} from "@react-native-firebase/firestore";
-import { GoogleSignin, User } from "@react-native-google-signin/google-signin";
-import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, Text, View } from "react-native";
+} from '@react-native-firebase/firestore';
+import { GoogleSignin, User } from '@react-native-google-signin/google-signin';
+import { router } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { SafeAreaView, ScrollView, Text, View } from 'react-native';
 
 // Define Firestore DB instance
 const DB = firestore();
@@ -41,23 +41,25 @@ const isNext7Days = (d: Date) => {
 function mapFS(
   doc: FirebaseFirestoreTypes.QueryDocumentSnapshot
 ): SessionCardProps & { meta?: { eventId?: string }; teamName?: string } {
-  const d: any = doc.data();
-  const start = d?.startAt?.toDate?.() as Date | undefined;
-  const end = d?.endAt?.toDate?.() as Date | undefined;
+  const d = doc.data();
+  const startAt = d?.startAt as FirebaseFirestoreTypes.Timestamp | undefined;
+  const endAt = d?.endAt as FirebaseFirestoreTypes.Timestamp | undefined;
+  const start = startAt?.toDate() as Date | undefined;
+  const end = endAt?.toDate() as Date | undefined;
 
   return {
-    cardTitle: d?.title,
+    cardTitle: String(d?.title ?? ''),
     time: { startTime: start ?? new Date(), endTime: end ?? new Date() },
     location: d?.location
       ? { locationName: String(d.location), latitude: 0, longitude: 0 }
-      : { locationName: "", latitude: 0, longitude: 0 },
-    coachNote: d?.coachNote ?? "",
+      : { locationName: '', latitude: 0, longitude: 0 },
+    coachNote: String(d?.coachNote ?? ''),
     timeFormat: 24,
     permissionLevel: 3,
     isTracking: false,
-    teamName: d?.teamName,
-    teamColor: d?.teamColor ?? d?.color,
-    meta: { eventId: d?.eventId },
+    teamName: String(d?.teamName ?? ''),
+    teamColor: String(d?.teamColor ?? d?.color ?? ''),
+    meta: { eventId: String(d?.eventId ?? '') },
   };
 }
 
@@ -65,14 +67,12 @@ export default function HomeScreen() {
   useSession();
 
   // Safe mock for initial render
-  const [userData] = useState<User>(
-    GoogleSignin.getCurrentUser() as User
-  );
-  const [greeting] = useState<string>(getRandomGreeting("admin"));
+  const [userData] = useState<User>(GoogleSignin.getCurrentUser() as User);
+  const [greeting] = useState<string>(getRandomGreeting('admin'));
 
   // Firestore-driven cards
   const [cards, setCards] = useState<SessionCardProps[]>([]);
-  const [filter, setFilter] = useState<"TODAY" | "WEEK">("WEEK");
+  const [filter, setFilter] = useState<'TODAY' | 'WEEK'>('WEEK');
 
   const [now, setNow] = useState(new Date());
   useEffect(() => {
@@ -93,10 +93,7 @@ export default function HomeScreen() {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const q = query(
-      collection(DB, "teamSessions"),
-      where("createdBy", "==", uid)
-    );
+    const q = query(collection(DB, 'teamSessions'), where('createdBy', '==', uid));
 
     const unsub = onSnapshot(
       q,
@@ -107,23 +104,18 @@ export default function HomeScreen() {
           .filter((c: SessionCardProps) => {
             const start =
               c?.time?.startTime &&
-              new Date(
-                c.time.startTime instanceof Date
-                  ? c.time.startTime
-                  : c.time.startTime
-              );
+              new Date(c.time.startTime instanceof Date ? c.time.startTime : c.time.startTime);
             return start && start >= startOfToday;
           })
           .sort(
             (a: SessionCardProps, b: SessionCardProps) =>
-              new Date(a.time.startTime).getTime() -
-              new Date(b.time.startTime).getTime()
+              new Date(a.time.startTime).getTime() - new Date(b.time.startTime).getTime()
           );
 
         setCards(filtered);
       },
       (err) => {
-        console.warn("[home sessions] listen error:", err);
+        console.warn('[home sessions] listen error:', err);
         setCards([]);
       }
     );
@@ -134,33 +126,29 @@ export default function HomeScreen() {
   // UI filter (Today / This Week)
   const filteredCards = useMemo(() => {
     if (!cards?.length) return [];
-    if (filter === "TODAY") {
-      return cards.filter(
-        (c) => c?.time?.startTime && isToday(new Date(c.time.startTime))
-      );
+    if (filter === 'TODAY') {
+      return cards.filter((c) => c?.time?.startTime && isToday(new Date(c.time.startTime)));
     }
     // "WEEK"
-    return cards.filter(
-      (c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime))
-    );
+    return cards.filter((c) => c?.time?.startTime && isNext7Days(new Date(c.time.startTime)));
   }, [cards, filter]);
 
-  const startTracking = (card: any) => {
+  const startTracking = (card: SessionCardProps & { id?: string }) => {
     const start = card?.time?.startTime ? new Date(card.time.startTime) : null;
     if (!start) return;
     const eventId = card?.meta?.eventId;
     const sessionTitle = card?.cardTitle;
     router.push({
-      pathname: "/(app)/(app-coach)/performance",
+      pathname: '/(app)/(app-coach)/performance',
       params: eventId ? { sessionId: eventId } : {},
     });
   };
 
-  const openInCalendar = (card: any) => {
+  const openInCalendar = (card: SessionCardProps) => {
     const eventId = card?.meta?.eventId;
     if (!eventId) return;
     router.push({
-      pathname: "/calendar",
+      pathname: '/calendar',
       params: { focusEventId: eventId },
     });
   };
@@ -169,13 +157,13 @@ export default function HomeScreen() {
     return filteredCards.map((c) => {
       const start = c?.time?.startTime ? new Date(c.time.startTime) : null;
       const suffix = start
-        ? ` • ${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
-        : "";
+        ? ` • ${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+        : '';
       return {
         ...c,
-        meta: (c as any).meta,
-        teamName: (c as any).teamName,
-        teamColor: (c as any).teamColor,
+        meta: 'meta' in c ? (c as { meta?: { eventId?: string } }).meta : undefined,
+        teamName: 'teamName' in c ? (c as { teamName?: string }).teamName : undefined,
+        teamColor: 'teamColor' in c ? (c as { teamColor?: string }).teamColor : undefined,
         cardTitle: `${c.cardTitle}${suffix}`,
         isTracking: start ? isInTrackingWindow(start, now) : false, // activate tracking if within 30 min
       };
@@ -183,7 +171,7 @@ export default function HomeScreen() {
   }, [filteredCards, now]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.topContainer}>
           <GreetingRow
@@ -192,16 +180,12 @@ export default function HomeScreen() {
             greeting={greeting}
             isDark={false}
           />
-          <SessionFilters
-            value={filter}
-            onChange={setFilter}
-            count={filteredCards.length}
-          />
+          <SessionFilters value={filter} onChange={setFilter} count={filteredCards.length} />
 
           {cardsForUI.length ? (
             <SessionCardMapperByDate
               childrenProps={{
-                title: "Upcoming Sessions",
+                title: 'Upcoming Sessions',
                 sessionCards: cardsForUI,
                 onStartTracking: startTracking,
                 onOpenCalendar: openInCalendar,
@@ -210,9 +194,7 @@ export default function HomeScreen() {
           ) : (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyTitle}>No sessions found</Text>
-              <Text style={styles.emptyDesc}>
-                Create a session from the Calendar.
-              </Text>
+              <Text style={styles.emptyDesc}>Create a session from the Calendar.</Text>
             </View>
           )}
         </View>

@@ -1,4 +1,4 @@
-import { useSession } from "@/context/authContext";
+import { useSession } from '@/context/authContext';
 import {
   addDocument,
   addMemberToTeam,
@@ -7,14 +7,14 @@ import {
   getTeamsByCoachOrMemberIds,
   removeMemberFromTeam,
   updateDocument,
-} from "@/firebase/firestoreFunctions";
-import styles from "@/styles/athlete-manager.style";
-import { AthleteListItem } from "@/types/athleteTypes";
-import { FirebaseAuthUser } from "@/types/authTypes";
-import { Team } from "@/types/teamsTypes";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Timestamp } from "@react-native-firebase/firestore/lib/modular/Timestamp";
-import React, { useEffect, useMemo, useState } from "react";
+} from '@/firebase/firestoreFunctions';
+import styles from '@/styles/athlete-manager.style';
+import { AthleteListItem } from '@/types/athleteTypes';
+import { FirebaseAuthUser } from '@/types/authTypes';
+import { Team } from '@/types/teamsTypes';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Timestamp } from '@react-native-firebase/firestore/lib/modular/Timestamp';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -24,21 +24,27 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from "react-native";
+} from 'react-native';
 
 export default function AthleteManagerScreen() {
   //Session user
   const { session } = useSession();
-  const [sessionUser] = useState<FirebaseAuthUser>(
-    JSON.parse(session as string) as FirebaseAuthUser
-  );
+  const sessionUser = React.useMemo<FirebaseAuthUser | null>(() => {
+    try {
+      if (!session) return null;
+      return JSON.parse(session) as FirebaseAuthUser;
+    } catch (e) {
+      console.error('[AthleteManagerScreen] Failed to parse session:', e);
+      return null;
+    }
+  }, [session]);
 
   // Teams
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   // Team color options (Add more colors later)
-  const PALETTE = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd"];
+  const PALETTE = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd'];
   // #1f77b4: blue
   // #ff7f0e: orange
   // #2ca02c: green
@@ -47,15 +53,15 @@ export default function AthleteManagerScreen() {
 
   // Create Team modal
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newTeamName, setNewTeamName] = useState("");
-  const [newTeamColor, setNewTeamColor] = useState<string>("#031926");
-  const [newTeamDesc, setNewTeamDesc] = useState<string>("");
+  const [newTeamName, setNewTeamName] = useState('');
+  const [newTeamColor, setNewTeamColor] = useState<string>('#031926');
+  const [newTeamDesc, setNewTeamDesc] = useState<string>('');
 
   // Edit mode
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState("");
-  const [editingColor, setEditingColor] = useState<string>("#031926");
-  const [editingDesc, setEditingDesc] = useState<string>("");
+  const [editingName, setEditingName] = useState('');
+  const [editingColor, setEditingColor] = useState<string>('#031926');
+  const [editingDesc, setEditingDesc] = useState<string>('');
 
   // Members
   const [allAthletes, setAllAthletes] = useState<AthleteListItem[]>([]);
@@ -69,9 +75,7 @@ export default function AthleteManagerScreen() {
     if (!selectedTeamId) return [];
 
     const byUserTeamId = allAthletes.filter((a) =>
-      Array.isArray(a.teamId)
-        ? a.teamId.includes(selectedTeamId)
-        : a.teamId === selectedTeamId
+      Array.isArray(a.teamId) ? a.teamId.includes(selectedTeamId) : a.teamId === selectedTeamId
     );
     const memberIdSet = new Set(selectedTeam?.memberIds ?? []);
     const byTeamMemberIds = allAthletes.filter((a) => memberIdSet.has(a.id));
@@ -108,10 +112,9 @@ export default function AthleteManagerScreen() {
 
   // ---- Firestore: Teams ----
   async function reloadTeams() {
-    const candidateIds: string[] = [
-      sessionUser?.id,
-      sessionUser?.user?.id,
-    ].filter(Boolean) as string[];
+    const candidateIds: string[] = [sessionUser?.id, sessionUser?.user?.id].filter(
+      Boolean
+    ) as string[];
 
     const list = await getTeamsByCoachOrMemberIds(candidateIds);
     setTeams(list);
@@ -121,11 +124,11 @@ export default function AthleteManagerScreen() {
   async function createTeam() {
     const name = newTeamName.trim();
     if (!name) {
-      Alert.alert("Team name required", "Please enter a team name.");
+      Alert.alert('Team name required', 'Please enter a team name.');
       return;
     }
     if (!newTeamColor) {
-      Alert.alert("Pick a color", "Please select a team color.");
+      Alert.alert('Pick a color', 'Please select a team color.');
       return;
     }
 
@@ -133,21 +136,21 @@ export default function AthleteManagerScreen() {
 
     await addDocument(
       {
-        id: "",
+        id: '',
         name,
         color: newTeamColor,
-        description: newTeamDesc || "",
+        description: newTeamDesc || '',
         coachId,
         memberIds: [],
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
       },
-      "teams"
+      'teams'
     );
 
-    setNewTeamName("");
-    setNewTeamColor("");
-    setNewTeamDesc("");
+    setNewTeamName('');
+    setNewTeamColor('');
+    setNewTeamDesc('');
     setShowCreateModal(false);
     await reloadTeams();
   }
@@ -155,8 +158,8 @@ export default function AthleteManagerScreen() {
   function startEdit(team: Team) {
     setEditingTeamId(team.id);
     setEditingName(team.name);
-    setEditingColor(team.color ?? "#031926");
-    setEditingDesc(team.description ?? "");
+    setEditingColor(team.color ?? '#031926');
+    setEditingDesc(team.description ?? '');
   }
 
   async function saveEdit(teamId: string) {
@@ -168,10 +171,10 @@ export default function AthleteManagerScreen() {
         id: teamId,
         name,
         color: editingColor,
-        description: editingDesc || "",
+        description: editingDesc || '',
         updatedAt: Timestamp.now(),
       },
-      "teams"
+      'teams'
     );
 
     cancelEdit();
@@ -180,56 +183,46 @@ export default function AthleteManagerScreen() {
 
   function cancelEdit() {
     setEditingTeamId(null);
-    setEditingName("");
+    setEditingName('');
   }
 
   async function removeTeamFromFirestore(teamId: string) {
-    Alert.alert(
-      "Delete team?",
-      "This will remove the team and unassign its athletes.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              const { updatedCount } = await deleteTeamAndUnassignMembers(
-                teamId,
-                {
-                  userCollectionName: "authUsers",
-                  teamCollectionName: "teams",
-                  userTeamIdField: "teamId",
-                  autoTimestampUpdatedAt: true,
-                }
-              );
+    Alert.alert('Delete team?', 'This will remove the team and unassign its athletes.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const { updatedCount } = await deleteTeamAndUnassignMembers(teamId, {
+              userCollectionName: 'authUsers',
+              teamCollectionName: 'teams',
+              userTeamIdField: 'teamId',
+              autoTimestampUpdatedAt: true,
+            });
 
-              if (selectedTeamId === teamId) {
-                setSelectedTeamId(null);
-                setShowTeamModal(false);
-                setShowUnassignedPanel(false);
-              }
-
-              await Promise.all([reloadTeams(), reloadAllAthletes()]);
-            } catch (e) {
-              console.error("Failed to delete team & unassign members", e);
-              Alert.alert(
-                "Error",
-                "Failed to delete the team. Please try again."
-              );
+            if (selectedTeamId === teamId) {
+              setSelectedTeamId(null);
+              setShowTeamModal(false);
+              setShowUnassignedPanel(false);
             }
-          },
+
+            await Promise.all([reloadTeams(), reloadAllAthletes()]);
+          } catch (e) {
+            console.error('Failed to delete team & unassign members', e);
+            Alert.alert('Error', 'Failed to delete the team. Please try again.');
+          }
         },
-      ]
-    );
+      },
+    ]);
   }
 
   async function reloadAllAthletes() {
     setLoadingMembers(true);
     try {
       const list = await getAthletesLite({
-        collectionName: "authUsers",
-        roleField: "role",
+        collectionName: 'authUsers',
+        roleField: 'role',
       });
       setAllAthletes(list);
     } finally {
@@ -245,7 +238,7 @@ export default function AthleteManagerScreen() {
     onChange: (c: string) => void;
   }) {
     return (
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
         {PALETTE.map((c) => (
           <TouchableOpacity
             key={c}
@@ -256,7 +249,7 @@ export default function AthleteManagerScreen() {
               borderRadius: 14,
               backgroundColor: c, // circle with the selected color
               borderWidth: value === c ? 2 : 0,
-              borderColor: "#031926", // when selected, show border
+              borderColor: '#031926', // when selected, show border
             }}
           />
         ))}
@@ -270,7 +263,7 @@ export default function AthleteManagerScreen() {
     await Promise.all([
       updateDocument(
         { id: userId, teamId: selectedTeamId, updatedAt: Timestamp.now() },
-        "authUsers"
+        'authUsers'
       ),
       addMemberToTeam(selectedTeamId, userId),
     ]);
@@ -282,10 +275,7 @@ export default function AthleteManagerScreen() {
     if (!selectedTeamId) return;
 
     await Promise.all([
-      updateDocument(
-        { id: userId, teamId: null, updatedAt: Timestamp.now() },
-        "authUsers"
-      ),
+      updateDocument({ id: userId, teamId: null, updatedAt: Timestamp.now() }, 'authUsers'),
       removeMemberFromTeam(selectedTeamId, userId),
     ]);
     await Promise.all([reloadAllAthletes(), reloadTeams()]);
@@ -315,10 +305,7 @@ export default function AthleteManagerScreen() {
       {/* Title + Add row */}
       <View style={styles.headerTitleWrap}>
         <Text style={styles.headerTitle}>Your Teams</Text>
-        <TouchableOpacity
-          onPress={() => setShowCreateModal(true)}
-          style={styles.headerAddBtn}
-        >
+        <TouchableOpacity onPress={() => setShowCreateModal(true)} style={styles.headerAddBtn}>
           <Text style={styles.headerAddText}>＋</Text>
         </TouchableOpacity>
       </View>
@@ -348,29 +335,19 @@ export default function AthleteManagerScreen() {
                     />
 
                     <Text style={styles.modalLabel}>Team color</Text>
-                    <ColorPalette
-                      value={editingColor}
-                      onChange={setEditingColor}
-                    />
+                    <ColorPalette value={editingColor} onChange={setEditingColor} />
 
                     <Text style={styles.modalLabel}>Description</Text>
                     <TextInput
                       value={editingDesc}
                       onChangeText={setEditingDesc}
                       placeholder="Team description"
-                      style={[
-                        styles.teamNameInput,
-                        { height: 80, textAlignVertical: "top" },
-                      ]}
+                      style={[styles.teamNameInput, { height: 80, textAlignVertical: 'top' }]}
                       multiline
                     />
 
                     <View style={styles.editBtnsRow}>
-                      <TinyBtn
-                        label="Save"
-                        kind="filled"
-                        onPress={() => saveEdit(item.id)}
-                      />
+                      <TinyBtn label="Save" kind="filled" onPress={() => saveEdit(item.id)} />
                       <TinyBtn
                         label="Delete"
                         kind="filled"
@@ -384,44 +361,31 @@ export default function AthleteManagerScreen() {
                   <View
                     style={[
                       styles.teamRow,
-                      { alignItems: "center", justifyContent: "space-between" },
+                      { alignItems: 'center', justifyContent: 'space-between' },
                     ]}
                   >
                     <TouchableOpacity
                       onPress={() => setSelectedTeamId(item.id)}
-                      style={[
-                        styles.teamNameTap,
-                        { flexDirection: "row", alignItems: "center" },
-                      ]}
+                      style={[styles.teamNameTap, { flexDirection: 'row', alignItems: 'center' }]}
                     >
                       <View
                         style={{
                           width: 10,
                           height: 10,
                           borderRadius: 5,
-                          backgroundColor: item.color ?? "#031926",
+                          backgroundColor: item.color ?? '#031926',
                           marginRight: 8,
                         }}
                       />
-                      <Text
-                        style={styles.teamNameText}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                      >
+                      <Text style={styles.teamNameText} numberOfLines={1} ellipsizeMode="tail">
                         {item.name}
                       </Text>
                     </TouchableOpacity>
 
                     <View
-                      style={[
-                        styles.tinyBtnsRow,
-                        { flexShrink: 0, flexDirection: "row", gap: 8 },
-                      ]}
+                      style={[styles.tinyBtnsRow, { flexShrink: 0, flexDirection: 'row', gap: 8 }]}
                     >
-                      <TinyBtn
-                        label="View team"
-                        onPress={() => openTeamModal(item.id)}
-                      />
+                      <TinyBtn label="View team" onPress={() => openTeamModal(item.id)} />
                       <TinyBtn label="Edit" onPress={() => startEdit(item)} />
                     </View>
                   </View>
@@ -451,39 +415,28 @@ export default function AthleteManagerScreen() {
 
             {/* Team color */}
             <Text style={styles.modalLabel}>Team color</Text>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <ColorPalette value={newTeamColor} onChange={setNewTeamColor} />
             </View>
 
             {/* Description (optional) */}
-            <Text style={[styles.modalLabel, { marginTop: 12 }]}>
-              Description (optional)
-            </Text>
+            <Text style={[styles.modalLabel, { marginTop: 12 }]}>Description (optional)</Text>
             <TextInput
               value={newTeamDesc}
               onChangeText={setNewTeamDesc}
-              style={[
-                styles.modalInput,
-                { height: 80, textAlignVertical: "top" },
-              ]}
+              style={[styles.modalInput, { height: 80, textAlignVertical: 'top' }]}
               multiline
             />
 
             {/* Actions */}
             <View style={styles.modalBtnsRow}>
-              <TouchableOpacity
-                onPress={() => setShowCreateModal(false)}
-                style={styles.btnOutline}
-              >
+              <TouchableOpacity onPress={() => setShowCreateModal(false)} style={styles.btnOutline}>
                 <Text style={styles.btnOutlineText}>Cancel</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={createTeam}
-                style={[
-                  styles.btnFilled,
-                  { opacity: newTeamName.trim() ? 1 : 0.4 },
-                ]}
+                style={[styles.btnFilled, { opacity: newTeamName.trim() ? 1 : 0.4 }]}
                 disabled={!newTeamName.trim()}
               >
                 <Text style={styles.btnFilledText}>Create</Text>
@@ -499,24 +452,15 @@ export default function AthleteManagerScreen() {
           <View style={styles.sheetCard}>
             {/* Modal header */}
             <View style={styles.sheetHeaderRow}>
-              <Text style={styles.sheetTitle}>
-                {selectedTeam ? selectedTeam.name : "Team"}
-              </Text>
-              <TouchableOpacity
-                onPress={closeTeamModal}
-                style={styles.sheetCloseBtn}
-              >
-                <MaterialCommunityIcons
-                  name="close"
-                  size={24}
-                  color="#031926"
-                />
+              <Text style={styles.sheetTitle}>{selectedTeam ? selectedTeam.name : 'Team'}</Text>
+              <TouchableOpacity onPress={closeTeamModal} style={styles.sheetCloseBtn}>
+                <MaterialCommunityIcons name="close" size={24} color="#031926" />
               </TouchableOpacity>
             </View>
             <View>
               <Text style={styles.sectionTitle}>Description</Text>
               <Text style={[styles.emptyText, { marginBottom: 12 }]}>
-                {selectedTeam?.description || "No description provided."}
+                {selectedTeam?.description || 'No description provided.'}
               </Text>
             </View>
 
@@ -532,10 +476,7 @@ export default function AthleteManagerScreen() {
                   ItemSeparatorComponent={() => <View style={styles.sep8} />}
                   renderItem={({ item }) => (
                     <MemberRow item={item}>
-                      <TinyIconBtn
-                        icon="minus"
-                        onPress={() => unassignAthlete(item.id)}
-                      />
+                      <TinyIconBtn icon="minus" onPress={() => unassignAthlete(item.id)} />
                     </MemberRow>
                   )}
                 />
@@ -553,22 +494,15 @@ export default function AthleteManagerScreen() {
                     <FlatList
                       data={unassigned}
                       keyExtractor={(m) => m.id}
-                      ItemSeparatorComponent={() => (
-                        <View style={styles.sep8} />
-                      )}
+                      ItemSeparatorComponent={() => <View style={styles.sep8} />}
                       renderItem={({ item }) => (
                         <MemberRow item={item}>
-                          <TinyIconBtn
-                            icon="plus"
-                            onPress={() => assignAthlete(item.id)}
-                          />
+                          <TinyIconBtn icon="plus" onPress={() => assignAthlete(item.id)} />
                         </MemberRow>
                       )}
                     />
                   ) : (
-                    <Text style={styles.emptyText}>
-                      No unassigned athletes.
-                    </Text>
+                    <Text style={styles.emptyText}>No unassigned athletes.</Text>
                   )}
                 </View>
               )}
@@ -581,9 +515,7 @@ export default function AthleteManagerScreen() {
                 style={styles.tinyBtn}
               >
                 <Text style={styles.tinyBtnOutlineText}>
-                  {showUnassignedPanel
-                    ? "Hide unassigned athletes"
-                    : "Assign athletes"}
+                  {showUnassignedPanel ? 'Hide unassigned athletes' : 'Assign athletes'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -598,59 +530,36 @@ export default function AthleteManagerScreen() {
 function TinyBtn({
   label,
   onPress,
-  kind = "outline",
+  kind = 'outline',
 }: {
   label: string;
   onPress: () => void;
-  kind?: "outline" | "filled";
+  kind?: 'outline' | 'filled';
 }) {
-  const filled = kind === "filled";
+  const filled = kind === 'filled';
   return (
     <TouchableOpacity
       onPress={onPress}
-      style={[
-        styles.tinyBtn,
-        filled ? styles.tinyBtnFilled : styles.tinyBtnOutline,
-      ]}
+      style={[styles.tinyBtn, filled ? styles.tinyBtnFilled : styles.tinyBtnOutline]}
     >
-      <Text
-        style={filled ? styles.tinyBtnFilledText : styles.tinyBtnOutlineText}
-      >
-        {label}
-      </Text>
+      <Text style={filled ? styles.tinyBtnFilledText : styles.tinyBtnOutlineText}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 /** + / − icon button */
-function TinyIconBtn({
-  icon,
-  onPress,
-}: {
-  icon: "plus" | "minus";
-  onPress: () => void;
-}) {
-  const iconName = icon === "plus" ? "plus" : "minus";
-  const colorStyle = icon === "plus" ? styles.iconPlus : styles.iconMinus;
+function TinyIconBtn({ icon, onPress }: { icon: 'plus' | 'minus'; onPress: () => void }) {
+  const iconName = icon === 'plus' ? 'plus' : 'minus';
+  const colorStyle = icon === 'plus' ? styles.iconPlus : styles.iconMinus;
   return (
     <TouchableOpacity onPress={onPress} style={[styles.iconBtn, colorStyle]}>
-      <MaterialCommunityIcons
-        name={iconName}
-        size={16}
-        color={colorStyle.color as string}
-      />
+      <MaterialCommunityIcons name={iconName} size={16} color={colorStyle.color as string} />
     </TouchableOpacity>
   );
 }
 
 /** Common member row */
-function MemberRow({
-  item,
-  children,
-}: {
-  item: AthleteListItem;
-  children: React.ReactNode;
-}) {
+function MemberRow({ item, children }: { item: AthleteListItem; children: React.ReactNode }) {
   return (
     <View style={styles.memberCard}>
       <View style={styles.memberRow}>
@@ -661,10 +570,8 @@ function MemberRow({
           style={styles.memberIcon}
         />
         <View style={styles.memberTextWrap}>
-          <Text style={styles.memberName}>
-            {item.name || "Unnamed Athlete"}
-          </Text>
-          <Text style={styles.memberEmail}>{item.email || "-"}</Text>
+          <Text style={styles.memberName}>{item.name || 'Unnamed Athlete'}</Text>
+          <Text style={styles.memberEmail}>{item.email || '-'}</Text>
         </View>
         {children}
       </View>

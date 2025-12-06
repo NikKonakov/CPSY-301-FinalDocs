@@ -229,7 +229,7 @@ const filteredMessages = useMemo(() => {
 ```typescript
 const config = useMemo(
   () => ({
-    theme: "dark",
+    theme: 'dark',
     fontSize: 14,
   }),
   []
@@ -288,7 +288,7 @@ const fetchUser = useCallback(() => {
 ```typescript
 // Function never recreated
 const stableFunction = useCallback(() => {
-  console.log("Hello");
+  console.log('Hello');
 }, []);
 ```
 
@@ -475,10 +475,10 @@ const sum = a + b;
 
 ```typescript
 // ❌ BAD - Strings/numbers don't need memoization
-const memoizedString = useMemo(() => "Hello", []);
+const memoizedString = useMemo(() => 'Hello', []);
 
 // ✅ GOOD - Just use directly
-const string = "Hello";
+const string = 'Hello';
 ```
 
 ---

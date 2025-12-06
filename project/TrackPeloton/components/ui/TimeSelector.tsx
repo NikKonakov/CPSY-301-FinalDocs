@@ -1,7 +1,7 @@
-import { appColorPallette } from "@/_utils/css";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { appColorPallette } from '@/_utils/css';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 type TimeSelectorProps = {
   newTimeFormat: boolean;
@@ -10,12 +10,7 @@ type TimeSelectorProps = {
   setTime: React.Dispatch<React.SetStateAction<Date>>;
 };
 
-const TimeSelector = ({
-  newTimeFormat,
-  buttonText,
-  time,
-  setTime,
-}: TimeSelectorProps) => {
+const TimeSelector = ({ newTimeFormat, buttonText, time, setTime }: TimeSelectorProps) => {
   const [show, setShow] = React.useState(false);
   //@ts-ignore
   const onChange = (event, selectedDate) => {
@@ -29,7 +24,7 @@ const TimeSelector = ({
         <Text
           style={[
             {
-              textAlign: "center",
+              textAlign: 'center',
               padding: 8,
               borderRadius: 8,
               backgroundColor: appColorPallette.buttonMainPallete[500],
@@ -40,12 +35,7 @@ const TimeSelector = ({
         </Text>
       </TouchableOpacity>
       {show && (
-        <DateTimePicker
-          value={time}
-          mode={"time"}
-          is24Hour={!newTimeFormat}
-          onChange={onChange}
-        />
+        <DateTimePicker value={time} mode={'time'} is24Hour={!newTimeFormat} onChange={onChange} />
       )}
     </View>
   );

@@ -1,10 +1,10 @@
 /**
  * @fileoverview AthleteLiveData Component
- * 
+ *
  * Fetches and displays liveData from Firebase for a selected athlete.
  * Polls every 2 seconds to read data (read-only).
  * Matches athleteId with the liveData document ID.
- * 
+ *
  * Only fetches data when an athlete is selected from the dropdown.
  */
 
@@ -42,11 +42,11 @@ interface AthleteLiveDataProps {
 
 /**
  * AthleteLiveData Component
- * 
+ *
  * Fetches liveData from Firebase every 2 seconds for the selected athlete.
  * The document ID in the liveData collection should match the athleteId.
  * Only reads data (no writes) - read-only operation.
- * 
+ *
  * @param {AthleteLiveDataProps} props - Component props
  * @returns {JSX.Element} Live data display component
  */
@@ -54,7 +54,7 @@ export default function AthleteLiveData({
   athleteId,
   onDataUpdate,
   showLoading = true,
-  containerClassName = "mb-4",
+  containerClassName = 'mb-4',
   showEmptyState = true,
   paused = false,
 }: AthleteLiveDataProps) {
@@ -178,9 +178,9 @@ export default function AthleteLiveData({
   if (loading && showLoading) {
     return (
       <View className={containerClassName}>
-        <View className="bg-white rounded-xl p-4 border border-gray-200 items-center">
+        <View className="items-center rounded-xl border border-gray-200 bg-white p-4">
           <ActivityIndicator size="small" color="#468189" />
-          <Text className="text-sm text-gray-600 mt-2">Loading live data...</Text>
+          <Text className="mt-2 text-sm text-gray-600">Loading live data...</Text>
         </View>
       </View>
     );
@@ -190,10 +190,8 @@ export default function AthleteLiveData({
   if (error) {
     return (
       <View className={containerClassName}>
-        <View className="bg-red-50 rounded-xl p-4 border border-red-200">
-          <Text className="text-sm text-red-600 text-center">
-            Error: {error}
-          </Text>
+        <View className="rounded-xl border border-red-200 bg-red-50 p-4">
+          <Text className="text-center text-sm text-red-600">Error: {error}</Text>
         </View>
       </View>
     );
@@ -204,8 +202,8 @@ export default function AthleteLiveData({
     if (showEmptyState) {
       return (
         <View className={containerClassName}>
-          <View className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-            <Text className="text-sm text-gray-600 text-center">
+          <View className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <Text className="text-center text-sm text-gray-600">
               Select an athlete to view live data
             </Text>
           </View>
@@ -217,4 +215,4 @@ export default function AthleteLiveData({
   return null;
 }
 
-export type { LiveDataMetrics, AthleteLiveDataProps };
+export type { AthleteLiveDataProps, LiveDataMetrics };

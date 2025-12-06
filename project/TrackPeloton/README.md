@@ -50,6 +50,7 @@ npx expo start --web
 ## Available Scripts
 
 ### Development Commands
+
 - `npx expo start` - Start the Expo development server
 - `npx expo start --android` - Start development server and run on Android
 - `npx expo start --ios` - Start development server and run on iOS
@@ -57,6 +58,7 @@ npx expo start --web
 - `npx expo start -c` - Start with cache cleared
 
 ### Build Commands
+
 - `npx expo prebuild` - Generate native Android and iOS directories
 - `npx expo prebuild --platform android` - Generate native Android directory
 - `npx expo prebuild --platform ios` - Generate native iOS directory
@@ -64,17 +66,20 @@ npx expo start --web
 - `npx expo run:ios` - Build and run native iOS app
 
 ### Production Builds (EAS)
+
 - `eas build --platform android` - Create production build for Android
 - `eas build --platform ios` - Create production build for iOS
 - `eas build --platform all` - Create production builds for all platforms
 
 ### Other Commands
+
 - `npm run lint` - Run ESLint to check code quality
 - `npm run reset-project` - Reset project to blank state (development tool)
 
 ## Build Process
 
 ### Development Builds
+
 For development, use the Expo Go app or create a development build:
 
 ```bash
@@ -83,6 +88,7 @@ npx expo start
 ```
 
 ### Native Development Builds
+
 If you need to modify native code or add custom native modules:
 
 ```bash
@@ -97,6 +103,7 @@ npx expo run:ios
 ```
 
 ### Production Builds with EAS
+
 For production-ready builds, use Expo Application Services (EAS):
 
 ```bash

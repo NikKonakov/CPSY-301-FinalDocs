@@ -17,17 +17,14 @@
  * @module app/(app)/(app-coach)/_layout
  */
 
-import { Tabs } from "expo-router";
+import { Tabs } from 'expo-router';
 
-import { HapticTab } from "@/components/HapticTab";
-import { useTheme } from "@/context/themeContext";
-import { FontAwesome } from "@expo/vector-icons";
-import { PortalHost } from "@rn-primitives/portal";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import {
-  colorScheme,
-  useColorScheme,
-} from "react-native-css-interop/dist/runtime/web/api";
+import { HapticTab } from '@/components/HapticTab';
+import { useTheme } from '@/context/themeContext';
+import { FontAwesome } from '@expo/vector-icons';
+import { PortalHost } from '@rn-primitives/portal';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { colorScheme, useColorScheme } from 'react-native-css-interop/dist/runtime/web/api';
 
 /**
  * Root Tabbed Coach Layout
@@ -52,19 +49,19 @@ export default function RootTabbedCoachLayout() {
  */
 function CoachTabLayout() {
   const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
 
   // ====== Theme Colors ======
-  const LIGHT_BG = "#ffffff";
-  const DARK_BG = "#000000";
+  const LIGHT_BG = '#ffffff';
+  const DARK_BG = '#000000';
 
-  const HEADER_BG_LIGHT = "#ffffff";
-  const HEADER_BG_DARK = "#020617";
-  const HEADER_TEXT_LIGHT = "#020617";
-  const HEADER_TEXT_DARK = "#f9fafb";
+  const HEADER_BG_LIGHT = '#ffffff';
+  const HEADER_BG_DARK = '#020617';
+  const HEADER_TEXT_LIGHT = '#020617';
+  const HEADER_TEXT_DARK = '#f9fafb';
 
-  const activeColor = isDark ? "#ffffff" : "#468189";
-  const inactiveColor = isDark ? "#9ca3af" : "#94a3b8";
+  const activeColor = isDark ? '#ffffff' : '#468189';
+  const inactiveColor = isDark ? '#9ca3af' : '#94a3b8';
 
   return (
     <Tabs
@@ -87,33 +84,25 @@ function CoachTabLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: "Home",
+          title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="home"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="home" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
       <Tabs.Screen
         name="calendar"
         options={{
-          title: "Calendar",
+          title: 'Calendar',
           tabBarIcon: ({ focused }) => (
-            <FontAwesome
-              size={28}
-              name="calendar"
-              color={focused ? activeColor : inactiveColor}
-            />
+            <FontAwesome size={28} name="calendar" color={focused ? activeColor : inactiveColor} />
           ),
         }}
       />
       <Tabs.Screen
         name="performance"
         options={{
-          title: "My Performance",
+          title: 'My Performance',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}
@@ -135,7 +124,7 @@ function CoachTabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: "Chat",
+          title: 'Chat',
           tabBarIcon: ({ focused }) => (
             <FontAwesome
               size={28}

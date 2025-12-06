@@ -1,6 +1,6 @@
-import * as admin from "firebase-admin";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import fetch from "node-fetch";
+import * as admin from 'firebase-admin';
+import { onDocumentCreated, type FirestoreEvent } from 'firebase-functions/v2/firestore';
+import fetch from 'node-fetch';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -16,13 +16,13 @@ const db = admin.firestore();
  * except the sender, if they have notifications enabled and a stored Expo token.
  */
 export const sendPushOnNewMessage = onDocumentCreated(
-  "conversations/{chatId}/messages/{messageId}",
-  async (event: any) => {
+  'conversations/{chatId}/messages/{messageId}',
+  async (event: FirestoreEvent<admin.firestore.QueryDocumentSnapshot | undefined>) => {
     const chatId = event.params.chatId as string;
     const snapshot = event.data;
 
     if (!snapshot) {
-      console.log("No snapshot data found for new message.");
+      console.log('No snapshot data found for new message.');
       return;
     }
 
@@ -36,7 +36,7 @@ export const sendPushOnNewMessage = onDocumentCreated(
     const senderId = messageData.senderId;
 
     // 1) Load conversation document to get memberIds
-    const chatDoc = await db.collection("conversations").doc(chatId).get();
+    const chatDoc = await db.collection('conversations').doc(chatId).get();
 
     if (!chatDoc.exists) {
       console.log(`Conversation ${chatId} not found`);
@@ -54,13 +54,13 @@ export const sendPushOnNewMessage = onDocumentCreated(
     const recipientIds = memberIds.filter((id) => id !== senderId);
 
     if (recipientIds.length === 0) {
-      console.log("No recipients for this message");
+      console.log('No recipients for this message');
       return;
     }
 
     // 3) For each recipient, check notification preference and Expo push tokens
     const userDocs = await Promise.all(
-      recipientIds.map((id) => db.collection("authUsers").doc(id).get())
+      recipientIds.map((id) => db.collection('authUsers').doc(id).get())
     );
 
     const tokens: string[] = [];
@@ -68,7 +68,7 @@ export const sendPushOnNewMessage = onDocumentCreated(
     for (const userDoc of userDocs) {
       if (!userDoc.exists) continue;
 
-      const userData = userDoc.data() as any;
+      const userData = userDoc.data() as Record<string, unknown>;
 
       const preferences = userData.preferences ?? {};
       const notificationsEnabled =
@@ -85,21 +85,21 @@ export const sendPushOnNewMessage = onDocumentCreated(
     }
 
     if (tokens.length === 0) {
-      console.log("No expoPushTokens found for recipients");
+      console.log('No expoPushTokens found for recipients');
       return;
     }
 
     // 4) Build Expo push payloads
     const notifications = tokens.map((to) => ({
       to,
-      sound: "default",
-      title: messageData.senderName || "New message",
+      sound: 'default',
+      title: messageData.senderName || 'New message',
       body:
         messageData.content?.length > 100
-          ? messageData.content.slice(0, 100) + "..."
-          : messageData.content || "",
+          ? messageData.content.slice(0, 100) + '...'
+          : messageData.content || '',
       data: {
-        type: "chat_message",
+        type: 'chat_message',
         chatId,
         senderId,
         messageId: snapshot.id,
@@ -107,7 +107,7 @@ export const sendPushOnNewMessage = onDocumentCreated(
     }));
 
     // 5) Send notifications to Expo in chunks
-    const expoUrl = "https://exp.host/--/api/v2/push/send";
+    const expoUrl = 'https://exp.host/--/api/v2/push/send';
     const chunkSize = 90;
 
     for (let i = 0; i < notifications.length; i += chunkSize) {
@@ -115,17 +115,17 @@ export const sendPushOnNewMessage = onDocumentCreated(
 
       try {
         const res = await fetch(expoUrl, {
-          method: "POST",
+          method: 'POST',
           headers: {
-            "Content-Type": "application/json",
+            'Content-Type': 'application/json',
           },
           body: JSON.stringify(chunk),
         });
 
         const body = await res.json();
-        console.log("Expo push response:", body);
+        console.log('Expo push response:', body);
       } catch (err) {
-        console.error("Error sending push notification chunk:", err);
+        console.error('Error sending push notification chunk:', err);
       }
     }
 
