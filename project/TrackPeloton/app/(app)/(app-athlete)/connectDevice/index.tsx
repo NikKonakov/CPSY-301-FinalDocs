@@ -142,6 +142,18 @@ export default function ConnectDevice() {
     updateTimeDuration(elapsedTime);
   }, [elapsedTime, updateTimeDuration]);
 
+  // Force UI update every second to ensure data grid refreshes
+  const [refreshKey, setRefreshKey] = useState(0);
+  useEffect(() => {
+    if (isSessionActive && connectedDevices.length > 0 && !paused) {
+      const interval = setInterval(() => {
+        setRefreshKey((prev) => prev + 1);
+      }, 1000); // Update every second
+
+      return () => clearInterval(interval);
+    }
+  }, [isSessionActive, connectedDevices.length, paused]);
+
   // Update aggregations when live data changes (if not paused)
   useEffect(() => {
     if (!pausedRef.current && connectedDevices.length > 0) {
@@ -568,10 +580,18 @@ export default function ConnectDevice() {
               </View>
 
               {/* Live Data Grid */}
-              <View className="bg-white rounded-2xl p-5 mt-4 shadow-sm">
-                <Text className="text-lg font-semibold text-gray-900 mb-4">
-                  Live Metrics
-                </Text>
+              <View className="bg-white rounded-2xl p-5 mt-4 shadow-sm" key={refreshKey}>
+                <View className="flex-row items-center justify-between mb-4">
+                  <Text className="text-lg font-semibold text-gray-900">
+                    Live Metrics
+                  </Text>
+                  {isSyncing && (
+                    <View className="flex-row items-center">
+                      <View className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse" />
+                      <Text className="text-xs text-gray-500">Syncing...</Text>
+                    </View>
+                  )}
+                </View>
                 <View className="flex-row justify-between mb-4">
                   <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
                     <Text className="text-xs text-gray-600 font-medium mb-2">
