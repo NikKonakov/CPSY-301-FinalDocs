@@ -26,7 +26,6 @@ import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 /**
  * Device type from react-native-ble-plx library
- * @typedef {import('react-native-ble-plx').Device} Device
  */
 type Device = import('react-native-ble-plx').Device;
 

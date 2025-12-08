@@ -21,7 +21,6 @@ import { Text, TouchableOpacity, View } from 'react-native';
 
 /**
  * Filter key type - defines available filter options
- * @typedef {'TODAY' | 'WEEK'} FilterKey
  */
 type FilterKey = 'TODAY' | 'WEEK';
 

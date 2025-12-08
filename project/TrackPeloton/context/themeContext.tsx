@@ -16,7 +16,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Theme type - either 'light' or 'dark'
- * @typedef {'light' | 'dark'} Theme
  */
 type Theme = 'light' | 'dark';
 

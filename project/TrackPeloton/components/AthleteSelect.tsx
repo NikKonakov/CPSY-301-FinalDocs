@@ -9,7 +9,7 @@
  * 
  * Features:
  * - Modal overlay for selection
- * - Searchable list of athletes
+ * - Scrollable list of athletes
  * - Visual feedback for current selection
  * - Disabled state when no athletes available
  * 

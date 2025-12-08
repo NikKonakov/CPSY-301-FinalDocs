@@ -105,7 +105,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   /**
    * Delete a conversation by marking it as deleted in Firestore
-   * Also removes from local state and navigates back to chat list
+   * Removes from local state and navigates back to previous screen
    * 
    * @param {string} chatId - The unique identifier of the conversation to delete
    * @throws {Error} If Firestore update fails
