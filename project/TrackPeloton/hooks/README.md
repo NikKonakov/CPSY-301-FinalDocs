@@ -14,7 +14,7 @@ This directory contains custom React hooks for managing various features in the 
   - [useAthleteCalendar](#useathletecalendar)
   - [useTeamSessions](#useteamsessions)
     - [useTeamSessionsFeed](#useteamsessionsfeed)
-    - [useUpcomingSessionsForTeams](#upcominc-sessions-for-teams)
+    - [useUpcomingSessionsForTeams](#upcomingsessionsforteams)
     - [useFocusDateBySessionId](#usefocusdatebysessionid)
   - [useStorageState](#usestoragestate)
 - [UI & Theme Hooks](#ui--theme-hooks)
