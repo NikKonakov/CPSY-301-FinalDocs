@@ -1,11 +1,43 @@
+/**
+ * StatusBadge component - Displays connection status with color-coded badge
+ * 
+ * Used in live tracking screens to show the current connection status of BLE devices.
+ * Provides visual feedback with different colors for each status:
+ * - Connected: Green (#468189)
+ * - Connecting: Light blue (#7BA5AB)
+ * - Disconnected: Red (#ED6C6C)
+ * 
+ * @component
+ */
+
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
+/**
+ * Props for StatusBadge component
+ * 
+ * @interface Props
+ * @property {string} [label='Live Tracking'] - Label text shown before status
+ * @property {'connected' | 'connecting' | 'disconnected'} [status='disconnected'] - Current connection status
+ */
 type Props = {
   label?: string;
   status?: 'connected' | 'connecting' | 'disconnected';
 };
 
+/**
+ * StatusBadge - Renders a color-coded status badge
+ * 
+ * @param {Props} props - Component props
+ * @returns {JSX.Element} Status badge with label and colored background
+ * 
+ * @example
+ * ```tsx
+ * <StatusBadge status="connected" />
+ * <StatusBadge label="Heart Rate Monitor" status="connecting" />
+ * <StatusBadge label="Power Meter" status="disconnected" />
+ * ```
+ */
 export default function StatusBadge({ label = 'Live Tracking', status = 'disconnected' }: Props) {
   const bg =
     status === 'connected'
