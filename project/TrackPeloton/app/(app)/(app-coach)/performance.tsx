@@ -33,6 +33,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useTheme } from "@/context/themeContext";
+import { Timestamp } from "@react-native-firebase/firestore";
 
 export default function Performance() {
   // === URL PARAMETERS ===
@@ -41,17 +42,6 @@ export default function Performance() {
   const sessionId = Array.isArray(params.sessionId) ? params.sessionId[0] : params.sessionId;
 
   // === STATE ===
-  /** Current date for display */
-  const _currentDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
-  /** Location permissions (currently unused - TODO: Remove if not needed) */
-  const [_status, _requestPermission] = useLocationPermissions();
-
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -143,9 +133,10 @@ export default function Performance() {
           setTeamId(null);
           setSessionError("Session has no team associated");
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error("[Performance] Failed to fetch session:", error);
-        setSessionError(error?.message || "Failed to load session");
+        const errorMessage = error instanceof Error ? error.message : "Failed to load session";
+        setSessionError(errorMessage);
         setTeamId(null);
       } finally {
         setLoadingSession(false);
@@ -154,33 +145,6 @@ export default function Performance() {
 
     fetchSession();
   }, [sessionId]);
-
-  /**
-   * Formats time from Date object or Timestamp to "HH:MM AM/PM" format
-   */
-  const _formatTime = (date: Date | Timestamp | null): string => {
-    if (!date) return '--';
-
-    // Handle Firestore Timestamp
-    if (date && 'toDate' in date && typeof date.toDate === 'function') {
-      return date.toDate().toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-      });
-    }
-
-    // Handle Date object
-    if (date instanceof Date) {
-      return date.toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-      });
-    }
-
-    return '--';
-  };
 
   /**
    * Handles athlete selection from AthleteSelector
@@ -221,7 +185,7 @@ export default function Performance() {
 
       // Store this data point for average calculation (only if not paused)
       if (!isFetchingPaused) {
-        setAllDataPoints((prev) => {
+        setAllDataPoints((prev: LiveDataMetrics[]) => {
           console.log(`[Performance] Storing data point ${prev.length + 1}:`, data);
           return [...prev, data];
         });
