@@ -9,6 +9,7 @@ import {
   lastDayOfMonth,
   startOfDayYmd,
   endOfDayYmd,
+  timeConverter,
 } from '../timeUtils';
 
 describe('timeUtils', () => {
@@ -230,6 +231,71 @@ describe('timeUtils', () => {
       expect(result.getMinutes()).toBe(59);
       expect(result.getSeconds()).toBe(59);
       expect(result.getMilliseconds()).toBe(999);
+    });
+  });
+
+  describe('timeConverter', () => {
+    it('should format time range with AM/PM', () => {
+      const time = {
+        startTime: new Date('2024-01-15T09:30:00'),
+        endTime: new Date('2024-01-15T11:00:00'),
+      };
+
+      const result = timeConverter(time);
+      
+      // Result should contain times and duration
+      expect(result).toContain('mins');
+      expect(result).toContain('-');
+    });
+
+    it('should format time range in 24-hour format', () => {
+      const time = {
+        startTime: new Date('2024-01-15T09:30:00'),
+        endTime: new Date('2024-01-15T11:00:00'),
+      };
+
+      const result = timeConverter(time, false);
+      
+      expect(result).toContain('mins');
+      expect(result).toContain('-');
+    });
+
+    it('should throw error when startTime is missing', () => {
+      const time = {
+        startTime: undefined,
+        endTime: new Date('2024-01-15T11:00:00'),
+      };
+
+      expect(() => timeConverter(time as any)).toThrow('Time Function: startTime and endTime must be defined');
+    });
+
+    it('should throw error when endTime is missing', () => {
+      const time = {
+        startTime: new Date('2024-01-15T09:30:00'),
+        endTime: undefined,
+      };
+
+      expect(() => timeConverter(time as any)).toThrow('Time Function: startTime and endTime must be defined');
+    });
+
+    it('should throw error when startTime is after endTime', () => {
+      const time = {
+        startTime: new Date('2024-01-15T11:00:00'),
+        endTime: new Date('2024-01-15T09:30:00'),
+      };
+
+      expect(() => timeConverter(time)).toThrow('Time Function: startTime must be before endTime');
+    });
+
+    it('should calculate duration correctly', () => {
+      const time = {
+        startTime: new Date('2024-01-15T09:00:00'),
+        endTime: new Date('2024-01-15T10:30:00'),
+      };
+
+      const result = timeConverter(time);
+      
+      expect(result).toContain('90 mins');
     });
   });
 });

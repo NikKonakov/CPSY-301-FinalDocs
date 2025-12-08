@@ -45,3 +45,17 @@ jest.mock('@react-native-firebase/firestore', () => ({
   where: jest.fn(),
   writeBatch: jest.fn(),
 }));
+
+// Mock Expo SecureStore
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+
+// Mock Expo Constants
+jest.mock('expo-constants', () => ({
+  default: {
+    expoConfig: {},
+  },
+}));
