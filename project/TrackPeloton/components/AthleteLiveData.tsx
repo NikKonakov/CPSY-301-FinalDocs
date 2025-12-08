@@ -14,7 +14,6 @@ import { doc, onSnapshot } from "@react-native-firebase/firestore";
 import { DB } from "@/firebase/firestoreFunctions";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
-import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
 
 interface LiveDataMetrics {
   heartRate: number;
