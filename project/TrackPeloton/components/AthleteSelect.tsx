@@ -1,10 +1,38 @@
-// components/AthleteSelect.tsx
+/**
+ * AthleteSelect component - Dropdown selector for choosing an athlete
+ * 
+ * A modal-based select component that allows coaches to:
+ * - View a list of available athletes
+ * - Select a specific athlete from the list
+ * - Display the currently selected athlete
+ * - Handle empty/disabled states
+ * 
+ * Features:
+ * - Modal overlay for selection
+ * - Searchable list of athletes
+ * - Visual feedback for current selection
+ * - Disabled state when no athletes available
+ * 
+ * @component
+ */
+
 import baseStyles from '@/_utils/css';
 import { Athlete } from '@/types/liveTrackingTypes';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React, { useMemo } from 'react';
 import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 
+/**
+ * Props for AthleteSelect component
+ * 
+ * @interface Props
+ * @property {Athlete[]} athletes - Array of available athletes to choose from
+ * @property {string | null} value - ID of currently selected athlete
+ * @property {function} onChange - Callback when athlete selection changes
+ * @property {boolean} open - Whether the selection modal is open
+ * @property {function} setOpen - Function to control modal open/close state
+ * @property {string} [placeholder='Select athlete'] - Placeholder text when no athlete selected
+ */
 type Props = {
   athletes: Athlete[];
   value: string | null;
@@ -14,6 +42,27 @@ type Props = {
   placeholder?: string;
 };
 
+/**
+ * AthleteSelect - Renders athlete selection dropdown
+ * 
+ * @param {Props} props - Component props
+ * @returns {JSX.Element} Athlete selector with modal
+ * 
+ * @example
+ * ```tsx
+ * const [selectedAthlete, setSelectedAthlete] = useState<string | null>(null);
+ * const [modalOpen, setModalOpen] = useState(false);
+ * 
+ * <AthleteSelect
+ *   athletes={teamAthletes}
+ *   value={selectedAthlete}
+ *   onChange={setSelectedAthlete}
+ *   open={modalOpen}
+ *   setOpen={setModalOpen}
+ *   placeholder="Choose an athlete"
+ * />
+ * ```
+ */
 export default function AthleteSelect({
   athletes,
   value,
