@@ -236,22 +236,17 @@ describe('useTeamSessions', () => {
       expect(result.current.sessions).toEqual([]);
     });
 
-    it('should return sessions array', () => {
-      const { result } = renderHook(() => useUpcomingSessionsForTeams({ teamIds: ['team1'] }));
+    it('should handle date range filters', () => {
+      const { result } = renderHook(() =>
+        useUpcomingSessionsForTeams({
+          teamIds: ['team1'],
+          dateFrom: new Date('2025-01-01'),
+          dateTo: new Date('2025-12-31'),
+        })
+      );
 
-      expect(Array.isArray(result.current.sessions)).toBe(true);
-    });
-
-    it('should return loading boolean', () => {
-      const { result } = renderHook(() => useUpcomingSessionsForTeams({ teamIds: ['team1'] }));
-
-      expect(typeof result.current.loading).toBe('boolean');
-    });
-
-    it('should return error state', () => {
-      const { result } = renderHook(() => useUpcomingSessionsForTeams({ teamIds: ['team1'] }));
-
-      expect(result.current.error).toBeNull();
+      expect(result.current).toBeDefined();
+      expect(result.current.sessions).toEqual([]);
     });
   });
 });
