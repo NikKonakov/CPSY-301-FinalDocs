@@ -71,6 +71,12 @@ npx expo start --web
 - `eas build --platform ios` - Create production build for iOS
 - `eas build --platform all` - Create production builds for all platforms
 
+### Testing Commands
+
+- `npm test` - Run unit tests with Jest
+- `npm run test:watch` - Run tests in watch mode (re-runs on file changes)
+- `npm run test:coverage` - Run tests with coverage report
+
 ### Other Commands
 
 - `npm run lint` - Run ESLint to check code quality
@@ -133,6 +139,7 @@ eas build --platform all
 - **Storage:** Firebase Storage
 - **Styling:** NativeWind (TailwindCSS for React Native)
 - **Maps:** Expo Maps
+- **Testing:** Jest with React Native Testing Library
 
 ## Project Structure
 
@@ -186,13 +193,48 @@ EXPO_PUBLIC_GOOGLE_AUTH_CLIENT_ID=your_google_client_id
 EXPO_PUBLIC_GOOGLE_AUTH_ANDROID_CLIENT_ID=your_android_client_id
 ```
 
+## Testing
+
+The project uses Jest for unit testing along with React Native Testing Library for component testing.
+
+### Running Tests
+
+```bash
+# Run all tests
+npm test
+
+# Run tests in watch mode (automatically re-runs on changes)
+npm run test:watch
+
+# Run tests with coverage report
+npm run test:coverage
+```
+
+### Test Structure
+
+Tests are organized in `__tests__` directories alongside the code they test:
+
+- `_utils/__tests__/` - Tests for utility functions
+- `hooks/__tests__/` - Tests for custom React hooks
+- `lib/__tests__/` - Tests for library functions
+- `components/__tests__/` - Tests for React components (future)
+
+### Writing Tests
+
+- Place test files in `__tests__` directories
+- Name test files with `.test.ts` or `.test.tsx` extension
+- Use descriptive test names that explain the expected behavior
+- Follow the existing test patterns in the codebase
+
 ## Development Guidelines
 
 1. Follow the existing code structure and naming conventions
 2. Use TypeScript for type safety
 3. Run `npm run lint` before committing
-4. Test on both iOS and Android platforms when possible
-5. Keep components reusable and well-documented
+4. Write tests for new utility functions and hooks
+5. Run `npm test` to ensure all tests pass before committing
+6. Test on both iOS and Android platforms when possible
+7. Keep components reusable and well-documented
 
 ## Troubleshooting
 
