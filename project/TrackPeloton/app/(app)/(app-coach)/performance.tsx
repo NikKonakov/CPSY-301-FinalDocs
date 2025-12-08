@@ -83,25 +83,49 @@ export default function Performance() {
   // === MAP SETUP ===
   /**
    * Calculate midpoint of route for initial map camera position
+   * Uses a point 70% through the route for better visual framing
+   * Falls back to Calgary coordinates if route data is unavailable
+   * 
    * TODO: Replace with actual session route data from Firestore
    */
-  const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
+  const midIndex: number = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
   const midPoint = NOSE_CREEK_LOOP[midIndex];
 
-  /** Initial map region centered on route midpoint */
+  /** 
+   * Initial map region centered on route midpoint 
+   * Defaults to Calgary coordinates if route point is undefined
+   */
   const initialRegion = {
-    latitude: midPoint?.latitude || 51.0447, // Default: Calgary coordinates
-    longitude: midPoint?.longitude || -114.0719,
-    latitudeDelta: 0.05, // Zoom level
+    latitude: midPoint?.latitude ?? 51.0447, // Default: Calgary coordinates
+    longitude: midPoint?.longitude ?? -114.0719,
+    latitudeDelta: 0.05, // Zoom level - smaller = more zoomed in
     longitudeDelta: 0.05,
   };
 
   // === FETCH SESSION TO GET TEAM ID ===
   /**
-   * Fetches session document to get teamId for filtering athletes
+   * Fetches session document from Firestore to get teamId for athlete filtering
+   * 
+   * This effect runs on mount and whenever sessionId changes.
+   * The teamId is used by AthleteSelector to filter athletes belonging to the session's team.
+   * 
+   * Error handling:
+   * - No sessionId: Sets error state and skips fetch
+   * - Session not found: Sets error and clears teamId
+   * - Session has no teamId: Sets error for missing team association
+   * - Network/Firebase errors: Catches and sets appropriate error message
+   * 
+   * @see {FirebaseTeamSessionDoc} for session document structure
    */
   useEffect(() => {
-    const fetchSession = async () => {
+    /**
+     * Async function to fetch session data from Firestore
+     * Separated from useEffect to allow async/await syntax
+     * 
+     * @async
+     * @returns Promise<void>
+     */
+    const fetchSession = async (): Promise<void> => {
       if (!sessionId) {
         console.log("[Performance] No sessionId provided, skipping fetch");
         setSessionError("No session ID provided");
@@ -112,7 +136,8 @@ export default function Performance() {
         setLoadingSession(true);
         setSessionError(null);
         console.log("[Performance] Fetching session:", sessionId);
-        const session = await getDocument<FirebaseTeamSessionDoc>(
+        
+        const session: FirebaseTeamSessionDoc | null = await getDocument<FirebaseTeamSessionDoc>(
           sessionId,
           "teamSessions"
         );
@@ -124,7 +149,7 @@ export default function Performance() {
           return;
         }
 
-        if (session?.teamId) {
+        if (session.teamId) {
           console.log('[Performance] Found teamId:', session.teamId);
           setTeamId(session.teamId);
           setSessionError(null);
@@ -135,7 +160,7 @@ export default function Performance() {
         }
       } catch (error: unknown) {
         console.error("[Performance] Failed to fetch session:", error);
-        const errorMessage = error instanceof Error ? error.message : "Failed to load session";
+        const errorMessage: string = error instanceof Error ? error.message : "Failed to load session";
         setSessionError(errorMessage);
         setTeamId(null);
       } finally {
@@ -147,10 +172,21 @@ export default function Performance() {
   }, [sessionId]);
 
   /**
-   * Handles athlete selection from AthleteSelector
-   * When athlete is selected, AthleteLiveData will fetch their live data
+   * Handles athlete selection from AthleteSelector component
+   * 
+   * When a new athlete is selected:
+   * 1. Updates the selected athlete ID state
+   * 2. Automatically resumes data fetching (unpause)
+   * 3. Resets all historical data to default values
+   * 4. Clears the accumulated data points array
+   * 
+   * This ensures clean slate when switching between athletes.
+   * AthleteLiveData component will automatically start fetching data for the new athlete.
+   * 
+   * @param athleteId - The ID of the selected athlete, or null if deselected
+   * @callback
    */
-  const handleAthleteSelect = useCallback((athleteId: string | null) => {
+  const handleAthleteSelect = useCallback((athleteId: string | null): void => {
     setSelectedAthleteId(athleteId);
     console.log('[Performance] Selected athlete ID:', athleteId);
 
@@ -176,16 +212,32 @@ export default function Performance() {
 
   /**
    * Handles live data updates from AthleteLiveData component
-   * Updates the grid with real-time data from Firebase
-   * Also stores each data point for calculating averages
+   * 
+   * This callback is invoked whenever new data is fetched from Firebase.
+   * It performs two main functions:
+   * 
+   * 1. **Data Accumulation**: Stores each data point in allDataPoints array for average calculation
+   *    - Only accumulates when NOT paused (prevents storing stale data)
+   *    - Used later by DataSaving component to calculate averages
+   * 
+   * 2. **UI Updates**: Updates historicalData state to display current metrics
+   *    - Updates performance cards with latest values
+   *    - Shows real-time changes as athlete exercises
+   * 
+   * When data is null (e.g., no athlete selected), resets all values to defaults.
+   * 
+   * @param data - Latest metrics from Firebase, or null if unavailable
+   * @callback
+   * @see {LiveDataMetrics} for data structure
+   * @see {AthleteLiveData} component that calls this callback
    */
-  const handleLiveDataUpdate = useCallback((data: LiveDataMetrics | null) => {
+  const handleLiveDataUpdate = useCallback((data: LiveDataMetrics | null): void => {
     if (data) {
       console.log('[Performance] Live data received, updating grid:', data);
 
       // Store this data point for average calculation (only if not paused)
       if (!isFetchingPaused) {
-        setAllDataPoints((prev: LiveDataMetrics[]) => {
+        setAllDataPoints((prev: LiveDataMetrics[]): LiveDataMetrics[] => {
           console.log(`[Performance] Storing data point ${prev.length + 1}:`, data);
           return [...prev, data];
         });
@@ -204,7 +256,7 @@ export default function Performance() {
         pausedTime: '--',
       });
     } else {
-      // Reset to defaults when no data
+      // Reset to defaults when no data (e.g., no athlete selected)
       setHistoricalData({
         heartRate: 0,
         cadence: 0,
@@ -221,9 +273,18 @@ export default function Performance() {
 
 
   /**
-   * Memoized placeholder text for AthleteSelector
+   * Memoized placeholder text for AthleteSelector dropdown
+   * 
+   * Shows contextual message based on loading and teamId state:
+   * - "Loading session..." when fetching session data
+   * - "Select athlete from team" when team is loaded
+   * - "Select athlete to view session" when no team (general case)
+   * 
+   * Memoized to prevent unnecessary re-renders of AthleteSelector
+   * 
+   * @returns Contextual placeholder string
    */
-  const athleteSelectorPlaceholder = useMemo(() => {
+  const athleteSelectorPlaceholder = useMemo((): string => {
     return loadingSession
       ? 'Loading session...'
       : teamId

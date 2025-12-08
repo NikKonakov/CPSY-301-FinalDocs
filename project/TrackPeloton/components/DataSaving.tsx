@@ -50,10 +50,59 @@ import { Text, TouchableOpacity } from "react-native";
 import { useCallback, useState } from "react";
 
 /**
+ * Checks if metrics contain at least one non-zero value
+ * 
+ * @param metrics - LiveDataMetrics object to check
+ * @returns True if at least one metric is greater than zero
+ */
+function hasNonZeroMetrics(metrics: LiveDataMetrics): boolean {
+  return (
+    metrics.timeDuration > 0 || 
+    metrics.distance > 0 || 
+    metrics.heartRate > 0 || 
+    metrics.power > 0 ||
+    metrics.cadence > 0 ||
+    metrics.speed > 0
+  );
+}
+
+/**
+ * Creates a standardized error message for no data scenarios
+ * 
+ * @param reason - The specific reason for the error ("all zeros" or "no data")
+ * @returns Error object with detailed message
+ */
+function createNoDataError(reason: string): Error {
+  const context = reason === "all zeros" 
+    ? "The current data shows all zeros." 
+    : "No data available.";
+  
+  return new Error(
+    `No data to save. ${context} Please ensure:\n` +
+    "1. An athlete is selected\n" +
+    "2. Data fetching is active (not paused)\n" +
+    "3. Live data exists in Firebase for this athlete\n" +
+    "4. Wait for data to be received before saving"
+  );
+}
+
+/**
  * Calculates average metrics from an array of data points
  * 
+ * For rate-based metrics (heartRate, cadence, power, speed), calculates the arithmetic mean.
+ * For cumulative metrics (timeDuration, distance), uses the maximum value.
+ * 
  * @param dataPoints - Array of LiveDataMetrics to calculate averages from
- * @returns Calculated average metrics, or null if no data points
+ * @returns Calculated average metrics, or null if array is empty
+ * @example
+ * ```ts
+ * const points = [
+ *   { heartRate: 120, cadence: 80, power: 200, speed: 25, timeDuration: 100, distance: 1.5 },
+ *   { heartRate: 130, cadence: 85, power: 220, speed: 27, timeDuration: 200, distance: 3.0 }
+ * ];
+ * const avg = calculateAverages(points);
+ * // Returns: { heartRate: 125, cadence: 83, power: 210, speed: 26, timeDuration: 200, distance: 3.0 }
+ * ```
  */
 export function calculateAverages(
   dataPoints: LiveDataMetrics[]
@@ -229,14 +278,8 @@ export async function saveDataWithAverages(
     );
   } else if (fallbackData) {
     // Use fallback data if available (even if values are zero - zero might be valid)
-    // Check if there's at least some meaningful data (timeDuration or distance > 0)
-    const hasMeaningfulData = 
-      fallbackData.timeDuration > 0 || 
-      fallbackData.distance > 0 || 
-      fallbackData.heartRate > 0 || 
-      fallbackData.power > 0 ||
-      fallbackData.cadence > 0 ||
-      fallbackData.speed > 0;
+    // Check if there's at least some meaningful data
+    const hasMeaningfulData = hasNonZeroMetrics(fallbackData);
     
     if (hasMeaningfulData) {
       metricsToSave = fallbackData;
@@ -245,18 +288,14 @@ export async function saveDataWithAverages(
       console.log("[DataSaving] No data points collected, using fallback current data:", fallbackData);
     } else {
       // Fallback data exists but all values are zero/empty
-      const error = new Error(
-        "No data to save. The current data shows all zeros. Please ensure:\n1. An athlete is selected\n2. Data fetching is active (not paused)\n3. Live data exists in Firebase for this athlete\n4. Wait for data to be received before saving"
-      );
+      const error = createNoDataError("all zeros");
       console.log("[DataSaving] Cannot save:", error.message);
       onSaveError?.(error);
       return null;
     }
   } else {
     // No data available at all
-    const error = new Error(
-      "No data to save. Please ensure:\n1. An athlete is selected\n2. Data fetching is active (not paused)\n3. Live data exists in Firebase for this athlete\n4. Wait for data to appear on screen before saving"
-    );
+    const error = createNoDataError("no data");
     console.log("[DataSaving] Cannot save:", error.message);
     onSaveError?.(error);
     return null;
@@ -282,30 +321,39 @@ export async function saveDataWithAverages(
 }
 
 /**
+ * Style object for TouchableOpacity component
+ */
+export type ButtonStyle = {
+  backgroundColor?: string;
+  opacity?: number;
+  [key: string]: unknown;
+};
+
+/**
  * Props for the DataSaving button component
  */
 export interface DataSavingProps {
-  /** Athlete ID */
+  /** Athlete ID - required to save session data */
   athleteId: string | null;
-  /** Session ID (optional) */
+  /** Session ID (optional) - associates snapshot with a session */
   sessionId?: string | null;
   /** Array of data points to calculate averages from */
   dataPoints: LiveDataMetrics[];
   /** Fallback data to use if no data points are collected (optional) */
   fallbackData?: LiveDataMetrics | null;
-  /** Callback when save is successful */
+  /** Callback when save is successful - receives the snapshot ID */
   onSaveSuccess?: (snapshotId: string) => void;
-  /** Callback when save fails */
+  /** Callback when save fails - receives the error object */
   onSaveError?: (error: Error) => void;
-  /** Custom button text */
+  /** Custom button text - defaults to "💾 Save Session" */
   buttonText?: string;
-  /** Custom button style */
-  buttonStyle?: object;
-  /** Custom button className */
+  /** Custom button style object for TouchableOpacity */
+  buttonStyle?: ButtonStyle;
+  /** Custom button className for styling */
   buttonClassName?: string;
-  /** Custom text style */
+  /** Custom text className for styling */
   textClassName?: string;
-  /** Disable the button */
+  /** Disable the button - prevents clicks when true */
   disabled?: boolean;
 }
 
@@ -314,6 +362,27 @@ export interface DataSavingProps {
  * 
  * A reusable button component that calculates averages from data points
  * and saves them to Firebase when pressed.
+ * 
+ * The component handles:
+ * - Loading state display ("Saving...")
+ * - Automatic disabling during save operation
+ * - Error handling via callback
+ * - Success notification via callback
+ * 
+ * @param props - DataSavingProps configuration object
+ * @returns TouchableOpacity button with save functionality
+ * 
+ * @example
+ * ```tsx
+ * <DataSaving
+ *   athleteId="athlete123"
+ *   sessionId="session456"
+ *   dataPoints={allDataPoints}
+ *   fallbackData={currentData}
+ *   onSaveSuccess={(id) => alert(`Saved: ${id}`)}
+ *   onSaveError={(err) => alert(err.message)}
+ * />
+ * ```
  */
 export default function DataSaving({
   athleteId,
@@ -328,9 +397,18 @@ export default function DataSaving({
   textClassName = "text-gray-900 font-bold text-base",
   disabled = false,
 }: DataSavingProps) {
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  const handleSave = useCallback(async () => {
+  /**
+   * Handles the save button press
+   * 
+   * Manages loading state and delegates to saveDataWithAverages.
+   * Ensures loading state is reset even if save fails.
+   * 
+   * @async
+   * @returns Promise that resolves when save completes or fails
+   */
+  const handleSave = useCallback(async (): Promise<void> => {
     try {
       setIsSaving(true);
       await saveDataWithAverages({
