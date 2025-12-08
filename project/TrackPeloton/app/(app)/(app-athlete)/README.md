@@ -4,7 +4,16 @@ This directory contains the screens and components specific to the Athlete user 
 
 ## Overview
 
-The Athlete Side provides athletes with tools to view and manage their training sessions, track performance metrics, communicate with coaches and team members, and optionally sign up as a coach.
+The Athlete Side provides athletes with a comprehensive interface to view and manage their training sessions, track performance metrics, communicate with coaches and team members, and monitor their fitness progress. This interface is specifically designed for users with the "athlete" role and focuses on personal training management and team participation.
+
+### Key Capabilities
+- View training schedules across multiple teams
+- Track personal performance and fitness metrics
+- Connect and monitor Bluetooth fitness sensors
+- Real-time communication with coaches and teammates
+- Calendar integration for session management
+- Optional role transition to become a coach
+- Route visualization and workout analysis
 
 ## Available Screens
 
@@ -151,11 +160,122 @@ Athletes cannot:
 
 When extending athlete functionality:
 
+### Code Quality
 1. **Authentication**: Always validate user session and role before data operations
-2. **Firebase Integration**: Use real-time listeners for dynamic data
+2. **Type Safety**: Use TypeScript interfaces for all data structures
 3. **Error Handling**: Implement proper error states and loading indicators
 4. **Input Validation**: Sanitize all user inputs before storage
-5. **Performance**: Consider pagination for large datasets
-6. **Offline Support**: Handle network disconnections gracefully
-7. **UI Consistency**: Follow established color scheme and icon patterns
-8. **Testing**: Test on both iOS and Android platforms
+
+### Firebase Integration
+5. **Real-time Listeners**: Use real-time listeners for dynamic data
+6. **Query Optimization**: Use appropriate filters and limits for Firestore queries
+7. **Listener Cleanup**: Always clean up listeners in useEffect return functions
+8. **Offline Support**: Handle network disconnections gracefully
+
+### Performance
+9. **Pagination**: Consider pagination for large datasets
+10. **Memoization**: Use useMemo and useCallback for expensive operations
+11. **Component Optimization**: Minimize unnecessary re-renders
+12. **Asset Optimization**: Compress images and lazy-load when possible
+
+### UI/UX
+13. **UI Consistency**: Follow established color scheme and icon patterns
+14. **Responsive Design**: Test on various screen sizes
+15. **Accessibility**: Ensure proper contrast ratios and touch targets
+16. **Loading States**: Show appropriate loading indicators during async operations
+
+### Testing
+17. **Platform Testing**: Test on both iOS and Android platforms
+18. **Edge Cases**: Handle empty states, error conditions, and boundary values
+19. **Bluetooth Testing**: Test with various BLE devices and connection scenarios
+20. **Network Testing**: Test with slow/unstable connections and offline mode
+
+## Integration with Firebase
+
+The Athlete interface integrates with these Firebase collections:
+
+### Firestore Collections
+- **`teamSessions`** - View assigned training sessions
+- **`teams`** - Team membership and information
+- **`authUsers`** - User profile and settings
+- **`chats`** - Team communication
+
+### Authentication
+- Google OAuth 2.0 via Firebase Authentication
+- Secure session management with encrypted storage
+- Automatic token refresh
+
+## Bluetooth Sensor Integration
+
+### Supported Devices
+Athletes can connect various Bluetooth fitness sensors:
+
+- **Heart Rate Monitors** (HRM)
+  - Service UUID: 0x180D
+  - Characteristics: Heart Rate Measurement (0x2A37)
+  
+- **Power Meters**
+  - Service UUID: 0x1818
+  - Characteristics: Cycling Power Measurement (0x2A63)
+  
+- **Speed & Cadence Sensors**
+  - Service UUID: 0x1816
+  - Characteristics: CSC Measurement (0x2A5B)
+
+### Connection Management
+- Automatic device discovery and pairing
+- Multi-device connection support
+- Automatic reconnection on signal loss
+- Battery level monitoring
+
+## Performance Tracking Features
+
+### Real-time Metrics
+- Heart Rate (BPM)
+- Power Output (Watts)
+- Speed (km/h)
+- Cadence (RPM)
+- Distance (km)
+- Elapsed Time
+- Calories Burned
+
+### Data Visualization
+- Route mapping with Google Maps integration
+- Performance graphs and charts
+- Historical data comparison
+- Personal records and achievements
+
+## Related Documentation
+
+- **Main README**: `/project/TrackPeloton/README.md` - Setup and installation guide
+- **Hooks Documentation**: `/hooks/README.md` - Custom hooks including Bluetooth integration
+- **Coach Side**: `/app/(app)/(app-coach)/README.md` - Coach interface features
+- **Examples**: `/_examples/README.md` - Code examples and patterns
+- **Firebase Logging**: `/firebase/FIRESTORE_LOGGING.md` - Database performance monitoring
+
+## Troubleshooting
+
+### Common Issues
+
+**Bluetooth Connection Problems**
+- Ensure Bluetooth is enabled on device
+- Grant location permissions (required for BLE on Android)
+- Put sensor in pairing mode before scanning
+- Check sensor battery level
+
+**Sessions Not Appearing**
+- Verify team membership in Firebase
+- Check internet connection
+- Ensure proper date range is selected
+- Review Firestore security rules
+
+**Performance Issues**
+- Clear app cache and restart
+- Check for excessive Firestore listeners (use logging)
+- Verify network connection quality
+- Update to latest app version
+
+---
+
+**Role Access Level**: Athlete  
+**Last Updated**: December 2025
