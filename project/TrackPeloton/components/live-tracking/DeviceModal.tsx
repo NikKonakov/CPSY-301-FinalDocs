@@ -1,11 +1,45 @@
+/**
+ * DeviceModal component - Modal for scanning and connecting to BLE devices
+ * 
+ * A full-screen modal that allows users to:
+ * - Scan for available Bluetooth fitness sensors
+ * - View discovered devices in a scrollable list
+ * - Connect to selected devices (Heart Rate, Power, Cadence sensors)
+ * - See real-time scan status
+ * - Close modal and return to main screen
+ * 
+ * Features:
+ * - Animated slide-in modal
+ * - Scan status indicator
+ * - Device count display
+ * - Error tracking with Sentry
+ * - Scrollable device list
+ * 
+ * @component
+ * @module live-tracking
+ */
+
 import { liveTrackingStyles } from '@/_utils/css';
 import * as Sentry from '@sentry/react-native';
 import React from 'react';
 import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
-// Device type from react-native-ble-plx
+/**
+ * Device type from react-native-ble-plx library
+ * @typedef {import('react-native-ble-plx').Device} Device
+ */
 type Device = import('react-native-ble-plx').Device;
 
+/**
+ * Props for DeviceModal component
+ * 
+ * @interface DeviceModalProps
+ * @property {boolean} visible - Whether modal is visible
+ * @property {Device[]} devices - Array of discovered BLE devices
+ * @property {boolean} isScanning - Whether currently scanning for devices
+ * @property {function} onClose - Callback to close the modal
+ * @property {function} onConnectDevice - Callback when user selects a device to connect
+ */
 interface DeviceModalProps {
   visible: boolean;
   devices: Device[];
@@ -14,6 +48,23 @@ interface DeviceModalProps {
   onConnectDevice: (device: Device) => void;
 }
 
+/**
+ * DeviceModal - Renders BLE device scan and connection modal
+ * 
+ * @param {DeviceModalProps} props - Component props
+ * @returns {JSX.Element} Modal with device list and scan controls
+ * 
+ * @example
+ * ```tsx
+ * <DeviceModal
+ *   visible={isModalVisible}
+ *   devices={discoveredDevices}
+ *   isScanning={isScanning}
+ *   onClose={() => setIsModalVisible(false)}
+ *   onConnectDevice={(device) => connectToDevice(device)}
+ * />
+ * ```
+ */
 const DeviceModal: React.FC<DeviceModalProps> = ({
   visible,
   devices,
