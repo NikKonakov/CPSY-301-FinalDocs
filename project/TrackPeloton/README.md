@@ -197,10 +197,19 @@ EXPO_PUBLIC_GOOGLE_AUTH_ANDROID_CLIENT_ID=your_android_client_id
 
 The project uses Jest for unit testing along with React Native Testing Library for component testing.
 
+### Setting Up Testing Environment
+
+Before running tests, ensure all dependencies are installed:
+
+```bash
+# Install dependencies (use --legacy-peer-deps due to React 19 compatibility)
+npm install --legacy-peer-deps
+```
+
 ### Running Tests
 
 ```bash
-# Run all tests
+# Run all tests once
 npm test
 
 # Run tests in watch mode (automatically re-runs on changes)
@@ -209,6 +218,8 @@ npm run test:watch
 # Run tests with coverage report
 npm run test:coverage
 ```
+
+**Note:** It's recommended to run tests at least twice to ensure consistency, especially after making changes to test files or configuration.
 
 ### Test Structure
 
@@ -221,10 +232,143 @@ Tests are organized in `__tests__` directories alongside the code they test:
 
 ### Writing Tests
 
-- Place test files in `__tests__` directories
-- Name test files with `.test.ts` or `.test.tsx` extension
-- Use descriptive test names that explain the expected behavior
-- Follow the existing test patterns in the codebase
+#### Basic Test Structure
+
+All test files should follow this pattern:
+
+```typescript
+// 1. Import the functions/hooks you want to test
+import { functionToTest } from '../yourModule';
+
+// 2. Create a describe block for your module
+describe('moduleName', () => {
+  // 3. Group related tests with nested describe blocks
+  describe('functionToTest', () => {
+    // 4. Write individual test cases
+    it('should do something specific', () => {
+      // Arrange: Set up test data
+      const input = 'test input';
+      
+      // Act: Call the function
+      const result = functionToTest(input);
+      
+      // Assert: Check the result
+      expect(result).toBe('expected output');
+    });
+  });
+});
+```
+
+#### Testing Utility Functions
+
+Example from `_utils/__tests__/dateHelpers.test.ts`:
+
+```typescript
+import { startOfDay } from '../dateHelpers';
+
+describe('dateHelpers', () => {
+  describe('startOfDay', () => {
+    it('should set time to 00:00:00.000', () => {
+      const date = new Date('2024-01-15T14:30:45.123');
+      const result = startOfDay(date);
+
+      expect(result.getHours()).toBe(0);
+      expect(result.getMinutes()).toBe(0);
+      expect(result.getSeconds()).toBe(0);
+      expect(result.getMilliseconds()).toBe(0);
+    });
+  });
+});
+```
+
+#### Testing React Hooks
+
+For hooks, use `@testing-library/react-hooks`:
+
+```typescript
+import { renderHook, act } from '@testing-library/react-hooks';
+import { useSessionTimer } from '../useSessionTimer';
+
+// Mock timers for time-dependent tests
+jest.useFakeTimers();
+
+describe('useSessionTimer', () => {
+  afterEach(() => {
+    jest.clearAllTimers();
+  });
+
+  it('should start session and set start time', () => {
+    const { result } = renderHook(() => useSessionTimer());
+    
+    act(() => {
+      result.current.startSession();
+    });
+    
+    expect(result.current.isSessionActive).toBe(true);
+  });
+});
+```
+
+#### Best Practices
+
+- **Use descriptive test names**: Start with "should" to describe expected behavior
+- **One assertion per concept**: Each test should verify one specific behavior
+- **Arrange-Act-Assert pattern**: Organize tests with clear setup, execution, and verification
+- **Test edge cases**: Include tests for boundary conditions, null/undefined values, and error cases
+- **Clean up after tests**: Use `afterEach()` to reset state, clear timers, or restore mocks
+- **Place test files in `__tests__` directories**: Keep tests close to the code they test
+- **Name test files with `.test.ts` or `.test.tsx` extension**: This ensures Jest discovers them
+- **Follow existing patterns**: Look at existing tests in the codebase for consistency
+
+### Common Jest Matchers
+
+```typescript
+// Equality
+expect(value).toBe(expected);           // Strict equality (===)
+expect(value).toEqual(expected);        // Deep equality for objects/arrays
+
+// Truthiness
+expect(value).toBeTruthy();
+expect(value).toBeFalsy();
+expect(value).toBeNull();
+expect(value).toBeUndefined();
+
+// Numbers
+expect(value).toBeGreaterThan(3);
+expect(value).toBeLessThanOrEqual(5);
+
+// Strings
+expect(string).toContain('substring');
+expect(string).toMatch(/regex/);
+
+// Arrays
+expect(array).toContain(item);
+expect(array).toHaveLength(3);
+```
+
+### Debugging Tests
+
+```bash
+# Run a specific test file
+npm test -- _utils/__tests__/dateHelpers.test.ts
+
+# Run tests matching a pattern
+npm test -- --testNamePattern="startOfDay"
+
+# Run tests with verbose output
+npm test -- --verbose
+
+# Run only failed tests from last run
+npm test -- --onlyFailures
+```
+
+### Current Test Coverage
+
+- **71 tests total, all passing**
+- `_utils/dateHelpers.ts` - 100% coverage
+- `_utils/timeUtils.ts` - 67% coverage
+- `lib/utils.ts` - 100% coverage
+- `hooks/useSessionTimer.ts` - 100% coverage
 
 ## Development Guidelines
 
