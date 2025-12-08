@@ -1,10 +1,41 @@
+/**
+ * SessionFilters component - Filter buttons for session lists
+ * 
+ * Provides filtering controls for training session lists with:
+ * - TODAY: Shows only today's sessions
+ * - WEEK (Next 7 Days): Shows sessions in the next 7 days
+ * 
+ * Features:
+ * - Theme-aware styling (light/dark mode)
+ * - Session count badge
+ * - Customizable title
+ * - Active filter highlighting
+ * 
+ * @component
+ */
+
 import styles from '@/_utils/css';
 import { useTheme } from '@/context/themeContext';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
+/**
+ * Filter key type - defines available filter options
+ * @typedef {'TODAY' | 'WEEK'} FilterKey
+ */
 type FilterKey = 'TODAY' | 'WEEK';
 
+/**
+ * Props for SessionFilters component
+ * 
+ * @interface Props
+ * @property {FilterKey} value - Currently selected filter
+ * @property {function} onChange - Callback when filter selection changes
+ * @property {number} [count] - Number of sessions (displayed in badge)
+ * @property {boolean} [showTitle=true] - Whether to show section title
+ * @property {string} [title='Upcoming Sessions'] - Section title text
+ * @property {boolean} [isDark] - Force dark/light theme (overrides context theme)
+ */
 type Props = {
   value: FilterKey;
   onChange: (next: FilterKey) => void;
@@ -14,6 +45,24 @@ type Props = {
   isDark?: boolean;
 };
 
+/**
+ * SessionFilters - Renders filter buttons for session lists
+ * 
+ * @param {Props} props - Component props
+ * @returns {JSX.Element} Filter controls with title and count
+ * 
+ * @example
+ * ```tsx
+ * const [filter, setFilter] = useState<FilterKey>('TODAY');
+ * 
+ * <SessionFilters
+ *   value={filter}
+ *   onChange={setFilter}
+ *   count={5}
+ *   title="My Sessions"
+ * />
+ * ```
+ */
 export default function SessionFilters({
   value,
   onChange,
