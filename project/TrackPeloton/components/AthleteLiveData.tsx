@@ -8,7 +8,6 @@
  * Only fetches data when an athlete is selected from the dropdown.
  */
 
-import { formatTimeDuration } from "@/_utils/bleDataParsers";
 import { getDocument } from "@/firebase/firestoreFunctions";
 import { doc, onSnapshot } from "@react-native-firebase/firestore";
 import { DB } from "@/firebase/firestoreFunctions";
