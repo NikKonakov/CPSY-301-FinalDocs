@@ -4,7 +4,15 @@ This directory contains the screens and components specific to the Coach user ro
 
 ## Overview
 
-The Coach Side provides coaches with tools to manage training sessions, view team performance, communicate with athletes, and organize team activities through an integrated calendar and messaging system.
+The Coach Side provides coaches with comprehensive tools to manage training sessions, view team performance, communicate with athletes, and organize team activities. This interface is specifically designed for users with the "coach" role and includes features for team management, session scheduling, performance monitoring, and real-time communication.
+
+### Key Capabilities
+- Manage multiple teams simultaneously
+- Create and schedule training sessions with detailed information
+- Monitor personal and team performance metrics
+- Real-time communication with team members
+- Calendar-based session organization
+- Integration with device calendars and Firebase backend
 
 ## Available Screens
 
@@ -235,3 +243,52 @@ When extending coach functionality:
 18. **Edge Cases**: Handle empty states and error conditions
 19. **Time Zones**: Consider different time zone scenarios
 20. **Team Switching**: Test multi-team functionality
+
+## Integration with Firebase
+
+The Coach interface relies heavily on Firebase services:
+
+### Firestore Collections Used
+- **`teamSessions`** - Training session documents
+  - Fields: title, startAt, endAt, location, coachNote, teamId, createdBy
+  - Indexed by: teamId, startAt, createdBy
+- **`teams`** - Team information
+  - Fields: name, color, description, members, coaches
+- **`chats`** - Conversation threads
+  - Fields: name, participants, messages, updatedAt
+- **`authUsers`** - User profile information
+  - Fields: uid, role, email, displayName, teams
+
+### Real-time Listeners
+The Coach interface uses Firestore listeners for:
+- Automatic session updates when changes occur
+- Live team roster changes
+- Real-time chat message delivery
+- Instant notification of new team members
+
+## Performance Considerations
+
+### Optimization Techniques
+1. **Query Filtering**: Use date ranges and team filters to limit data fetched
+2. **Listener Management**: Always clean up listeners in useEffect return functions
+3. **Memoization**: Use useMemo for expensive calculations (sorting, filtering)
+4. **Batch Operations**: Group multiple Firestore writes when possible
+5. **Index Usage**: Ensure composite indexes exist for complex queries
+
+### Monitoring
+- Use the Firestore call logging feature (see `/firebase/FIRESTORE_LOGGING.md`)
+- Monitor with React DevTools Profiler for component performance
+- Check Sentry for production errors and performance metrics
+
+## Related Documentation
+
+- **Main README**: `/project/TrackPeloton/README.md` - Setup and installation
+- **Hooks Documentation**: `/hooks/README.md` - Custom React hooks used throughout
+- **Firebase Logging**: `/firebase/FIRESTORE_LOGGING.md` - Database performance monitoring
+- **Athlete Side**: `/app/(app)/(app-athlete)/README.md` - Compare with athlete features
+- **Examples**: `/_examples/README.md` - Code patterns and best practices
+
+---
+
+**Role Access Level**: Coach  
+**Last Updated**: December 8, 2025

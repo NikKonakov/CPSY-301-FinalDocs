@@ -1,7 +1,30 @@
+/**
+ * ControlBar component - Session control buttons for live tracking
+ * 
+ * Provides control buttons for managing an active tracking session:
+ * - Pause/Resume: Toggle session pause state
+ * - Refresh: Reload live data/reconnect devices
+ * - End Tracking & Save: Complete session and save summary
+ * 
+ * Supports disabled state when no active session or devices are connected.
+ * 
+ * @component
+ */
+
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { cn } from '@/lib/utils';
 
+/**
+ * Props for ControlBar component
+ * 
+ * @interface Props
+ * @property {function} onPause - Callback when pause/resume button is pressed
+ * @property {function} onRefresh - Callback when refresh button is pressed
+ * @property {function} onEnd - Callback when end tracking button is pressed
+ * @property {boolean} [paused] - Whether session is currently paused
+ * @property {boolean} [disabled] - Whether controls should be disabled
+ */
 type Props = {
   onPause: () => void;
   onRefresh: () => void;
@@ -10,6 +33,23 @@ type Props = {
   disabled?: boolean;
 };
 
+/**
+ * ControlBar - Renders session control buttons
+ * 
+ * @param {Props} props - Component props
+ * @returns {JSX.Element} Control bar with pause, refresh, and end buttons
+ * 
+ * @example
+ * ```tsx
+ * <ControlBar
+ *   onPause={() => setIsPaused(!isPaused)}
+ *   onRefresh={() => reconnectDevices()}
+ *   onEnd={() => saveAndEndSession()}
+ *   paused={isPaused}
+ *   disabled={!isConnected}
+ * />
+ * ```
+ */
 export default function ControlBar({ onPause, onRefresh, onEnd, paused, disabled }: Props) {
   return (
     <View className="mt-4">
