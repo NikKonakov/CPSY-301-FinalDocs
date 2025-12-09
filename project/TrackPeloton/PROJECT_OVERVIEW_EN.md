@@ -234,18 +234,18 @@ npx expo start --web
 
 ## 📱 Supported Platforms
 
-| Platform    | Status          | Notes                     |
-| ----------- | --------------- | ------------------------- |
-| **Android** | ✅ Full support | Android 8.0+              |
-| **iOS**     | ✅ Full support | iOS 14+                   |
-| **Web**     | ⚠️ Partial      | Limited Bluetooth support |
+| Platform    | Status           | Notes        |
+| ----------- | ---------------- | ------------ |
+| **Android** | ✅ Full support  | Android 8.0+ |
+| **iOS**     | 🚫 Not supported |              |
+| **Web**     | 🚫 Not supported |              |
 
 ---
 
 ## 👥 Development Team
 
-**Project:** CPSY-301 & PROJ-309  
-**Version:** 1.0.0  
+**Project:** CPSY-301 & PROJ-309
+**Version:** 1.0.0
 **Last Updated:** December 2025
 
 ---
