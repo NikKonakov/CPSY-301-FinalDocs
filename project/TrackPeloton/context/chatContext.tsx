@@ -1,9 +1,9 @@
 // context/ChatContext.tsx
-import { DB } from "@/firebase/firestoreFunctions";
-import { ChatX } from "@/types/messengerTypes";
-import { doc, updateDoc } from "@react-native-firebase/firestore";
-import { router } from "expo-router";
-import React, { createContext, ReactNode, useContext, useState } from "react";
+import { DB } from '@/firebase/firestoreFunctions';
+import { ChatX } from '@/types/messengerTypes';
+import { doc, updateDoc } from '@react-native-firebase/firestore';
+import { router } from 'expo-router';
+import React, { createContext, ReactNode, useContext, useState } from 'react';
 
 interface ChatContextType {
   selectedChat: ChatX | null;
@@ -19,9 +19,7 @@ const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [selectedChat, setSelectedChat] = useState<ChatX | null>(null);
-  const [conversations, setConversations] = useState<Map<string, ChatX>>(
-    new Map()
-  );
+  const [conversations, setConversations] = useState<Map<string, ChatX>>(new Map());
 
   // Helper to get a specific conversation
   const getConversation = React.useCallback(
@@ -32,19 +30,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 
   // Helper to update a specific conversation
-  const updateConversation = React.useCallback(
-    (chatId: string, updates: Partial<ChatX>) => {
-      setConversations((prev) => {
-        const newMap = new Map(prev);
-        const existing = newMap.get(chatId);
-        if (existing) {
-          newMap.set(chatId, { ...existing, ...updates });
-        }
-        return newMap;
-      });
-    },
-    []
-  );
+  const updateConversation = React.useCallback((chatId: string, updates: Partial<ChatX>) => {
+    setConversations((prev) => {
+      const newMap = new Map(prev);
+      const existing = newMap.get(chatId);
+      if (existing) {
+        newMap.set(chatId, { ...existing, ...updates });
+      }
+      return newMap;
+    });
+  }, []);
 
   // Migrated and adapted ChatHeader by Claude
   // Delete chat by marking as deleted in Firestore
@@ -52,7 +47,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (!chatId) return;
 
     try {
-      await updateDoc(doc(DB, "conversations", chatId), { isDeleted: true });
+      await updateDoc(doc(DB, 'conversations', chatId), { isDeleted: true });
 
       // Remove from local state
       setConversations((prev) => {
@@ -79,13 +74,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       updateConversation,
       deleteChat,
     }),
-    [
-      selectedChat,
-      conversations,
-      getConversation,
-      updateConversation,
-      deleteChat,
-    ]
+    [selectedChat, conversations, getConversation, updateConversation, deleteChat]
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
@@ -93,7 +82,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
 export function useChatContext() {
   const context = useContext(ChatContext);
-  if (!context)
-    throw new Error("useChatContext must be used within ChatProvider");
+  if (!context) throw new Error('useChatContext must be used within ChatProvider');
   return context;
 }

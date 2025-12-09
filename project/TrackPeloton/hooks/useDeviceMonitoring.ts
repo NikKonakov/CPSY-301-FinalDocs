@@ -1,23 +1,19 @@
-import {
-  parseHeartRateData,
-  parsePowerData,
-  parseSpeedCadenceData,
-} from "@/_utils/bleDataParsers";
-import * as Sentry from "@sentry/react-native";
-import { useCallback, useState } from "react";
-import { Alert } from "react-native";
+import { parseHeartRateData, parsePowerData, parseSpeedCadenceData } from '@/_utils/bleDataParsers';
+import * as Sentry from '@sentry/react-native';
+import { useCallback, useState } from 'react';
+import { Alert } from 'react-native';
 
 // Bluetooth SIG Service and Characteristic UUIDs
 const BLE_SERVICES = {
-  HEART_RATE: "0000180D-0000-1000-8000-00805F9B34FB",
-  CYCLING_SPEED_CADENCE: "00001816-0000-1000-8000-00805F9B34FB",
-  CYCLING_POWER: "00001818-0000-1000-8000-00805F9B34FB",
+  HEART_RATE: '0000180D-0000-1000-8000-00805F9B34FB',
+  CYCLING_SPEED_CADENCE: '00001816-0000-1000-8000-00805F9B34FB',
+  CYCLING_POWER: '00001818-0000-1000-8000-00805F9B34FB',
 } as const;
 
 const BLE_CHARACTERISTICS = {
-  HEART_RATE: "00002A37-0000-1000-8000-00805F9B34FB",
-  CYCLING_SPEED_CADENCE: "00002A5B-0000-1000-8000-00805F9B34FB",
-  CYCLING_POWER: "00002A63-0000-1000-8000-00805F9B34FB",
+  HEART_RATE: '00002A37-0000-1000-8000-00805F9B34FB',
+  CYCLING_SPEED_CADENCE: '00002A5B-0000-1000-8000-00805F9B34FB',
+  CYCLING_POWER: '00002A63-0000-1000-8000-00805F9B34FB',
 } as const;
 
 const IS_TEST_LOGGING_ENABLED = false;
@@ -104,7 +100,7 @@ export const useDeviceMonitoring = () => {
   /**
    * Internal function to monitor heart rate sensor data from BLE device.
    *
-   * @param {any[]} services - Array of BLE services from the device
+   * @param {unknown[]} services - Array of BLE services from the device
    * @private
    *
    * @remarks
@@ -113,24 +109,24 @@ export const useDeviceMonitoring = () => {
    * - Updates liveData.heartRate on each notification
    * - Logs all data updates to Sentry
    */
-  const monitorHeartRate = async (services: any[]) => {
+  const monitorHeartRate = async (services: unknown[]) => {
     try {
       for (const service of services) {
         if (
-          service.uuid.toLowerCase().includes("180d") ||
+          service.uuid.toLowerCase().includes('180d') ||
           service.uuid === BLE_SERVICES.HEART_RATE
         ) {
           const characteristics = await service.characteristics();
 
           for (const char of characteristics) {
             if (
-              char.uuid.toLowerCase().includes("2a37") ||
+              char.uuid.toLowerCase().includes('2a37') ||
               char.uuid === BLE_CHARACTERISTICS.HEART_RATE
             ) {
-              char.monitor((error: any, characteristic: any) => {
+              char.monitor((error: unknown, characteristic: unknown) => {
                 if (error) {
                   Sentry.captureException(error, {
-                    tags: { feature: "bluetooth", sensor: "heart_rate" },
+                    tags: { feature: 'bluetooth', sensor: 'heart_rate' },
                   });
                   return;
                 }
@@ -139,9 +135,9 @@ export const useDeviceMonitoring = () => {
                   setLiveData((prev) => ({ ...prev, heartRate }));
 
                   Sentry.addBreadcrumb({
-                    category: "sensor_data",
-                    message: "Heart rate data received",
-                    level: "info",
+                    category: 'sensor_data',
+                    message: 'Heart rate data received',
+                    level: 'info',
                     data: { heartRate },
                   });
                 }
@@ -152,7 +148,7 @@ export const useDeviceMonitoring = () => {
       }
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "bluetooth", sensor: "heart_rate", action: "monitor" },
+        tags: { feature: 'bluetooth', sensor: 'heart_rate', action: 'monitor' },
       });
     }
   };
@@ -160,7 +156,7 @@ export const useDeviceMonitoring = () => {
   /**
    * Internal function to monitor speed and cadence sensor data from BLE device.
    *
-   * @param {any[]} services - Array of BLE services from the device
+   * @param {unknown[]} services - Array of BLE services from the device
    * @private
    *
    * @remarks
@@ -170,24 +166,24 @@ export const useDeviceMonitoring = () => {
    * - Only updates values if they are greater than zero
    * - Logs all data updates to Sentry
    */
-  const monitorSpeedCadence = async (services: any[]) => {
+  const monitorSpeedCadence = async (services: unknown[]) => {
     try {
       for (const service of services) {
         if (
-          service.uuid.toLowerCase().includes("1816") ||
+          service.uuid.toLowerCase().includes('1816') ||
           service.uuid === BLE_SERVICES.CYCLING_SPEED_CADENCE
         ) {
           const characteristics = await service.characteristics();
 
           for (const char of characteristics) {
             if (
-              char.uuid.toLowerCase().includes("2a5b") ||
+              char.uuid.toLowerCase().includes('2a5b') ||
               char.uuid === BLE_CHARACTERISTICS.CYCLING_SPEED_CADENCE
             ) {
-              char.monitor((error: any, characteristic: any) => {
+              char.monitor((error: unknown, characteristic: unknown) => {
                 if (error) {
                   Sentry.captureException(error, {
-                    tags: { feature: "bluetooth", sensor: "speed_cadence" },
+                    tags: { feature: 'bluetooth', sensor: 'speed_cadence' },
                   });
                   return;
                 }
@@ -205,9 +201,9 @@ export const useDeviceMonitoring = () => {
                   });
 
                   Sentry.addBreadcrumb({
-                    category: "sensor_data",
-                    message: "Speed/cadence data received",
-                    level: "info",
+                    category: 'sensor_data',
+                    message: 'Speed/cadence data received',
+                    level: 'info',
                     data: { speed, cadence },
                   });
                 }
@@ -219,9 +215,9 @@ export const useDeviceMonitoring = () => {
     } catch (error) {
       Sentry.captureException(error, {
         tags: {
-          feature: "bluetooth",
-          sensor: "speed_cadence",
-          action: "monitor",
+          feature: 'bluetooth',
+          sensor: 'speed_cadence',
+          action: 'monitor',
         },
       });
     }
@@ -230,7 +226,7 @@ export const useDeviceMonitoring = () => {
   /**
    * Internal function to monitor power meter data from BLE device.
    *
-   * @param {any[]} services - Array of BLE services from the device
+   * @param {unknown[]} services - Array of BLE services from the device
    * @private
    *
    * @remarks
@@ -239,24 +235,24 @@ export const useDeviceMonitoring = () => {
    * - Updates liveData.power on each notification
    * - Logs all data updates to Sentry
    */
-  const monitorPower = async (services: any[]) => {
+  const monitorPower = async (services: unknown[]) => {
     try {
       for (const service of services) {
         if (
-          service.uuid.toLowerCase().includes("1818") ||
+          service.uuid.toLowerCase().includes('1818') ||
           service.uuid === BLE_SERVICES.CYCLING_POWER
         ) {
           const characteristics = await service.characteristics();
 
           for (const char of characteristics) {
             if (
-              char.uuid.toLowerCase().includes("2a63") ||
+              char.uuid.toLowerCase().includes('2a63') ||
               char.uuid === BLE_CHARACTERISTICS.CYCLING_POWER
             ) {
-              char.monitor((error: any, characteristic: any) => {
+              char.monitor((error: unknown, characteristic: unknown) => {
                 if (error) {
                   Sentry.captureException(error, {
-                    tags: { feature: "bluetooth", sensor: "power" },
+                    tags: { feature: 'bluetooth', sensor: 'power' },
                   });
                   return;
                 }
@@ -265,9 +261,9 @@ export const useDeviceMonitoring = () => {
                   setLiveData((prev) => ({ ...prev, power }));
 
                   Sentry.addBreadcrumb({
-                    category: "sensor_data",
-                    message: "Power data received",
-                    level: "info",
+                    category: 'sensor_data',
+                    message: 'Power data received',
+                    level: 'info',
                     data: { power },
                   });
                 }
@@ -278,7 +274,7 @@ export const useDeviceMonitoring = () => {
       }
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "bluetooth", sensor: "power", action: "monitor" },
+        tags: { feature: 'bluetooth', sensor: 'power', action: 'monitor' },
       });
     }
   };
@@ -305,15 +301,12 @@ export const useDeviceMonitoring = () => {
    * }
    * ```
    */
-  const startDeviceMonitoring = async (
-    device: any,
-    connectedDevices: any[]
-  ) => {
+  const startDeviceMonitoring = async (device: unknown, connectedDevices: unknown[]) => {
     try {
       Sentry.addBreadcrumb({
-        category: "bluetooth",
+        category: 'bluetooth',
         message: `Starting device monitoring: ${device.name}`,
-        level: "info",
+        level: 'info',
         data: { deviceId: device.id },
       });
 
@@ -335,22 +328,20 @@ export const useDeviceMonitoring = () => {
           liveData.power === 0 &&
           liveData.speed === 0
         ) {
-          Alert.alert(
-            "No Data",
-            "Connected but no live data received. Check your sensors.",
-            [{ text: "OK" }]
-          );
+          Alert.alert('No Data', 'Connected but no live data received. Check your sensors.', [
+            { text: 'OK' },
+          ]);
 
-          Sentry.captureMessage("No sensor data received", {
-            level: "warning",
-            tags: { feature: "bluetooth", sensor: "all" },
+          Sentry.captureMessage('No sensor data received', {
+            level: 'warning',
+            tags: { feature: 'bluetooth', sensor: 'all' },
             extra: { deviceId: device.id, deviceName: device.name },
           });
         }
       }, 10000);
     } catch (error) {
       Sentry.captureException(error, {
-        tags: { feature: "bluetooth", action: "start_monitoring" },
+        tags: { feature: 'bluetooth', action: 'start_monitoring' },
         extra: { deviceId: device.id, deviceName: device.name },
       });
     }

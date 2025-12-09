@@ -123,7 +123,7 @@ import {
   logFirestoreCallSummary,
   resetFirestoreCallCounts,
   getFirestoreCallCounts,
-} from "@/firebase/firestoreFunctions";
+} from '@/firebase/firestoreFunctions';
 
 // Log summary to console
 logFirestoreCallSummary();
@@ -309,13 +309,13 @@ useEffect(
 ```typescript
 // ❌ BAD: Multiple individual reads
 for (const teamId of teamIds) {
-  const team = await getDocument(teamId, "teams");
+  const team = await getDocument(teamId, 'teams');
 }
 
 // ✅ GOOD: Single bulk query
 const teams = await getDocuments(
-  "teams",
-  query(collection(DB, "teams"), where("id", "in", teamIds))
+  'teams',
+  query(collection(DB, 'teams'), where('id', 'in', teamIds))
 );
 ```
 

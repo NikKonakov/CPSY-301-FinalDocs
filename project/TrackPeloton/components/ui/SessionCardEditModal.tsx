@@ -1,11 +1,11 @@
-import styles, { appColorPallette } from "@/_utils/css";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
-import React, { SetStateAction } from "react";
-import { Modal, Text, TouchableOpacity, View } from "react-native";
-import { SessionCardLocation, SessionCardTime } from "../SessionCard";
-import SessionCardTextInputComponent from "./SessionCardInputTextComponent";
-import TimeSelector from "./TimeSelector";
+import styles, { appColorPallette } from '@/_utils/css';
+import { FontAwesome6 } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import React, { SetStateAction } from 'react';
+import { Modal, Text, TouchableOpacity, View } from 'react-native';
+import { SessionCardLocation, SessionCardTime } from '../SessionCard';
+import SessionCardTextInputComponent from './SessionCardInputTextComponent';
+import TimeSelector from './TimeSelector';
 
 //GPT suggests to create an interface for the props in order to silence the errors.
 interface SessionCardEditModalProps {
@@ -42,8 +42,7 @@ const SessionCardEditModal = ({
   //Local states for the modal
   const [startTime, setStartTime] = React.useState<Date>(time.startTime);
   const [endTime, setEndTime] = React.useState<Date>(time.endTime);
-  const [newLocation, setNewLocation] =
-    React.useState<SessionCardLocation>(location);
+  const [newLocation, setNewLocation] = React.useState<SessionCardLocation>(location);
   const [newCoachNote, setNewCoachNote] = React.useState<string>(coachNote);
   const [newTimeFormat, setNewTimeFormat] = React.useState<boolean>(timeFormat);
   const [newCardTitle, setNewCardTitle] = React.useState<string>(cardTitle);
@@ -77,7 +76,7 @@ const SessionCardEditModal = ({
           <View style={styles.modalContent}>
             <TouchableOpacity
               style={{
-                position: "absolute",
+                position: 'absolute',
                 top: 5,
                 right: 5,
               }}
@@ -88,8 +87,8 @@ const SessionCardEditModal = ({
             <Text
               style={[
                 {
-                  display: "flex",
-                  textAlign: "center",
+                  display: 'flex',
+                  textAlign: 'center',
                   marginBottom: 12,
                   fontSize: 18,
                 },
@@ -98,7 +97,7 @@ const SessionCardEditModal = ({
               Edit Card Data
             </Text>
             <SessionCardTextInputComponent
-              title={"Card Title"}
+              title={'Card Title'}
               value={newCardTitle}
               onChangeText={setNewCardTitle}
             />
@@ -106,14 +105,14 @@ const SessionCardEditModal = ({
             <Text>Time:</Text>
             <TimeSelector
               newTimeFormat={newTimeFormat}
-              buttonText={"Select Start Time"}
+              buttonText={'Select Start Time'}
               time={startTime}
               setTime={setStartTime}
             ></TimeSelector>
             <View style={[styles.line, { padding: 3 }]}></View>
             <TimeSelector
               newTimeFormat={newTimeFormat}
-              buttonText={"Select End Time"}
+              buttonText={'Select End Time'}
               time={endTime}
               setTime={setEndTime}
             ></TimeSelector>
@@ -139,9 +138,8 @@ const SessionCardEditModal = ({
                 style={[
                   styles.buttonTextPrimary,
                   {
-                    textAlign: "center",
-                    backgroundColor:
-                      appColorPallette.buttonSecondaryPallete[500],
+                    textAlign: 'center',
+                    backgroundColor: appColorPallette.buttonSecondaryPallete[500],
                     padding: 8,
                     borderRadius: 8,
                   },

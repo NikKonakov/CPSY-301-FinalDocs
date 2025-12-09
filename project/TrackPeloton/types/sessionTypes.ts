@@ -1,4 +1,4 @@
-import { FirebaseBaseDocument } from "./dbTypes";
+import { FirebaseBaseDocument } from './dbTypes';
 
 export type TeamSession = {
   id: string;
@@ -16,10 +16,7 @@ export type TeamSession = {
   updatedAt: Date;
 };
 
-export type TeamSessionCreate = Omit<
-  TeamSession,
-  "id" | "createdAt" | "updatedAt"
->;
+export type TeamSessionCreate = Omit<TeamSession, 'id' | 'createdAt' | 'updatedAt'>;
 
 export type TeamSessionPatch = Partial<{
   teamId: string;
@@ -33,6 +30,30 @@ export type TeamSessionPatch = Partial<{
   coachNote?: string;
   createdBy: string;
 }>;
+
+/**
+ * Geographic coordinate point
+ */
+export type Coordinate = {
+  latitude: number;
+  longitude: number;
+};
+
+/**
+ * Polyline configuration for map routes
+ */
+export type MapPolyline = {
+  /** Array of coordinates forming the line */
+  coordinates: Coordinate[];
+  /** Optional unique identifier */
+  id?: string;
+  /** Line width in pixels */
+  width?: number;
+  /** Line color (hex, rgb, rgba) */
+  color?: string;
+  /** Follow Earth's curvature */
+  geodesic?: boolean;
+};
 
 export interface MyPerformanceCardProps extends FirebaseBaseDocument {
   // Training session date
@@ -51,6 +72,9 @@ export interface MyPerformanceCardProps extends FirebaseBaseDocument {
 
   // Coach feedback
   coachFeedback?: string | null;
+
+  // Route data
+  routeCoordinates?: Coordinate[];
 
   // Optional units customization
   powerUnit?: string;

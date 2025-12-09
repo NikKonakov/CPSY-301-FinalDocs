@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { Appearance } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Appearance } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type Theme = "light" | "dark";
+type Theme = 'light' | 'dark';
 
 type ThemeContextValue = {
   theme: Theme;
@@ -13,27 +13,27 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme, setThemeState] = useState<Theme>('light');
 
   useEffect(() => {
     (async () => {
-      const stored = await AsyncStorage.getItem("theme");
-      if (stored === "light" || stored === "dark") {
+      const stored = await AsyncStorage.getItem('theme');
+      if (stored === 'light' || stored === 'dark') {
         setThemeState(stored);
       } else {
         const system = Appearance.getColorScheme();
-        setThemeState(system === "dark" ? "dark" : "light");
+        setThemeState(system === 'dark' ? 'dark' : 'light');
       }
     })();
   }, []);
 
   const setTheme = (next: Theme) => {
     setThemeState(next);
-    AsyncStorage.setItem("theme", next).catch(() => {});
+    AsyncStorage.setItem('theme', next).catch(() => {});
   };
 
   const toggleTheme = () => {
-    setTheme(theme === "dark" ? "light" : "dark");
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
   return (
@@ -45,6 +45,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useTheme() {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
+  if (!ctx) throw new Error('useTheme must be used within ThemeProvider');
   return ctx;
 }

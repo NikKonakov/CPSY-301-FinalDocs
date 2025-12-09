@@ -1,4 +1,4 @@
-import { Buffer } from "buffer";
+import { Buffer } from 'buffer';
 
 /**
  * BLE Data Parser Functions
@@ -12,10 +12,10 @@ import { Buffer } from "buffer";
  * @param data - Base64 encoded characteristic value
  * @returns Heart rate in beats per minute (0-300 bpm)
  */
-export const parseHeartRateData = (data: any): number => {
+export const parseHeartRateData = (data: string | null | undefined): number => {
   try {
     if (!data || data.length < 2) return 0;
-    const bytes = Buffer.from(data, "base64");
+    const bytes = Buffer.from(data, 'base64');
     const flags = bytes[0];
     let heartRate = 0;
 
@@ -28,7 +28,7 @@ export const parseHeartRateData = (data: any): number => {
 
     return heartRate > 0 && heartRate < 300 ? heartRate : 0;
   } catch (error) {
-    console.error("Heart rate parsing error:", error);
+    console.error('Heart rate parsing error:', error);
     return 0;
   }
 };
@@ -41,15 +41,15 @@ export const parseHeartRateData = (data: any): number => {
  * @returns Object containing speed (km/h) and cadence (rpm)
  */
 export const parseSpeedCadenceData = (
-  data: any,
+  data: string | null | undefined,
   enableLogging: boolean = false
 ): { speed: number; cadence: number } => {
   try {
     if (!data) return { speed: 0, cadence: 0 };
-    const bytes = Buffer.from(data, "base64");
+    const bytes = Buffer.from(data, 'base64');
 
     if (enableLogging) {
-      console.log("Speed/cadence raw bytes:", Array.from(bytes));
+      console.log('Speed/cadence raw bytes:', Array.from(bytes));
     }
 
     if (bytes.length < 1) return { speed: 0, cadence: 0 };
@@ -60,12 +60,11 @@ export const parseSpeedCadenceData = (
 
     // Check if wheel data is present (bit 0)
     if (flags & 0x01 && bytes.length >= 7) {
-      const wheelRevolutions =
-        bytes[1] | (bytes[2] << 8) | (bytes[3] << 16) | (bytes[4] << 24);
+      const wheelRevolutions = bytes[1] | (bytes[2] << 8) | (bytes[3] << 16) | (bytes[4] << 24);
       const lastWheelEventTime = bytes[5] | (bytes[6] << 8);
 
       if (enableLogging) {
-        console.log("Wheel data:", { wheelRevolutions, lastWheelEventTime });
+        console.log('Wheel data:', { wheelRevolutions, lastWheelEventTime });
       }
 
       if (lastWheelEventTime > 0) {
@@ -81,7 +80,7 @@ export const parseSpeedCadenceData = (
       const lastCrankEventTime = bytes[9] | (bytes[10] << 8);
 
       if (enableLogging) {
-        console.log("Crank data:", { crankRevolutions, lastCrankEventTime });
+        console.log('Crank data:', { crankRevolutions, lastCrankEventTime });
       }
 
       if (lastCrankEventTime > 0) {
@@ -97,7 +96,7 @@ export const parseSpeedCadenceData = (
       const possibleCadence3 = bytes[1];
 
       if (enableLogging) {
-        console.log("Trying alternative cadence parsing:", {
+        console.log('Trying alternative cadence parsing:', {
           bytes: Array.from(bytes),
           method1: possibleCadence1,
           method2: possibleCadence2,
@@ -114,12 +113,12 @@ export const parseSpeedCadenceData = (
       }
 
       if (cadence > 0 && enableLogging) {
-        console.log("Alternative cadence parsing successful:", cadence);
+        console.log('Alternative cadence parsing successful:', cadence);
       }
     }
 
     if (enableLogging) {
-      console.log("Parsed speed/cadence:", { speed, cadence });
+      console.log('Parsed speed/cadence:', { speed, cadence });
     }
 
     return {
@@ -127,7 +126,7 @@ export const parseSpeedCadenceData = (
       cadence: cadence > 0 && cadence < 300 ? cadence : 0,
     };
   } catch (error) {
-    console.error("Speed/cadence parsing error:", error);
+    console.error('Speed/cadence parsing error:', error);
     return { speed: 0, cadence: 0 };
   }
 };
@@ -138,17 +137,17 @@ export const parseSpeedCadenceData = (
  * @param data - Base64 encoded characteristic value
  * @returns Power in watts (0-2000W)
  */
-export const parsePowerData = (data: any): number => {
+export const parsePowerData = (data: string | null | undefined): number => {
   try {
     if (!data || data.length < 4) return 0;
-    const bytes = Buffer.from(data, "base64");
+    const bytes = Buffer.from(data, 'base64');
 
     // Instantaneous power is in bytes 2-3 (little endian)
     const power = bytes[2] | (bytes[3] << 8);
 
     return power > 0 && power < 2000 ? power : 0;
   } catch (error) {
-    console.error("Power parsing error:", error);
+    console.error('Power parsing error:', error);
     return 0;
   }
 };
@@ -159,15 +158,15 @@ export const parsePowerData = (data: any): number => {
  * @param data - Base64 encoded characteristic value
  * @returns Battery level percentage (0-100)
  */
-export const parseBatteryData = (data: any): number => {
+export const parseBatteryData = (data: string | null | undefined): number => {
   try {
     if (!data || data.length < 1) return 0;
-    const bytes = Buffer.from(data, "base64");
+    const bytes = Buffer.from(data, 'base64');
     const batteryLevel = bytes[0];
 
     return batteryLevel >= 0 && batteryLevel <= 100 ? batteryLevel : 0;
   } catch (error) {
-    console.error("Battery parsing error:", error);
+    console.error('Battery parsing error:', error);
     return 0;
   }
 };
@@ -183,9 +182,9 @@ export const formatTimeDuration = (seconds: number): string => {
   const secs = seconds % 60;
 
   if (hours > 0) {
-    return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   } else {
-    return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+    return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 };
 
@@ -196,6 +195,6 @@ export const formatTimeDuration = (seconds: number): string => {
  * @returns Formatted GPS string
  */
 export const formatGPS = (lat: number, lng: number): string => {
-  if (lat === 0 && lng === 0) return "No GPS";
+  if (lat === 0 && lng === 0) return 'No GPS';
   return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
 };
