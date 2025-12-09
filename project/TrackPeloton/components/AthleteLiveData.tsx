@@ -8,9 +8,11 @@
  * Only fetches data when an athlete is selected from the dropdown.
  */
 
-import { getDocument } from '@/firebase/firestoreFunctions';
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { getDocument } from "@/firebase/firestoreFunctions";
+import { doc, onSnapshot } from "@react-native-firebase/firestore";
+import { DB } from "@/firebase/firestoreFunctions";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 
 interface LiveDataMetrics {
   heartRate: number;
@@ -58,73 +60,13 @@ export default function AthleteLiveData({
   const [loading, setLoading] = useState(true);
   const [hasData, setHasData] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Ref to store interval ID for cleanup
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  /**
-   * Fetches liveData from Firebase for the selected athlete
-   * Reads data from liveData collection where document ID = athleteId
-   */
-  const fetchLiveData = React.useCallback(async () => {
-    // Stop if paused
-    if (paused) {
-      console.log(`[AthleteLiveData] ⏸️ Fetching paused - skipping fetch`);
-      return;
-    }
-
-    if (!athleteId) {
-      return;
-    }
-
-    try {
-      console.log(`[AthleteLiveData] Fetching liveData for athlete: ${athleteId}`);
-
-      // Read data from Firebase (read-only)
-      const data = await getDocument<Record<string, unknown>>(athleteId, 'liveData');
-
-      if (data) {
-        // Map Firebase data to component state
-        // Firebase uses capitalized field names: HR, Cadence, Power, Speed, Distance, Duration
-        const mappedData: LiveDataMetrics = {
-          heartRate: data.HR || 0,
-          cadence: data.Cadence || 0,
-          power: data.Power || 0,
-          speed: data.Speed || 0,
-          timeDuration: data.Duration || 0,
-          distance: data.Distance || 0,
-        };
-
-        console.log(`[AthleteLiveData] Data received:`, mappedData);
-
-        // Update state
-        setLiveData(mappedData);
-        setHasData(true);
-        setLoading(false);
-        setError(null);
-
-        // Call callback to update parent component
-        onDataUpdate?.(mappedData);
-      } else {
-        console.log(`[AthleteLiveData] No liveData found for athlete ${athleteId}`);
-        setHasData(false);
-        setLoading(false);
-        setLiveData(null);
-        setError(null);
-        onDataUpdate?.(null);
-      }
-    } catch (err: unknown) {
-      console.error('[AthleteLiveData] Error fetching liveData:', err);
-      setError((err as Error).message || 'Failed to fetch live data');
-      setHasData(false);
-      setLoading(false);
-      onDataUpdate?.(null);
-    }
-  }, [athleteId, onDataUpdate, paused]);
+  
+  // Ref to store unsubscribe function for cleanup
+  const unsubscribeRef = useRef<(() => void) | null>(null);
 
   /**
-   * Sets up polling every 2 seconds when athlete is selected
-   * Only reads data (no writes)
+   * Sets up real-time listener for liveData from Firebase
+   * Uses Firestore onSnapshot for real-time updates (more efficient than polling)
    */
   useEffect(() => {
     if (!athleteId) {
@@ -134,56 +76,101 @@ export default function AthleteLiveData({
       setLoading(false);
       setError(null);
       onDataUpdate?.(null);
-
-      // Clear any existing interval
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+      
+      // Unsubscribe from any existing listener
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
       }
       return;
     }
 
-    // If paused, don't start polling
+    // If paused, don't start listener
     if (paused) {
-      console.log(`[AthleteLiveData] ⏸️ Polling paused - not starting interval`);
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+      console.log(`[AthleteLiveData] ⏸️ Listener paused - not starting`);
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
       }
       return;
     }
 
-    console.log(`[AthleteLiveData] Setting up 2-second polling for athlete: ${athleteId}`);
+    console.log(`[AthleteLiveData] Setting up real-time listener for athlete: ${athleteId}`);
     setLoading(true);
     setError(null);
 
-    // Fetch immediately on mount (don't wait for first interval)
-    fetchLiveData();
+    try {
+      // Set up real-time listener using Firestore onSnapshot
+      const docRef = doc(DB, "liveData", athleteId);
+      
+      const unsubscribe = onSnapshot(
+        docRef,
+        (snapshot) => {
+          if (!snapshot.exists()) {
+            console.log(`[AthleteLiveData] No liveData document found for athlete ${athleteId}`);
+            setHasData(false);
+            setLoading(false);
+            setLiveData(null);
+            setError(null);
+            onDataUpdate?.(null);
+            return;
+          }
 
-    // Set up interval to fetch every 2 seconds (2000 milliseconds)
-    intervalRef.current = setInterval(() => {
-      // Check if paused before fetching
-      if (paused) {
-        console.log(`[AthleteLiveData] ⏸️ Interval triggered but paused - skipping fetch`);
-        return;
-      }
-      console.log(`[AthleteLiveData] 2-second interval triggered, fetching data...`);
-      fetchLiveData();
-    }, 2000); // Exactly 2 seconds
+          const data = snapshot.data();
 
-    console.log(`[AthleteLiveData] Polling started - will update every 2 seconds`);
+          // Map Firebase data to component state
+          // Firebase uses capitalized field names: HR, Cadence, Power, Speed, Distance, Duration
+          const mappedData: LiveDataMetrics = {
+            heartRate: data?.HR || 0,
+            cadence: data?.Cadence || 0,
+            power: data?.Power || 0,
+            speed: data?.Speed || 0,
+            timeDuration: data?.Duration || 0,
+            distance: data?.Distance || 0,
+          };
 
-    // Cleanup: Clear interval when component unmounts or athlete changes
+          console.log(`[AthleteLiveData] ✅ Real-time data received:`, mappedData);
+
+          // Update state
+          setLiveData(mappedData);
+          setHasData(true);
+          setLoading(false);
+          setError(null);
+          
+          // Call callback to update parent component
+          onDataUpdate?.(mappedData);
+        },
+        (err) => {
+          console.error("[AthleteLiveData] ❌ Error in real-time listener:", err);
+          setError(err.message || "Failed to fetch live data");
+          setHasData(false);
+          setLoading(false);
+          onDataUpdate?.(null);
+        }
+      );
+
+      // Store unsubscribe function
+      unsubscribeRef.current = unsubscribe;
+
+      console.log(`[AthleteLiveData] ✅ Real-time listener started - will update instantly when data changes`);
+    } catch (err: any) {
+      console.error("[AthleteLiveData] ❌ Error setting up listener:", err);
+      setError(err.message || "Failed to set up live data listener");
+      setLoading(false);
+      setHasData(false);
+      onDataUpdate?.(null);
+    }
+
+    // Cleanup: Unsubscribe when component unmounts or athlete changes
     return () => {
-      console.log(`[AthleteLiveData] Cleaning up polling for athlete: ${athleteId}`);
-
-      // Clear interval
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+      console.log(`[AthleteLiveData] Cleaning up listener for athlete: ${athleteId}`);
+      
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
       }
     };
-  }, [athleteId, fetchLiveData, paused]);
+  }, [athleteId, onDataUpdate, paused]);
 
   // Loading state
   if (loading && showLoading) {

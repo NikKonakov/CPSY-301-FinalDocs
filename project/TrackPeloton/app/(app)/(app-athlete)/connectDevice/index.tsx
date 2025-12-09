@@ -16,17 +16,19 @@
  * @module app/(app)/(app-athlete)/connect-device
  */
 
-import ConnectedDevicesList from '@/components/live-tracking/ConnectedDevicesList';
-import DeviceModal from '@/components/live-tracking/DeviceModal';
-import { Icon } from '@/components/ui/icon';
-import { DB } from '@/firebase/firestoreFunctions';
-import { useBluetooth } from '@/hooks/useBluetooth';
-import { useDeviceMonitoring } from '@/hooks/useDeviceMonitoring';
-import { useSessionTimer } from '@/hooks/useSessionTimer';
-import { addDoc, collection } from '@react-native-firebase/firestore';
-import * as Sentry from '@sentry/react-native';
-import { Pause, Play, RefreshCw } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import ConnectedDevicesList from "@/components/live-tracking/ConnectedDevicesList";
+import DeviceModal from "@/components/live-tracking/DeviceModal";
+import { Icon } from "@/components/ui/icon";
+import { useSession } from "@/context/authContext";
+import { DB } from "@/firebase/firestoreFunctions";
+import { useBluetooth } from "@/hooks/useBluetooth";
+import { useDeviceMonitoring } from "@/hooks/useDeviceMonitoring";
+import { useLiveDataSync } from "@/hooks/useLiveDataSync";
+import { useSessionTimer } from "@/hooks/useSessionTimer";
+import { addDoc, collection, Timestamp } from "@react-native-firebase/firestore";
+import * as Sentry from "@sentry/react-native";
+import { Pause, Play, RefreshCw } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Animated,
@@ -47,6 +49,10 @@ type Device = import('react-native-ble-plx').Device;
  * @returns {JSX.Element} Device connection interface
  */
 export default function ConnectDevice() {
+  // Get authenticated user ID
+  const { userData } = useSession();
+  const athleteId = userData?.id || null;
+
   // Bluetooth device management
   const {
     devices,
@@ -68,6 +74,29 @@ export default function ConnectDevice() {
   // UI state management
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [paused, setPaused] = useState(false);
+
+  // Calculate distance from speed and time for live data
+  const calculateDistance = (speed: number, duration: number): number => {
+    // Distance (km) = Speed (km/h) × Time (hours)
+    // Time in seconds, so divide by 3600 to get hours
+    return parseFloat((speed * (duration / 3600)).toFixed(2));
+  };
+
+  // Sync live data to Firebase every second (supports 20+ concurrent users)
+  // Calculate distance from speed and time for real-time updates
+  const liveDataWithDistance = {
+    ...liveData,
+    distance: calculateDistance(liveData.speed, liveData.timeDuration),
+  };
+
+  const { isSyncing, error: syncError } = useLiveDataSync({
+    athleteId,
+    liveData: liveDataWithDistance,
+    isActive: isSessionActive && connectedDevices.length > 0,
+    paused: paused,
+    updateInterval: 1000, // 1 second as requested
+    debug: __DEV__, // Enable debug logging in development
+  });
   const pausedRef = useRef(false);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const fadeAnim = useState(new Animated.Value(0))[0];
@@ -114,6 +143,18 @@ export default function ConnectDevice() {
   useEffect(() => {
     updateTimeDuration(elapsedTime);
   }, [elapsedTime, updateTimeDuration]);
+
+  // Force UI update every second to ensure data grid refreshes
+  const [refreshKey, setRefreshKey] = useState(0);
+  useEffect(() => {
+    if (isSessionActive && connectedDevices.length > 0 && !paused) {
+      const interval = setInterval(() => {
+        setRefreshKey((prev) => prev + 1);
+      }, 1000); // Update every second
+
+      return () => clearInterval(interval);
+    }
+  }, [isSessionActive, connectedDevices.length, paused]);
 
   // Update aggregations when live data changes (if not paused)
   useEffect(() => {
@@ -372,8 +413,22 @@ export default function ConnectDevice() {
       // Compute distance in kilometers from average speed (km/h) and duration (s)
       const distance = parseFloat((speedAvg * (durationSeconds / 3600)).toFixed(2));
 
+      // Get userId from userData (Firestore document ID, not Firebase Auth UID)
+      const userId = userData?.id;
+      
+      if (!userId) {
+        Alert.alert(
+          "Error",
+          "User data not available. Please ensure you're logged in."
+        );
+        return;
+      }
+
+      console.log("[ConnectDevice] Saving session with userId:", userId);
+
       const payload = {
-        sessionTitle: 'Personal Training Session',
+        sessionTitle: "Personal Training Session",
+        userId: userId,
         metrics: {
           heartRate: hrAvg,
           cadence: cadenceAvg,
@@ -383,10 +438,12 @@ export default function ConnectDevice() {
           durationSeconds,
         },
         deviceCount: connectedDevices.length,
-        startedAt: sessionStartTime ? new Date(sessionStartTime) : null,
-        endedAt,
-        createdAt: new Date(),
+        startedAt: sessionStartTime ? Timestamp.fromDate(new Date(sessionStartTime)) : null,
+        endedAt: Timestamp.fromDate(endedAt),
+        createdAt: Timestamp.now(),
       };
+
+      console.log("[ConnectDevice] Payload:", payload);
 
       // Save to Firestore
       await addDoc(collection(DB, 'sessionSummaries'), payload);
@@ -464,8 +521,14 @@ export default function ConnectDevice() {
           {connectedDevices.length > 0 ? (
             <View className="mb-6">
               <ConnectedDevicesList
-                devices={connectedDevices}
-                onDisconnect={disconnectDevice}
+                devices={connectedDevices.map((device) => ({
+                  id: device.id,
+                  name: device.name || 'Unknown Device',
+                }))}
+                onDisconnect={(ble) => {
+                  const device = connectedDevices.find((d) => d.id === ble.id);
+                  if (device) disconnectDevice(device);
+                }}
                 onAddSensor={addMoreSensors}
                 onDisconnectAll={handleDisconnectAll}
               />
@@ -519,11 +582,23 @@ export default function ConnectDevice() {
               </View>
 
               {/* Live Data Grid */}
-              <View className="mt-4 rounded-2xl bg-white p-5 shadow-sm">
-                <Text className="mb-4 text-lg font-semibold text-gray-900">Live Metrics</Text>
-                <View className="mb-4 flex-row justify-between">
-                  <View className="mx-1 flex-1 rounded-xl bg-gray-50 p-4">
-                    <Text className="mb-2 text-xs font-medium text-gray-600">Heart Rate</Text>
+              <View className="bg-white rounded-2xl p-5 mt-4 shadow-sm" key={refreshKey}>
+                <View className="flex-row items-center justify-between mb-4">
+                  <Text className="text-lg font-semibold text-gray-900">
+                    Live Metrics
+                  </Text>
+                  {isSyncing && (
+                    <View className="flex-row items-center">
+                      <View className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse" />
+                      <Text className="text-xs text-gray-500">Syncing...</Text>
+                    </View>
+                  )}
+                </View>
+                <View className="flex-row justify-between mb-4">
+                  <View className="flex-1 bg-gray-50 rounded-xl p-4 mx-1">
+                    <Text className="text-xs text-gray-600 font-medium mb-2">
+                      Heart Rate
+                    </Text>
                     <Text className="text-xl font-bold text-gray-900">
                       {liveData.heartRate > 0 ? `${liveData.heartRate} bpm` : '--'}
                     </Text>

@@ -18,19 +18,21 @@
  * @param {string} [sessionId] - URL parameter for specific session (currently unused)
  */
 
-import { formatTimeDuration } from '@/_utils/bleDataParsers';
-import AthleteLiveData, { type LiveDataMetrics } from '@/components/AthleteLiveData';
-import AthleteSelector from '@/components/AthleteSelector';
-import { useTheme } from '@/context/themeContext';
-import { addDocument, getDocument } from '@/firebase/firestoreFunctions';
-import { NOSE_CREEK_LOOP } from '@/mock/route_loops';
-import { FirebaseTeamSessionDoc } from '@/types/dbTypes';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Timestamp } from '@react-native-firebase/firestore';
-import { GoogleMaps, useLocationPermissions } from 'expo-maps';
-import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { formatTimeDuration } from "@/_utils/bleDataParsers";
+import AthleteSelector from "@/components/AthleteSelector";
+import AthleteLiveData, {
+  type LiveDataMetrics,
+} from "@/components/AthleteLiveData";
+import DataSaving from "@/components/DataSaving";
+import { getDocument } from "@/firebase/firestoreFunctions";
+import { NOSE_CREEK_LOOP } from "@/mock/route_loops";
+import { FirebaseTeamSessionDoc } from "@/types/dbTypes";
+import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
+import { GoogleMaps, useLocationPermissions } from "expo-maps";
+import { useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useTheme } from "@/context/themeContext";
 
 export default function Performance() {
   // === URL PARAMETERS ===
@@ -59,6 +61,7 @@ export default function Performance() {
   /** Team ID from session - used to filter athletes */
   const [teamId, setTeamId] = useState<string | null>(null);
   const [loadingSession, setLoadingSession] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
 
   /** Selected athlete ID */
   const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
@@ -67,7 +70,7 @@ export default function Performance() {
   const [isFetchingPaused, setIsFetchingPaused] = useState(false);
 
   /**
-   * Historical session data
+   * Historical session data (current/latest values for display)
    */
   const [historicalData, setHistoricalData] = useState({
     heartRate: 0, // Average heart rate (bpm)
@@ -80,6 +83,12 @@ export default function Performance() {
     endTime: '--',
     pausedTime: '--',
   });
+
+  /**
+   * Array to store all data points fetched from the database
+   * Used to calculate averages when saving
+   */
+  const [allDataPoints, setAllDataPoints] = useState<LiveDataMetrics[]>([]);
 
   // === MAP SETUP ===
   /**
@@ -104,24 +113,39 @@ export default function Performance() {
   useEffect(() => {
     const fetchSession = async () => {
       if (!sessionId) {
-        console.log('[Performance] No sessionId provided, skipping fetch');
+        console.log("[Performance] No sessionId provided, skipping fetch");
+        setSessionError("No session ID provided");
         return;
       }
 
       try {
         setLoadingSession(true);
-        console.log('[Performance] Fetching session:', sessionId);
-        const session = await getDocument<FirebaseTeamSessionDoc>(sessionId, 'teamSessions');
+        setSessionError(null);
+        console.log("[Performance] Fetching session:", sessionId);
+        const session = await getDocument<FirebaseTeamSessionDoc>(
+          sessionId,
+          "teamSessions"
+        );
+
+        if (!session) {
+          console.warn("[Performance] Session not found:", sessionId);
+          setSessionError("Session not found");
+          setTeamId(null);
+          return;
+        }
 
         if (session?.teamId) {
           console.log('[Performance] Found teamId:', session.teamId);
           setTeamId(session.teamId);
+          setSessionError(null);
         } else {
           console.warn('[Performance] Session has no teamId');
           setTeamId(null);
+          setSessionError("Session has no team associated");
         }
-      } catch (error) {
-        console.error('[Performance] Failed to fetch session:', error);
+      } catch (error: any) {
+        console.error("[Performance] Failed to fetch session:", error);
+        setSessionError(error?.message || "Failed to load session");
         setTeamId(null);
       } finally {
         setLoadingSession(false);
@@ -181,15 +205,27 @@ export default function Performance() {
       endTime: '--',
       pausedTime: '--',
     });
+    
+    // Reset all data points when athlete changes
+    setAllDataPoints([]);
   }, []);
 
   /**
    * Handles live data updates from AthleteLiveData component
    * Updates the grid with real-time data from Firebase
+   * Also stores each data point for calculating averages
    */
   const handleLiveDataUpdate = useCallback((data: LiveDataMetrics | null) => {
     if (data) {
       console.log('[Performance] Live data received, updating grid:', data);
+
+      // Store this data point for average calculation (only if not paused)
+      if (!isFetchingPaused) {
+        setAllDataPoints((prev) => {
+          console.log(`[Performance] Storing data point ${prev.length + 1}:`, data);
+          return [...prev, data];
+        });
+      }
 
       // Update historical data for grid display
       setHistoricalData({
@@ -217,7 +253,8 @@ export default function Performance() {
         pausedTime: '--',
       });
     }
-  }, []);
+  }, [isFetchingPaused]);
+
 
   /**
    * Memoized placeholder text for AthleteSelector
@@ -231,7 +268,9 @@ export default function Performance() {
   }, [loadingSession, teamId]);
 
   return (
-    <View className={isDark ? 'flex-1 bg-slate-950' : 'flex-1 bg-gray-50'}>
+    <View
+      className={isDark ? "flex-1 bg-slate-950" : "flex-1 bg-gray-50"}
+    >
       {/* Map Container */}
       <View
         className={`mb-6 overflow-hidden rounded-2xl shadow-sm ${
@@ -302,8 +341,12 @@ export default function Performance() {
         />
       </View>
 
-      <ScrollView>
-        <View className="mb-6 flex-row flex-wrap justify-between">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="flex-row flex-wrap justify-between mb-6">
           {/* Power & Distance */}
           <View
             className={`mb-3 w-[48%] rounded-xl border p-4 shadow-sm ${
@@ -532,60 +575,41 @@ export default function Performance() {
             </Text>
           </TouchableOpacity>
 
-          {/* Save Data Button */}
-          <TouchableOpacity
-            onPress={async () => {
-              if (!selectedAthleteId) {
-                console.log('[Performance] Cannot save: No athlete selected');
-                return;
-              }
-
-              if (
-                !historicalData ||
-                (historicalData.heartRate === 0 && historicalData.power === 0)
-              ) {
-                console.log('[Performance] Cannot save: No data to save');
-                return;
-              }
-
-              try {
-                console.log('[Performance] 💾 Saving live data snapshot to Firebase...');
-
-                // Create a snapshot document with current metrics
-                // Note: addDocument will automatically add createdAt/updatedAt timestamps
-                const snapshotData = {
-                  id: '', // Will be auto-generated by addDocument
-                  createdAt: Timestamp.now(),
-                  updatedAt: Timestamp.now(),
-                  athleteId: selectedAthleteId,
-                  sessionId: sessionId || null,
-                  metrics: {
+          {/* Save Data Button - Uses DataSaving component to calculate averages from all fetched data */}
+          <DataSaving
+            athleteId={selectedAthleteId}
+            sessionId={sessionId}
+            dataPoints={allDataPoints}
+            fallbackData={
+              // Pass fallback data if there's any meaningful data
+              historicalData &&
+              (historicalData.timeDuration > 0 ||
+                historicalData.distance > 0 ||
+                historicalData.heartRate > 0 ||
+                historicalData.power > 0 ||
+                historicalData.cadence > 0 ||
+                historicalData.speed > 0)
+                ? {
                     heartRate: historicalData.heartRate,
                     cadence: historicalData.cadence,
                     power: historicalData.power,
                     speed: historicalData.speed,
-                    distance: historicalData.distance,
                     timeDuration: historicalData.timeDuration,
-                  },
-                };
-
-                // Save to "sessionSnapshots" collection
-                // addDocument will automatically add createdAt/updatedAt as Timestamps
-                const snapshotId = await addDocument(snapshotData, 'sessionSnapshots');
-                console.log(`[Performance] ✅ Data saved successfully with ID: ${snapshotId}`);
-
-                // You might want to show a success message to the user here
-              } catch (error) {
-                console.error('[Performance] ❌ Error saving data:', error);
-                // You might want to show an error message to the user here
-              }
+                    distance: historicalData.distance,
+                  }
+                : null
+            }
+            onSaveSuccess={(snapshotId) => {
+              console.log(`[Performance] ✅ Save successful: ${snapshotId}`);
+              // You can add success notification here
             }}
-            className="flex-1 items-center rounded-xl bg-blue-500 px-4 py-3 active:bg-blue-600"
-          >
-            <Text className="text-base font-bold text-white">💾 Save Session</Text>
-          </TouchableOpacity>
+            onSaveError={(error) => {
+              console.error("[Performance] ❌ Save error:", error);
+              // You can add error notification here
+            }}
+          />
         </View>
-      </ScrollView>
-    </View>
-  );
+        </ScrollView>
+      </View>
+    );
 }

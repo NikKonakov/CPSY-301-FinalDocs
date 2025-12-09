@@ -1,145 +1,231 @@
-import MapPanel from '@/components/MapPanel';
-import MyPerformanceCard from '@/components/myPerformanceCard';
+import MyPerformanceCard from "@/components/myPerformanceCard";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useTheme } from '@/context/themeContext';
-import { MOCK_TRAINING_SESSIONS } from '@/mock/performanceData';
-import { NOSE_CREEK_LOOP } from '@/mock/route_loops';
-import { MapPolyline, MyPerformanceCardProps } from '@/types/sessionTypes';
-import { TriggerRef } from '@rn-primitives/popover';
-import React, { useEffect, useState } from 'react';
-import { Platform, SafeAreaView, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
+} from "@/components/ui/accordionAthlete";
+import { useSession } from "@/context/authContext";
+import { useTheme } from "@/context/themeContext";
+import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
+import { MyPerformanceCardProps } from "@/types/sessionTypes";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as RNFB_DB from "@react-native-firebase/firestore";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 export default function Performance() {
-  // Using mock data for development/testing - replace with Firestore data later
-  // setSessions will be used when fetching real data from Firestore
-  const [trainingSessions] = useState<MyPerformanceCardProps[]>(MOCK_TRAINING_SESSIONS);
+  const [sessions, setSessions] = useState<MyPerformanceCardProps[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { userData } = useSession();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
-  // === MAP SETUP ===
-  /**
-   * Calculate midpoint of route for initial map camera position
-   * TODO: Replace with actual session route data from Firestore
-   */
-  const midIndex = Math.floor((NOSE_CREEK_LOOP.length / 5) * 3.5);
-  const midPoint = NOSE_CREEK_LOOP[midIndex];
-  const [trackLines, setTrackLines] = useState<MapPolyline[] | null>(null);
-
-  /** Initial map region centered on route midpoint */
-  const initialRegion = {
-    latitude: midPoint?.latitude || 51.0447, // Default: Calgary coordinates
-    longitude: midPoint?.longitude || -114.0719,
-    latitudeDelta: 0.05, // Zoom level
-    longitudeDelta: 0.05,
+  /** Format date for session display */
+  const formatSessionDate = (date: any) => {
+    const dateObj = date?.toDate?.() ?? date;
+    if (!dateObj) return "Unknown Date";
+    return new Date(dateObj).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
   };
 
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
-
-  const ref = React.useRef<TriggerRef>(null);
-  const insets = useSafeAreaInsets();
-  const contentInsets = {
-    top: insets.top,
-    bottom: Platform.select({
-      ios: insets.bottom,
-      android: insets.bottom + 24,
-    }),
-    left: 12,
-    right: 12,
+  /** Delete session with confirmation */
+  const deleteSession = (sessionId: string, sessionNumber: number) => {
+    Alert.alert(
+      "Delete Session",
+      `Are you sure you want to delete Session ${sessionNumber}? This action cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await RNFB_DB.deleteDoc(RNFB_DB.doc(DB, "sessionSummaries", sessionId));
+            } catch (error) {
+              console.error("Error deleting session:", error);
+              Alert.alert("Error", "Failed to delete session. Please try again.");
+            }
+          },
+        },
+      ]
+    );
   };
 
-  function onTouchStart() {
-    ref.current?.open();
-  }
-
-  /** Formatted current date for display */
-  const currentDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  const currentDate = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
   });
 
-  // TODO: Get sessionId from route parameters
-  // TODO: Fetch session data from Firestore and replace MOCK_PERFORMANCE_SESSIONS
-
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
+  // Subscribe to real-time session summaries from Firestore
   useEffect(() => {
-    const polyline: MapPolyline = {
-      coordinates: NOSE_CREEK_LOOP,
-      color: isDark ? '#4c9aff' : '#007aff',
-      width: 4,
-    };
-    setTrackLines([polyline]);
-  }, [isDark]);
+    console.log("[Performance] useEffect triggered, userData:", userData?.id);
+
+    if (!userData?.id) {
+      console.log("[Performance] No user ID available");
+      setIsLoading(false);
+      return;
+    }
+
+    console.log("[Performance] User ID:", userData.id);
+    console.log("[Performance] Setting up listener for sessionSummaries");
+
+    try {
+      // Build the query - filter by userId only (no orderBy to avoid index requirement)
+      const q = RNFB_DB.query(
+        RNFB_DB.collection(DB, "sessionSummaries"),
+        RNFB_DB.where("userId", "==", userData.id)
+      );
+      console.log("[Performance] Query created");
+
+      // Listen to sessionSummaries collection for current user
+      const unsubscribe = listenToCollection<any>(
+        (docs: any[]) => {
+          console.log("[Performance] Listener callback - received", docs.length, "docs");
+          
+          // Sort by createdAt descending on the client side
+          const sortedDocs = [...docs].sort((a, b) => {
+            const aTime = a.createdAt?.toDate?.() ?? a.createdAt;
+            const bTime = b.createdAt?.toDate?.() ?? b.createdAt;
+            return new Date(bTime).getTime() - new Date(aTime).getTime();
+          });
+          
+          const mappedSessions = sortedDocs.map((doc) => {
+            const startedAtDate = doc.startedAt?.toDate?.() ?? doc.startedAt;
+            const endedAtDate = doc.endedAt?.toDate?.() ?? doc.endedAt;
+            const createdAtDate = doc.createdAt?.toDate?.() ?? doc.createdAt;
+            
+            // Calculate elapsedTime from durationSeconds
+            const elapsedTimeMs = (doc.metrics?.durationSeconds ?? 0) * 1000;
+            
+            return {
+              id: doc.id,
+              trainingDate: createdAtDate,
+              avgPower: doc.metrics?.power ?? 0,
+              distance: doc.metrics?.distance ?? 0,
+              elapsedTime: new Date(elapsedTimeMs),
+              pausedTime: null,
+              startTime: startedAtDate,
+              endTime: endedAtDate,
+              avgHeartRate: doc.metrics?.heartRate ?? 0,
+              avgSpeed: doc.metrics?.speed ?? 0,
+              avgCadence: doc.metrics?.cadence ?? 0,
+              coachFeedback: null,
+              powerUnit: "w",
+              distanceUnit: "km",
+              speedUnit: "km/h",
+              heartRateUnit: "bpm",
+              cadenceUnit: "rpm",
+            } as MyPerformanceCardProps;
+          });
+          
+          console.log("[Performance] Mapped", mappedSessions.length, "sessions");
+          setSessions(mappedSessions);
+          setIsLoading(false);
+        },
+        "sessionSummaries",
+        q as any
+      );
+
+      console.log("[Performance] Listener set up");
+
+      return () => {
+        console.log("[Performance] Cleaning up listener");
+        unsubscribe?.();
+      };
+    } catch (error) {
+      console.error("[Performance] Error setting up listener:", error);
+      setIsLoading(false);
+    }
+  }, [userData?.id]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#020617' : '#ffffff' }}>
-      <View className={`flex-1 px-4 pt-10 ${isDark ? 'bg-slate-950' : 'bg-white'}`}>
+    <ScrollView
+      className={`flex-1 px-4 pt-10 ${
+        isDark ? "bg-slate-950" : "bg-white"
+      }`}
+    >
+      <Text
+        className={`text-[22px] font-bold mb-1 ${
+          isDark ? "text-slate-100" : "text-gray-900"
+        }`}
+      >
+        My Performance
+      </Text>
+
+      <Text
+        className={`text-sm mb-4 ${
+          isDark ? "text-slate-400" : "text-gray-500"
+        }`}
+      >
+        {currentDate}
+      </Text>
+
+      {isLoading ? (
+        <ActivityIndicator
+          size="large"
+          color={isDark ? "#e2e8f0" : "#1f2937"}
+          style={{ marginTop: 20 }}
+        />
+      ) : sessions.length === 0 ? (
         <Text
-          className={`mb-1 text-[22px] font-bold ${isDark ? 'text-slate-100' : 'text-gray-900'}`}
+          className={`text-center mt-8 ${
+            isDark ? "text-slate-400" : "text-gray-500"
+          }`}
         >
-          My Performance
+          No sessions recorded yet. Start a session to see your performance data.
         </Text>
+      ) : (
+        <Accordion type="multiple">
+          {sessions.map((session, index) => {
+            const sessionNumber = sessions.length - index;
+            return (
+              <AccordionItem
+                key={session.id || index}
+                value={session.id || `session_${index}`}
+              >
+                <AccordionTrigger>
+                  <View className="flex-1 flex-row justify-between items-center pr-4">
+                    <View className="flex-row items-center gap-3 flex-1">
+                      <MaterialCommunityIcons
+                        name="equalizer"
+                        size={24}
+                        color="#22c55e"
+                      />
+                      <Text
+                        className={`text-lg font-medium ${
+                          isDark ? "text-slate-300" : "text-gray-600"
+                        }`}
+                      >
+                        {`Session ${sessionNumber} • ${formatSessionDate(session.trainingDate)}`}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => deleteSession(session.id as string, sessionNumber)}
+                      className="ml-2 p-2"
+                    >
+                      <MaterialCommunityIcons
+                        name="close"
+                        size={24}
+                        color={isDark ? "#ef4444" : "#dc2626"}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </AccordionTrigger>
 
-        <Text className={`mb-4 text-sm ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>
-          {currentDate}
-        </Text>
-
-        {/* Map Panel */}
-        <MapPanel region={initialRegion} polylines={trackLines ? trackLines : []} />
-
-        {/* Performance Sessions List */}
-        <Select
-          onValueChange={(option) => {
-            setSelectedSessionId(option?.value || null);
-          }}
-        >
-          <SelectTrigger className="w-full" onTouchStart={onTouchStart}>
-            <SelectValue placeholder="Select a training session" />
-          </SelectTrigger>
-          <SelectContent insets={contentInsets} className="w-full">
-            <SelectGroup>
-              <SelectLabel>Training Sessions</SelectLabel>
-              {trainingSessions.map((session) => {
-                let date: Date = session.trainingDate || new Date(1970, 0, 1);
-                return (
-                  <SelectItem
-                    key={session.id}
-                    label={`Session at ${date.toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}`}
-                    value={session.id}
-                  />
-                );
-              })}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        {selectedSessionId ? (
-          <ScrollView className="mb-4 mt-4 flex-1" showsVerticalScrollIndicator={true}>
-            <MyPerformanceCard {...trainingSessions.find((s) => s.id === selectedSessionId)!} />
-          </ScrollView>
-        ) : (
-          <View className="mt-6 items-center rounded-xl border border-dashed border-red-400 bg-red-50/20 p-6">
-            <Text className="text-lg text-red-400">
-              Please select a training session to view performance details.
-            </Text>
-          </View>
-        )}
-      </View>
-    </SafeAreaView>
+                <AccordionContent>
+                  <MyPerformanceCard {...session} />
+                </AccordionContent>
+              </AccordionItem>
+            );
+          })}
+        </Accordion>
+      )}
+    </ScrollView>
   );
 }
