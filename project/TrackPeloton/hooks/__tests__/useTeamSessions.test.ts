@@ -1,5 +1,9 @@
-import { renderHook } from '@testing-library/react-hooks';
-import { useTeamSessionsFeed, useFocusDateBySessionId, useUpcomingSessionsForTeams } from '../useTeamSessions';
+import { renderHook } from '@testing-library/react-native';
+import {
+  useFocusDateBySessionId,
+  useTeamSessionsFeed,
+  useUpcomingSessionsForTeams,
+} from '../useTeamSessions';
 
 // Mock Firestore functions
 jest.mock('@/firebase/firestoreFunctions', () => ({

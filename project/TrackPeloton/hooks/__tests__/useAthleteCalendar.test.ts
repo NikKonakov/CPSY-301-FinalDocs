@@ -1,6 +1,5 @@
-import { renderHook } from '@testing-library/react-hooks';
+import { renderHook } from '@testing-library/react-native';
 import { useAthleteCalendar } from '../useAthleteCalendar';
-import * as firestore from '@react-native-firebase/firestore';
 
 // Mock Firestore
 jest.mock('@react-native-firebase/firestore', () => {
@@ -10,7 +9,7 @@ jest.mock('@react-native-firebase/firestore', () => {
   const mockWhere = jest.fn(() => ({ where: mockWhere, orderBy: mockOrderBy }));
   const mockQuery = jest.fn(() => ({ where: mockWhere, orderBy: mockOrderBy }));
   const mockCollection = jest.fn(() => ({ where: mockWhere, orderBy: mockOrderBy }));
-  
+
   return {
     collection: mockCollection,
     query: mockQuery,
@@ -59,7 +58,7 @@ describe('useAthleteCalendar', () => {
 
   it('should chunk teamIds into groups of 10', () => {
     const teamIds = Array.from({ length: 25 }, (_, i) => `team${i + 1}`);
-    
+
     const { result } = renderHook(() =>
       useAthleteCalendar({
         teamIds,

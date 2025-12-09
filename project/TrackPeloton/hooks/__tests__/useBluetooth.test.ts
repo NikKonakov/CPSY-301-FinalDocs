@@ -1,6 +1,6 @@
-import { renderHook, act } from '@testing-library/react-hooks';
-import { useBluetooth } from '../useBluetooth';
+import { renderHook } from '@testing-library/react-native';
 import { Platform } from 'react-native';
+import { useBluetooth } from '../useBluetooth';
 
 // Mock react-native modules
 jest.mock('react-native', () => ({

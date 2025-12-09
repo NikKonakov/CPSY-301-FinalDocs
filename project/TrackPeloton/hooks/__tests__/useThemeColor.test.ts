@@ -1,6 +1,6 @@
-import { renderHook } from '@testing-library/react-hooks';
-import { useThemeColor } from '../useThemeColor';
+import { renderHook } from '@testing-library/react-native';
 import * as useColorSchemeModule from '../useColorScheme';
+import { useThemeColor } from '../useThemeColor';
 
 // Mock useColorScheme
 jest.mock('../useColorScheme');
@@ -91,9 +91,7 @@ describe('useThemeColor', () => {
   it('should prioritize props over theme defaults', () => {
     (useColorSchemeModule.useColorScheme as jest.Mock).mockReturnValue('light');
 
-    const { result } = renderHook(() =>
-      useThemeColor({ light: '#CUSTOM' }, 'text')
-    );
+    const { result } = renderHook(() => useThemeColor({ light: '#CUSTOM' }, 'text'));
 
     expect(result.current).toBe('#CUSTOM');
   });
@@ -101,9 +99,7 @@ describe('useThemeColor', () => {
   it('should handle partial props (only light)', () => {
     (useColorSchemeModule.useColorScheme as jest.Mock).mockReturnValue('light');
 
-    const { result } = renderHook(() =>
-      useThemeColor({ light: '#CUSTOM' }, 'text')
-    );
+    const { result } = renderHook(() => useThemeColor({ light: '#CUSTOM' }, 'text'));
 
     expect(result.current).toBe('#CUSTOM');
   });
@@ -111,9 +107,7 @@ describe('useThemeColor', () => {
   it('should handle partial props (only dark)', () => {
     (useColorSchemeModule.useColorScheme as jest.Mock).mockReturnValue('dark');
 
-    const { result } = renderHook(() =>
-      useThemeColor({ dark: '#CUSTOM' }, 'text')
-    );
+    const { result } = renderHook(() => useThemeColor({ dark: '#CUSTOM' }, 'text'));
 
     expect(result.current).toBe('#CUSTOM');
   });
@@ -121,9 +115,7 @@ describe('useThemeColor', () => {
   it('should use theme default when dark prop is missing and theme is dark', () => {
     (useColorSchemeModule.useColorScheme as jest.Mock).mockReturnValue('dark');
 
-    const { result } = renderHook(() =>
-      useThemeColor({ light: '#CUSTOM' }, 'text')
-    );
+    const { result } = renderHook(() => useThemeColor({ light: '#CUSTOM' }, 'text'));
 
     expect(result.current).toBe('#FFFFFF'); // Dark theme default
   });

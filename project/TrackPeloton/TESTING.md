@@ -18,10 +18,16 @@ This guide provides comprehensive information on how to write, run, and maintain
 Before running tests, ensure all dependencies are installed:
 
 ```bash
-npm install --legacy-peer-deps
+npm install
 ```
 
-**Note:** The `--legacy-peer-deps` flag is required due to React 19 compatibility issues with some testing library versions.
+### Test Framework
+
+This project uses:
+
+- **Jest** `^29.7.0` - JavaScript testing framework
+- **jest-expo** `~54.0.0` - Expo-specific Jest preset
+- **@testing-library/react-native** `^13.3.3` - React Native testing utilities
 
 ### Verify Installation
 
@@ -39,8 +45,8 @@ PASS  _utils/__tests__/timeUtils.test.ts
 PASS  hooks/__tests__/useSessionTimer.test.ts
 PASS  lib/__tests__/utils.test.ts
 
-Test Suites: 4 passed, 4 total
-Tests:       71 passed, 71 total
+Test Suites: 16 passed, 16 total
+Tests:       232 passed, 232 total
 ```
 
 ## Running Tests
@@ -78,17 +84,14 @@ npm test -- --onlyFailures
 
 # Update snapshots (if you add snapshot tests in the future)
 npm test -- -u
+
+# Clear Jest cache (useful for troubleshooting)
+npm test -- --clearCache
 ```
 
-### Best Practice: Run Tests Twice
+### VS Code Tasks
 
-When making changes to tests or configuration, run tests at least twice to ensure consistency:
-
-```bash
-npm test && npm test
-```
-
-This helps catch issues with test isolation, timing-dependent tests, or environment setup.
+You can also run tests via VS Code tasks. Check `.vscode/tasks.json` for available test tasks.
 
 ## Writing Tests
 
@@ -105,6 +108,11 @@ _utils/
 ├── dateHelpers.ts
 └── __tests__/
     └── dateHelpers.test.ts
+
+hooks/
+├── useSessionTimer.ts
+└── __tests__/
+    └── useSessionTimer.test.ts
 ```
 
 ### Basic Test Template
@@ -117,10 +125,10 @@ describe('moduleName', () => {
     it('should perform expected behavior', () => {
       // Arrange: Set up test data
       const input = 'test';
-      
+
       // Act: Execute the function
       const result = functionToTest(input);
-      
+
       // Assert: Verify the result
       expect(result).toBe('expected');
     });
@@ -138,15 +146,23 @@ Use nested `describe` blocks to organize your tests logically:
 describe('DateHelper', () => {
   describe('Date Parsing', () => {
     describe('parseYmd', () => {
-      it('should parse YYYY-MM-DD format', () => { /* ... */ });
-      it('should handle invalid dates', () => { /* ... */ });
+      it('should parse YYYY-MM-DD format', () => {
+        /* ... */
+      });
+      it('should handle invalid dates', () => {
+        /* ... */
+      });
     });
   });
 
   describe('Date Formatting', () => {
     describe('toLocalYmd', () => {
-      it('should format date as YYYY-MM-DD', () => { /* ... */ });
-      it('should pad single digits with zeros', () => { /* ... */ });
+      it('should format date as YYYY-MM-DD', () => {
+        /* ... */
+      });
+      it('should pad single digits with zeros', () => {
+        /* ... */
+      });
     });
   });
 });
@@ -157,11 +173,13 @@ describe('DateHelper', () => {
 Test names should clearly describe what they test and what is expected:
 
 ✅ **Good:**
+
 - `'should return true for dates within 7 days'`
 - `'should throw error when date is invalid'`
 - `'should format date as YYYY-MM-DD with zero padding'`
 
 ❌ **Bad:**
+
 - `'test 1'`
 - `'works correctly'`
 - `'date test'`
@@ -175,10 +193,10 @@ it('should calculate elapsed time correctly', () => {
   // Arrange: Set up the test data and conditions
   const startTime = new Date('2024-01-01T10:00:00');
   const endTime = new Date('2024-01-01T11:30:00');
-  
+
   // Act: Execute the function being tested
   const elapsed = calculateElapsedTime(startTime, endTime);
-  
+
   // Assert: Verify the result matches expectations
   expect(elapsed).toBe(90); // 90 minutes
 });
@@ -209,7 +227,7 @@ describe('timeUtils', () => {
   describe('parseYmd', () => {
     it('should parse YYYY-MM-DD string to Date', () => {
       const result = parseYmd('2024-01-15');
-      
+
       expect(result.getFullYear()).toBe(2024);
       expect(result.getMonth()).toBe(0); // January is 0
       expect(result.getDate()).toBe(15);
@@ -219,7 +237,7 @@ describe('timeUtils', () => {
       const original = '2024-06-15';
       const parsed = parseYmd(original);
       const formatted = toLocalYmd(parsed);
-      
+
       expect(formatted).toBe(original);
     });
   });
@@ -228,10 +246,10 @@ describe('timeUtils', () => {
 
 ### Testing React Hooks
 
-For testing custom React hooks, use `@testing-library/react-hooks`:
+For testing custom React hooks, use `@testing-library/react-native`:
 
 ```typescript
-import { renderHook, act } from '@testing-library/react-hooks';
+import { renderHook, act } from '@testing-library/react-native';
 import { useSessionTimer } from '../useSessionTimer';
 
 // Use fake timers for time-dependent hooks
@@ -245,7 +263,7 @@ describe('useSessionTimer', () => {
 
   it('should initialize with default values', () => {
     const { result } = renderHook(() => useSessionTimer());
-    
+
     expect(result.current.sessionStartTime).toBeNull();
     expect(result.current.elapsedTime).toBe(0);
     expect(result.current.isSessionActive).toBe(false);
@@ -253,45 +271,45 @@ describe('useSessionTimer', () => {
 
   it('should start session and set start time', () => {
     const { result } = renderHook(() => useSessionTimer());
-    
+
     act(() => {
       result.current.startSession();
     });
-    
+
     expect(result.current.isSessionActive).toBe(true);
   });
 
   it('should increment elapsed time every second', () => {
     const { result } = renderHook(() => useSessionTimer());
-    
+
     act(() => {
       result.current.startSession();
     });
-    
+
     expect(result.current.elapsedTime).toBe(0);
-    
+
     // Advance timer by 3 seconds
     act(() => {
       jest.advanceTimersByTime(3000);
     });
-    
+
     expect(result.current.elapsedTime).toBe(3);
   });
 
   it('should stop session and reset values', () => {
     const { result } = renderHook(() => useSessionTimer());
-    
+
     act(() => {
       result.current.startSession();
       jest.advanceTimersByTime(5000);
     });
-    
+
     expect(result.current.elapsedTime).toBe(5);
-    
+
     act(() => {
       result.current.stopSession();
     });
-    
+
     expect(result.current.sessionStartTime).toBeNull();
     expect(result.current.elapsedTime).toBe(0);
     expect(result.current.isSessionActive).toBe(false);
@@ -315,10 +333,10 @@ describe('time-dependent tests', () => {
   it('should execute callback after delay', () => {
     const callback = jest.fn();
     setTimeout(callback, 1000);
-    
+
     // Fast-forward time
     jest.advanceTimersByTime(1000);
-    
+
     expect(callback).toHaveBeenCalled();
   });
 });
@@ -360,19 +378,19 @@ describe('isNext7Days', () => {
 ### Equality Matchers
 
 ```typescript
-expect(value).toBe(expected);           // Strict equality (===)
-expect(value).toEqual(expected);        // Deep equality for objects/arrays
-expect(value).not.toBe(unexpected);     // Negation
+expect(value).toBe(expected); // Strict equality (===)
+expect(value).toEqual(expected); // Deep equality for objects/arrays
+expect(value).not.toBe(unexpected); // Negation
 ```
 
 ### Truthiness Matchers
 
 ```typescript
-expect(value).toBeTruthy();             // Any truthy value
-expect(value).toBeFalsy();              // Any falsy value
-expect(value).toBeNull();               // null
-expect(value).toBeUndefined();          // undefined
-expect(value).toBeDefined();            // Not undefined
+expect(value).toBeTruthy(); // Any truthy value
+expect(value).toBeFalsy(); // Any falsy value
+expect(value).toBeNull(); // null
+expect(value).toBeUndefined(); // undefined
+expect(value).toBeDefined(); // Not undefined
 ```
 
 ### Number Matchers
@@ -382,7 +400,7 @@ expect(value).toBeGreaterThan(3);
 expect(value).toBeGreaterThanOrEqual(3);
 expect(value).toBeLessThan(5);
 expect(value).toBeLessThanOrEqual(5);
-expect(value).toBeCloseTo(0.3, 5);      // For floating point
+expect(value).toBeCloseTo(0.3, 5); // For floating point
 ```
 
 ### String Matchers
@@ -445,6 +463,18 @@ If you see errors about `__ExpoImportMetaRegistry`:
 - This is already handled in `jest.setup.js`
 - Make sure `setupFilesAfterEnv` points to the setup file in `jest.config.js`
 
+### Cache Issues
+
+If you see strange errors after updating dependencies:
+
+```bash
+# Clear Jest cache
+npm test -- --clearCache
+
+# Or remove cache manually (Windows PowerShell)
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\Temp\jest" -ErrorAction SilentlyContinue
+```
+
 ### Timeout Errors
 
 If tests timeout:
@@ -484,12 +514,28 @@ If tests timeout:
 
 As of the latest update:
 
-- **Total Tests:** 71 (all passing)
-- **Test Suites:** 4
-- **Coverage:**
-  - `_utils/dateHelpers.ts` - 100%
-  - `_utils/timeUtils.ts` - 67%
-  - `lib/utils.ts` - 100%
-  - `hooks/useSessionTimer.ts` - 100%
+- **Total Tests:** 232 (all passing)
+- **Test Suites:** 16
+
+### Test Files
+
+| Category  | Test File                                     | Description                 |
+| --------- | --------------------------------------------- | --------------------------- |
+| Utilities | `_utils/__tests__/dateHelpers.test.ts`        | Date parsing and formatting |
+| Utilities | `_utils/__tests__/timeUtils.test.ts`          | Time utilities              |
+| Utilities | `_utils/__tests__/bleDataParsers.test.ts`     | BLE data parsing            |
+| Utilities | `_utils/__tests__/firestoreHelpers.test.ts`   | Firestore helpers           |
+| Utilities | `_utils/__tests__/firestoreMappers.test.ts`   | Firestore data mappers      |
+| Utilities | `_utils/__tests__/randomGreeting.test.ts`     | Random greeting generator   |
+| Utilities | `lib/__tests__/utils.test.ts`                 | General utilities           |
+| Hooks     | `hooks/__tests__/useSessionTimer.test.ts`     | Session timer hook          |
+| Hooks     | `hooks/__tests__/useColorScheme.test.ts`      | Color scheme hook           |
+| Hooks     | `hooks/__tests__/useColorScheme.web.test.ts`  | Web color scheme hook       |
+| Hooks     | `hooks/__tests__/useThemeColor.test.ts`       | Theme color hook            |
+| Hooks     | `hooks/__tests__/useStorageState.test.ts`     | Storage state hook          |
+| Hooks     | `hooks/__tests__/useBluetooth.test.ts`        | Bluetooth hook              |
+| Hooks     | `hooks/__tests__/useDeviceMonitoring.test.ts` | Device monitoring hook      |
+| Hooks     | `hooks/__tests__/useAthleteCalendar.test.ts`  | Athlete calendar hook       |
+| Hooks     | `hooks/__tests__/useTeamSessions.test.ts`     | Team sessions hook          |
 
 Run `npm run test:coverage` to see detailed coverage reports.

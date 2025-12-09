@@ -1,6 +1,6 @@
-import { renderHook, act } from '@testing-library/react-hooks';
-import { useStorageState } from '../useStorageState';
+import { renderHook } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
+import { useStorageState } from '../useStorageState';
 
 // Mock expo-secure-store
 jest.mock('expo-secure-store', () => ({
