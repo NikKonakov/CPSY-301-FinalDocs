@@ -36,6 +36,39 @@ To run an example:
 4. Ensure all dependencies are installed as specified in the example's requirements
 5. Execute the example code and observe the output
 
+## Available Examples
+
+### Explanations Directory
+
+Contains detailed guides and explanations:
+
+- **`CHAT_CONTEXT_EXPLAINED.md`** - Comprehensive breakdown of the chat context implementation with useCallback and useMemo optimization
+- **`USECALLBACK_USEMEMO_GUIDE.md`** - Complete guide to React performance hooks with practical examples
+
+These guides include:
+- Annotated code examples
+- Performance comparisons
+- Render flow diagrams
+- Best practices and common pitfalls
+- Real-world usage scenarios from the TrackPeloton codebase
+
+## Learning Path
+
+For developers new to the project, we recommend the following learning sequence:
+
+1. **Start with `USECALLBACK_USEMEMO_GUIDE.md`** - Understand React performance optimization fundamentals
+2. **Review `CHAT_CONTEXT_EXPLAINED.md`** - See how these concepts apply to real features
+3. **Explore the hooks documentation** - Study custom hook implementations in `/hooks/README.md`
+4. **Examine working code** - Review the actual implementation files referenced in the examples
+
+## Benefits of These Examples
+
+- **Accelerated Learning:** Reduce onboarding time for new developers
+- **Best Practices:** Learn optimal patterns used throughout the codebase
+- **Performance Insights:** Understand how to build efficient React Native applications
+- **Real-World Context:** Examples are extracted from production code
+- **Visual Aids:** Diagrams and flow charts enhance understanding
+
 ## Contributing
 
 If you develop useful examples that could benefit other developers, consider contributing them back to this directory. Follow the project's contribution guidelines and ensure your examples are well-documented.

@@ -1,9 +1,49 @@
+/**
+ * UserHeader component - User profile display card
+ * 
+ * Displays comprehensive user information in a card format:
+ * - Profile photo/avatar with fallback initials
+ * - User name and email
+ * - Role badge (Coach/Athlete/Admin)
+ * - Optional team name
+ * 
+ * Features:
+ * - Theme-aware styling (light/dark mode)
+ * - Rounded avatar with border
+ * - Role-based color coding
+ * - Responsive layout
+ * 
+ * @component
+ */
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/context/themeContext';
 import { cn } from '@/lib/utils';
 import { View } from 'react-native';
 
+/**
+ * UserHeader - Renders user profile information card
+ * 
+ * @param {Object} props - Component props
+ * @param {string} props.name - User's display name
+ * @param {string} props.email - User's email address
+ * @param {'coach' | 'athlete' | 'admin'} props.role - User's role in the system
+ * @param {string | null} [props.photoUrl] - URL to user's profile photo
+ * @param {string} [props.teamName] - Name of user's team (if applicable)
+ * @returns {JSX.Element} User profile card
+ * 
+ * @example
+ * ```tsx
+ * <UserHeader
+ *   name="John Doe"
+ *   email="john.doe@example.com"
+ *   role="athlete"
+ *   photoUrl="https://example.com/photo.jpg"
+ *   teamName="Elite Squad"
+ * />
+ * ```
+ */
 export function UserHeader({
   name,
   email,

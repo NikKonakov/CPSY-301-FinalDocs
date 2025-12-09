@@ -1,3 +1,19 @@
+/**
+ * SessionCard component - Displays training session details in a card format
+ * 
+ * A comprehensive card component for showing training session information including:
+ * - Session title and timing
+ * - Location details
+ * - Coach notes
+ * - Team association with color coding
+ * - Action buttons (track, edit, calendar)
+ * - Permission-based feature access
+ * 
+ * Supports both 12-hour and 24-hour time formats and integrates with the theme system.
+ * 
+ * @component
+ */
+
 import styles from '@/_utils/css';
 import { timeConverter } from '@/_utils/timeUtils';
 import { useTheme } from '@/context/themeContext';
@@ -6,17 +22,48 @@ import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import SessionCardEditModal from './ui/SessionCardEditModal';
 
+/**
+ * Time information for a session
+ * @interface SessionCardTime
+ * @property {Date} startTime - Session start date/time
+ * @property {Date} endTime - Session end date/time
+ */
 export type SessionCardTime = {
   startTime: Date;
   endTime: Date;
 };
 
+/**
+ * Location information for a session
+ * @interface SessionCardLocation
+ * @property {string} locationName - Human-readable location name
+ * @property {number} latitude - Latitude coordinate
+ * @property {number} longitude - Longitude coordinate
+ */
 export type SessionCardLocation = {
   locationName: string;
   latitude: number;
   longitude: number;
 };
 
+/**
+ * Props for SessionCard component
+ * 
+ * @interface SessionCardProps
+ * @property {string} cardTitle - Session title/name
+ * @property {SessionCardTime} time - Start and end time of the session
+ * @property {SessionCardLocation} location - Location details
+ * @property {string} coachNote - Notes from the coach about the session
+ * @property {12 | 24} [timeFormat=24] - Time display format
+ * @property {0 | 1 | 2 | 3} [permissionLevel] - User's permission level (0=view, 1=view+track, 2=view+track+edit, 3=full access)
+ * @property {boolean} [isTracking] - Whether session is currently being tracked
+ * @property {Object} [meta] - Additional metadata including eventId
+ * @property {string} [teamName] - Associated team name
+ * @property {string} [teamColor] - Team color for visual identification
+ * @property {function} [onStartTracking] - Callback when user starts tracking
+ * @property {function} [onOpenCalendar] - Callback when user opens calendar
+ * @property {boolean} [showActions=true] - Whether to show action buttons
+ */
 export type SessionCardProps = {
   cardTitle: string;
   time: SessionCardTime;
@@ -40,6 +87,26 @@ export type SessionCardProps = {
   showActions?: boolean;
 };
 
+/**
+ * SessionCard - Renders a training session card with details and actions
+ * 
+ * @param {SessionCardProps} props - Component props
+ * @returns {JSX.Element} Rendered session card
+ * 
+ * @example
+ * ```tsx
+ * <SessionCard
+ *   cardTitle="Morning Interval Training"
+ *   time={{ startTime: new Date(), endTime: new Date() }}
+ *   location={{ locationName: "Downtown Track", latitude: 51.5, longitude: -0.1 }}
+ *   coachNote="Focus on speed intervals"
+ *   teamName="Elite Squad"
+ *   teamColor="#4b7b7c"
+ *   permissionLevel={2}
+ *   onStartTracking={(card) => console.log('Start tracking', card)}
+ * />
+ * ```
+ */
 const SessionCard: React.FC<SessionCardProps> = (props) => {
   const {
     cardTitle,
