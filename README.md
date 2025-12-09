@@ -102,7 +102,7 @@ For questions, issues, or feature requests:
 
 **Current Version:** 1.0.0  
 **Status:** Active Development  
-**Last Updated:** December 2025
+**Last Updated:** December 8, 2025
 
 The project is actively maintained as part of CPSY-301 & PROJ-309 coursework. Regular updates include feature enhancements, bug fixes, and documentation improvements.
 

@@ -160,31 +160,22 @@ Athletes cannot:
 
 When extending athlete functionality:
 
-### Code Quality
 1. **Authentication**: Always validate user session and role before data operations
 2. **Type Safety**: Use TypeScript interfaces for all data structures
 3. **Error Handling**: Implement proper error states and loading indicators
 4. **Input Validation**: Sanitize all user inputs before storage
-
-### Firebase Integration
 5. **Real-time Listeners**: Use real-time listeners for dynamic data
 6. **Query Optimization**: Use appropriate filters and limits for Firestore queries
 7. **Listener Cleanup**: Always clean up listeners in useEffect return functions
 8. **Offline Support**: Handle network disconnections gracefully
-
-### Performance
 9. **Pagination**: Consider pagination for large datasets
 10. **Memoization**: Use useMemo and useCallback for expensive operations
 11. **Component Optimization**: Minimize unnecessary re-renders
 12. **Asset Optimization**: Compress images and lazy-load when possible
-
-### UI/UX
 13. **UI Consistency**: Follow established color scheme and icon patterns
 14. **Responsive Design**: Test on various screen sizes
 15. **Accessibility**: Ensure proper contrast ratios and touch targets
 16. **Loading States**: Show appropriate loading indicators during async operations
-
-### Testing
 17. **Platform Testing**: Test on both iOS and Android platforms
 18. **Edge Cases**: Handle empty states, error conditions, and boundary values
 19. **Bluetooth Testing**: Test with various BLE devices and connection scenarios
@@ -278,4 +269,4 @@ Athletes can connect various Bluetooth fitness sensors:
 ---
 
 **Role Access Level**: Athlete  
-**Last Updated**: December 2025
+**Last Updated**: December 8, 2025

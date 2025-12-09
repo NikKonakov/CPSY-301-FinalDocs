@@ -87,7 +87,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   /**
    * Update a specific conversation in local state
-   * Uses functional update pattern for stable reference (no dependencies needed)
+   * Uses useCallback with empty dependency array because it relies on functional setState pattern
    * 
    * @param {string} chatId - The unique identifier of the conversation to update
    * @param {Partial<ChatX>} updates - Partial conversation object with fields to update

@@ -18,13 +18,11 @@ import { UserMenu } from './user-menu-TP-APP';
  * 
  * @interface Props
  * @property {string | null} name - User's display name
- * @property {string | null} [photo] - User's profile photo URL (currently unused)
  * @property {string} greeting - Greeting message (e.g., "Good morning!", "Welcome back!")
  * @property {boolean} isDark - Whether dark theme is active
  */
 type Props = {
   name: string | null;
-  photo?: string | null;
   greeting: string;
 };
 
