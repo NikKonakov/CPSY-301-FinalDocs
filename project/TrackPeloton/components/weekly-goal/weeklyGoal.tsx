@@ -40,7 +40,20 @@ export const getCurrentWeekRange = () => {
   const end = new Date(start);
   end.setDate(start.getDate() + 6);
 
-  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   const fmt = (d: Date) => `${months[d.getMonth()]} ${d.getDate()}`;
 
   return `${fmt(start)} - ${fmt(end)}`;
@@ -59,10 +72,10 @@ export function useWeeklyGoalLogic() {
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [editingGoal, setEditingGoal] = useState<WeeklyGoal | null>(null);
   const [newGoal, setNewGoal] = useState({
-    title: "",
-    target: "",
-    unit: "",
-    type: "custom" as GoalType,
+    title: '',
+    target: '',
+    unit: '',
+    type: 'custom' as GoalType,
   });
 
   // Load/save goals for current athlete from Firestore
@@ -337,7 +350,7 @@ export function useWeeklyGoalLogic() {
     [userData?.id]
   );
 
-  return {
+  const result = {
     goals,
     stats,
     isAddModalVisible,
@@ -358,4 +371,6 @@ export function useWeeklyGoalLogic() {
     deleteGoal,
     addPresetGoal,
   };
+
+  return result;
 }

@@ -1,17 +1,38 @@
-// components/AthleteSelect.tsx
-import baseStyles from "@/_utils/css";
-import { Athlete } from "@/types/liveTrackingTypes";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import React, { useMemo } from "react";
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+/**
+ * AthleteSelect component - Dropdown selector for choosing an athlete
+ * 
+ * A modal-based select component that allows coaches to:
+ * - View a list of available athletes
+ * - Select a specific athlete from the list
+ * - Display the currently selected athlete
+ * - Handle empty/disabled states
+ * 
+ * Features:
+ * - Modal overlay for selection
+ * - Scrollable list of athletes
+ * - Visual feedback for current selection
+ * - Disabled state when no athletes available
+ * 
+ * @component
+ */
 
+import baseStyles from '@/_utils/css';
+import { Athlete } from '@/types/liveTrackingTypes';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import React, { useMemo } from 'react';
+import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
+
+/**
+ * Props for AthleteSelect component
+ * 
+ * @interface Props
+ * @property {Athlete[]} athletes - Array of available athletes to choose from
+ * @property {string | null} value - ID of currently selected athlete
+ * @property {function} onChange - Callback when athlete selection changes
+ * @property {boolean} open - Whether the selection modal is open
+ * @property {function} setOpen - Function to control modal open/close state
+ * @property {string} [placeholder='Select athlete'] - Placeholder text when no athlete selected
+ */
 type Props = {
   athletes: Athlete[];
   value: string | null;
@@ -21,18 +42,36 @@ type Props = {
   placeholder?: string;
 };
 
+/**
+ * AthleteSelect - Renders athlete selection dropdown
+ * 
+ * @param {Props} props - Component props
+ * @returns {JSX.Element} Athlete selector with modal
+ * 
+ * @example
+ * ```tsx
+ * const [selectedAthlete, setSelectedAthlete] = useState<string | null>(null);
+ * const [modalOpen, setModalOpen] = useState(false);
+ * 
+ * <AthleteSelect
+ *   athletes={teamAthletes}
+ *   value={selectedAthlete}
+ *   onChange={setSelectedAthlete}
+ *   open={modalOpen}
+ *   setOpen={setModalOpen}
+ *   placeholder="Choose an athlete"
+ * />
+ * ```
+ */
 export default function AthleteSelect({
   athletes,
   value,
   onChange,
   open,
   setOpen,
-  placeholder = "Select athlete",
+  placeholder = 'Select athlete',
 }: Props) {
-  const current = useMemo(
-    () => athletes.find((a) => a.id === value) || null,
-    [athletes, value]
-  );
+  const current = useMemo(() => athletes.find((a) => a.id === value) || null, [athletes, value]);
   const disabled = athletes.length === 0;
 
   return (
@@ -48,19 +87,14 @@ export default function AthleteSelect({
         </Text>
 
         <MaterialCommunityIcons
-          name={open ? "chevron-up" : "chevron-down"}
+          name={open ? 'chevron-up' : 'chevron-down'}
           size={22}
           color="#525252"
         />
       </TouchableOpacity>
 
       {/* Modal List */}
-      <Modal
-        transparent
-        visible={open}
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={baseStyles.backdrop} onPress={() => setOpen(false)} />
         <View style={baseStyles.sheet}>
           <Text style={baseStyles.sheetTitle}>Select athlete</Text>
@@ -78,21 +112,10 @@ export default function AthleteSelect({
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${a.name}`}
               >
-                <Text
-                  style={[
-                    baseStyles.itemText,
-                    selected && baseStyles.itemTextSelected,
-                  ]}
-                >
+                <Text style={[baseStyles.itemText, selected && baseStyles.itemTextSelected]}>
                   {a.name}
                 </Text>
-                {selected && (
-                  <MaterialCommunityIcons
-                    name="check"
-                    size={18}
-                    color="#468189"
-                  />
-                )}
+                {selected && <MaterialCommunityIcons name="check" size={18} color="#468189" />}
               </TouchableOpacity>
             );
           })}
@@ -106,93 +129,3 @@ export default function AthleteSelect({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  trigger: {
-    backgroundColor: "#fff",
-    borderColor: "#e5e5e5",
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  triggerDisabled: {
-    opacity: 0.6,
-  },
-  triggerLeft: {
-    flexDirection: "column",
-    flex: 1,
-    gap: 2,
-  },
-  placeholder: {
-    fontSize: 12,
-    color: "#737373",
-  },
-  currentValue: {
-    fontSize: 14,
-    color: "#171717",
-    fontWeight: "600",
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  sheet: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    top: 120,
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  sheetTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#262626",
-    paddingHorizontal: 6,
-    paddingTop: 6,
-    paddingBottom: 8,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#f4f4f5",
-    marginBottom: 4,
-  },
-  item: {
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  itemSelected: {
-    backgroundColor: "#EEF6F7",
-  },
-  itemText: {
-    fontSize: 15,
-    color: "#111827",
-  },
-  itemTextSelected: {
-    color: "#2f5c61",
-    fontWeight: "700",
-  },
-  emptyWrap: {
-    paddingHorizontal: 10,
-    paddingVertical: 16,
-    alignItems: "center",
-  },
-  emptyText: {
-    fontSize: 13,
-    color: "#737373",
-  },
-});

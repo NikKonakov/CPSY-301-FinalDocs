@@ -6,7 +6,12 @@ export type CalendarDate = {
   year: number;
   timestamp: number;
 };
-export type CoachTeam = { id: string; name: string; color?: string ; description?: string };
+export type CoachTeam = {
+  id: string;
+  name: string;
+  color?: string;
+  description?: string;
+};
 
 export type DaySession = {
   id: string;

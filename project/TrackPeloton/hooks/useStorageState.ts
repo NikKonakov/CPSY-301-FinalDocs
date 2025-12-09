@@ -1,6 +1,6 @@
-import * as SecureStore from "expo-secure-store";
-import { useCallback, useEffect, useState } from "react";
-import { Platform } from "react-native";
+import * as SecureStore from 'expo-secure-store';
+import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 /**
  * Custom React hook for secure persistent storage with cross-platform support.
@@ -71,7 +71,7 @@ export function useStorageState(key: string) {
   useEffect(() => {
     (async () => {
       const v =
-        Platform.OS === "web"
+        Platform.OS === 'web'
           ? window.localStorage.getItem(key)
           : await SecureStore.getItemAsync(key);
       setValue(v);
@@ -81,7 +81,7 @@ export function useStorageState(key: string) {
 
   const set = useCallback(
     async (v: string | null) => {
-      if (Platform.OS === "web") {
+      if (Platform.OS === 'web') {
         if (v === null) window.localStorage.removeItem(key);
         else window.localStorage.setItem(key, v);
       } else {

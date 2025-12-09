@@ -95,8 +95,8 @@ export const isNext7Days = (d: Date): boolean => {
  */
 export const formatSessionDate = (date: Date): string => {
   return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
+    month: 'short',
+    day: 'numeric',
   });
 };
 
@@ -111,11 +111,11 @@ export const formatSessionDate = (date: Date): string => {
  * // Returns: "Monday, January 15, 2024"
  */
 export const formatFullDate = (date: Date): string => {
-  return date.toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
+  return date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
   });
 };
 
@@ -140,8 +140,7 @@ export const isInTrackingWindow = (
   currentTime: Date,
   windowMinutes: number = 30
 ): boolean => {
-  const diffMin =
-    Math.abs(sessionStartTime.getTime() - currentTime.getTime()) / (60 * 1000);
+  const diffMin = Math.abs(sessionStartTime.getTime() - currentTime.getTime()) / (60 * 1000);
   return diffMin <= windowMinutes;
 };
 

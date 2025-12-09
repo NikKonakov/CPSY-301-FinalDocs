@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack } from 'expo-router';
 
 export default function ConnectDeviceLayout() {
   return (
@@ -6,7 +6,7 @@ export default function ConnectDeviceLayout() {
       <Stack.Screen
         name="index"
         options={{
-          title: "Connect Device",
+          title: 'Connect Device',
           headerShown: true,
         }}
       />

@@ -33,7 +33,7 @@ import {
   GOOGLE_CLIENT_IOS_ID,
   GOOGLE_CLIENT_WEB_ID,
   IS_TEST_LOGGING_ENABLED,
-} from "@/constants/constants";
+} from '@/constants/constants';
 import {
   addDocument,
   DB,
@@ -41,44 +41,33 @@ import {
   getDocuments,
   listenToCollection,
   updateDocument,
-} from "@/firebase/firestoreFunctions";
-import { useStorageState } from "@/hooks/useStorageState";
-import { FirebaseAuthUser, type AuthPayload } from "@/types/authTypes";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithCredential,
-} from "@react-native-firebase/auth";
-import * as RNFB_DB from "@react-native-firebase/firestore";
+} from '@/firebase/firestoreFunctions';
+import { useStorageState } from '@/hooks/useStorageState';
+import { FirebaseAuthUser, type AuthPayload } from '@/types/authTypes';
+import { getAuth, GoogleAuthProvider, signInWithCredential } from '@react-native-firebase/auth';
+import * as RNFB_DB from '@react-native-firebase/firestore';
 import {
   GoogleSignin,
   isErrorWithCode,
   isSuccessResponse,
   statusCodes,
   User,
-} from "@react-native-google-signin/google-signin";
-import * as Sentry from "@sentry/react-native";
-import * as React from "react";
-import {
-  createContext,
-  use,
-  useEffect,
-  useRef,
-  useState,
-  type PropsWithChildren,
-} from "react";
+} from '@react-native-google-signin/google-signin';
+import * as Sentry from '@sentry/react-native';
+import * as React from 'react';
+import { createContext, use, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
 // Initialize Google Sign-In with configuration
 GoogleSignin.configure({
   webClientId: GOOGLE_CLIENT_WEB_ID,
   scopes: [],
   offlineAccess: true,
-  hostedDomain: "",
+  hostedDomain: '',
   forceCodeForRefreshToken: false,
-  accountName: "",
+  accountName: '',
   iosClientId: GOOGLE_CLIENT_IOS_ID,
-  googleServicePlistPath: "",
-  openIdRealm: "",
+  googleServicePlistPath: '',
+  openIdRealm: '',
   profileImageSize: 120,
 });
 
@@ -123,7 +112,7 @@ const AuthContext = createContext<AuthContextType>({
 export function useSession() {
   const context = use(AuthContext);
   if (!context) {
-    throw new Error("useSession must be wrapped in a <SessionProvider />");
+    throw new Error('useSession must be wrapped in a <SessionProvider />');
   }
   return context;
 }
@@ -151,15 +140,12 @@ async function manageFirestoreSignInPersistence(
   authPayload: AuthPayload
 ): Promise<string | undefined> {
   const email = authPayload.user?.email as string;
-  const db_collection = "authUsers";
+  const db_collection = 'authUsers';
 
   try {
     const users = await getDocuments<FirebaseAuthUser>(
       db_collection,
-      RNFB_DB.query(
-        RNFB_DB.collection(DB, db_collection),
-        RNFB_DB.where("email", "==", email)
-      )
+      RNFB_DB.query(RNFB_DB.collection(DB, db_collection), RNFB_DB.where('email', '==', email))
     );
 
     if (users.length > 0) {
@@ -174,20 +160,20 @@ async function manageFirestoreSignInPersistence(
     } else {
       // Create new user
       const newUser: FirebaseAuthUser = {
-        id: "",
+        id: '',
         createdAt: RNFB_DB.Timestamp.now(),
         updatedAt: RNFB_DB.Timestamp.now(),
         lastSignedIn: RNFB_DB.Timestamp.now(),
         email: authPayload.user?.email as string,
         name: authPayload.user?.name as string,
-        role: "athlete",
+        role: 'athlete',
       };
       return addDocument(newUser, db_collection);
     }
   } catch (e) {
-    console.error("[manageFirestoreSignInPersistence] Error:", e);
+    console.error('[manageFirestoreSignInPersistence] Error:', e);
     Sentry.captureException(e, {
-      tags: { feature: "authentication", action: "sign-in-persistence" },
+      tags: { feature: 'authentication', action: 'sign-in-persistence' },
       extra: { email },
     });
     return undefined;
@@ -232,24 +218,18 @@ async function completeAuthFlow(
   setSession: (value: string | null) => Promise<boolean>
 ): Promise<void> {
   // 1. Sign in with Firebase
-  await signInWithCredential(
-    getAuth(),
-    GoogleAuthProvider.credential(payload.idToken)
-  );
+  await signInWithCredential(getAuth(), GoogleAuthProvider.credential(payload.idToken));
 
   // 2. Persist user in Firestore
   const userId = await manageFirestoreSignInPersistence(payload);
   if (!userId) {
-    throw new Error("Failed to persist user in Firestore");
+    throw new Error('Failed to persist user in Firestore');
   }
 
   // 3. Fetch user data
-  const firestoreUserData = await getDocument<FirebaseAuthUser>(
-    userId,
-    "authUsers"
-  );
+  const firestoreUserData = await getDocument<FirebaseAuthUser>(userId, 'authUsers');
   if (!firestoreUserData) {
-    throw new Error("User document not found");
+    throw new Error('User document not found');
   }
 
   // 4. Save session
@@ -319,7 +299,7 @@ function getEmailFromSession(session: string | null): string | null {
 // ============================================================================
 
 export function SessionProvider({ children }: PropsWithChildren) {
-  const [[isLoading, session], setSession] = useStorageState("auth");
+  const [[isLoading, session], setSession] = useStorageState('auth');
 
   // Lazy initialization: Parse session immediately to prevent null userData access
   const [userData, setUserData] = useState<FirebaseAuthUser | null>(() => {
@@ -363,9 +343,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
         setUserData(parsed as FirebaseAuthUser);
       }
     } catch (e) {
-      console.error("[SessionProvider] Session parse error:", e);
+      console.error('[SessionProvider] Session parse error:', e);
       Sentry.captureException(e, {
-        tags: { feature: "authentication", action: "session-parsing" },
+        tags: { feature: 'authentication', action: 'session-parsing' },
       });
       setSession(null);
       setUserData(null);
@@ -393,12 +373,12 @@ export function SessionProvider({ children }: PropsWithChildren) {
       try {
         await completeAuthFlow(parseUserToPayload(currentUser), setSession);
         if (IS_TEST_LOGGING_ENABLED) {
-          console.log("[SessionProvider] Session restored");
+          console.log('[SessionProvider] Session restored');
         }
       } catch (error) {
-        console.error("[restoreSession] Error:", error);
+        console.error('[restoreSession] Error:', error);
         Sentry.captureException(error, {
-          tags: { feature: "authentication", action: "restore-session" },
+          tags: { feature: 'authentication', action: 'restore-session' },
         });
       }
     };
@@ -425,7 +405,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       userEmailRef.current = email;
 
       if (IS_TEST_LOGGING_ENABLED) {
-        console.log("[SessionProvider] Subscribing to user:", email);
+        console.log('[SessionProvider] Subscribing to user:', email);
       }
 
       const unsubscribe = listenToCollection(
@@ -445,11 +425,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
             Sentry.setUser(null);
           }
         },
-        "authUsers",
-        RNFB_DB.query(
-          RNFB_DB.collection(DB, "authUsers"),
-          RNFB_DB.where("email", "==", email)
-        ),
+        'authUsers',
+        RNFB_DB.query(RNFB_DB.collection(DB, 'authUsers'), RNFB_DB.where('email', '==', email)),
         IS_TEST_LOGGING_ENABLED
       );
 
@@ -457,14 +434,14 @@ export function SessionProvider({ children }: PropsWithChildren) {
       // Without this, listenToCollection count grows indefinitely in tracking
       return () => {
         if (IS_TEST_LOGGING_ENABLED) {
-          console.log("[SessionProvider] Unsubscribing from user:", email);
+          console.log('[SessionProvider] Unsubscribing from user:', email);
         }
         if (unsubscribe) unsubscribe();
       };
     } else if (!email && userEmailRef.current) {
       // Email was cleared, clean up
       if (IS_TEST_LOGGING_ENABLED) {
-        console.log("[SessionProvider] Email cleared, resetting user data");
+        console.log('[SessionProvider] Email cleared, resetting user data');
       }
       userEmailRef.current = null;
       setUserData(null);
@@ -512,11 +489,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
         await completeAuthFlow(payload, setSession);
       }
     } catch (error) {
-      console.error("[handleSignIn] Error:", error);
+      console.error('[handleSignIn] Error:', error);
       Sentry.captureException(error, {
-        tags: { feature: "authentication", action: "google-sign-in" },
+        tags: { feature: 'authentication', action: 'google-sign-in' },
         extra: {
-          errorCode: isErrorWithCode(error) ? error.code : "unknown",
+          errorCode: isErrorWithCode(error) ? error.code : 'unknown',
         },
       });
 
@@ -524,10 +501,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
       if (isErrorWithCode(error)) {
         switch (error.code) {
           case statusCodes.IN_PROGRESS:
-            console.warn("Sign-in already in progress");
+            console.warn('Sign-in already in progress');
             break;
           case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
-            console.warn("Play Services not available");
+            console.warn('Play Services not available');
             break;
         }
       }
@@ -558,12 +535,12 @@ export function SessionProvider({ children }: PropsWithChildren) {
       Sentry.setUser(null);
 
       if (IS_TEST_LOGGING_ENABLED) {
-        console.log("[handleSignOut] User signed out");
+        console.log('[handleSignOut] User signed out');
       }
     } catch (error) {
-      console.error("[handleSignOut] Error:", error);
+      console.error('[handleSignOut] Error:', error);
       Sentry.captureException(error, {
-        tags: { feature: "authentication", action: "sign-out" },
+        tags: { feature: 'authentication', action: 'sign-out' },
       });
 
       // Force cleanup even on error

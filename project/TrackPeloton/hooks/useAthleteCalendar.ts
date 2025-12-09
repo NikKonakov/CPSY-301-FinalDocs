@@ -1,14 +1,15 @@
-import { DB } from "@/firebase/firestoreFunctions";
-import type { SessionItem } from "@/types/dbTypes";
+import { DB } from '@/firebase/firestoreFunctions';
+import type { SessionItem } from '@/types/dbTypes';
 import {
   collection,
+  FirebaseFirestoreTypes,
   onSnapshot,
   orderBy,
   query,
   Timestamp,
   where,
-} from "@react-native-firebase/firestore";
-import { useEffect, useMemo, useState } from "react";
+} from '@react-native-firebase/firestore';
+import { useEffect, useMemo, useState } from 'react';
 
 /**
  * Fetches and manages athlete training sessions from Firestore with real-time updates.
@@ -26,16 +27,12 @@ import { useEffect, useMemo, useState } from "react";
  * });
  * ```
  */
-export function useAthleteCalendar(opts: {
-  teamIds: string[];
-  from: Date;
-  to: Date;
-}) {
+export function useAthleteCalendar(opts: { teamIds: string[]; from: Date; to: Date }) {
   const { teamIds, from, to } = opts;
   const [sessions, setSessions] = useState<SessionItem[]>([]);
 
   // Create stable string representation for dependency tracking
-  const teamIdsKey = useMemo(() => teamIds.join(","), [teamIds]);
+  const teamIdsKey = useMemo(() => teamIds.join(','), [teamIds]);
   const fromKey = useMemo(() => from.getTime(), [from]);
   const toKey = useMemo(() => to.getTime(), [to]);
 
@@ -64,27 +61,25 @@ export function useAthleteCalendar(opts: {
 
     const updateSessions = () => {
       setSessions(
-        Array.from(sessionMap.values()).sort(
-          (a, b) => a.startAt.getTime() - b.startAt.getTime()
-        )
+        Array.from(sessionMap.values()).sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
       );
     };
 
     chunks.forEach((teamChunk) => {
       const q = query(
-        collection(DB, "teamSessions"),
-        where("teamId", "in", teamChunk),
-        where("startAt", "<", endTs),
-        where("endAt", ">", startTs),
-        orderBy("startAt", "asc")
+        collection(DB, 'teamSessions'),
+        where('teamId', 'in', teamChunk),
+        where('startAt', '<', endTs),
+        where('endAt', '>', startTs),
+        orderBy('startAt', 'asc')
       );
 
       const unsub = onSnapshot(q, (snapshot) => {
-        snapshot.docChanges().forEach((change: any) => {
+        snapshot.docChanges().forEach((change: FirebaseFirestoreTypes.DocumentChange) => {
           const { doc } = change;
           const data = doc.data();
 
-          if (change.type === "removed") {
+          if (change.type === 'removed') {
             sessionMap.delete(doc.id);
           } else {
             sessionMap.set(doc.id, {
