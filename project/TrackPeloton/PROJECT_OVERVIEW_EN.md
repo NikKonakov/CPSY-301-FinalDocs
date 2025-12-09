@@ -9,12 +9,14 @@
 ## 🚀 Key Features
 
 ### 👤 User Management
+
 - **Dual Role System:** Support for Athlete and Coach roles with dedicated interfaces
 - **Secure Authentication:** Google OAuth 2.0 via Firebase Authentication
 - **User Profiles:** Avatars, personal information, and settings
 - **Role Transition:** Athletes can upgrade to become coaches within the app
 
 ### 🏋️ Training & Performance
+
 - **Live Session Tracking:** Real-time workout monitoring
 - **Bluetooth Sensor Integration:**
   - Heart Rate Monitors (BLE UUID: 0x180D)
@@ -30,6 +32,7 @@
 - **Session History:** View and analyze past workouts
 
 ### 📅 Teams & Calendar
+
 - **Team Management:** Create and manage multiple teams
 - **Training Scheduling:** Sessions with date, time, location, and notes
 - **Calendar Integration:**
@@ -39,12 +42,14 @@
 - **Real-time Sync:** Automatic updates via Firestore
 
 ### 💬 Communication
+
 - **Team Messenger:** Real-time chat functionality
 - **Multiple Conversations:** Create and manage chat rooms
 - **Message Threading:** Organized conversation threads
 - **Team Notifications:** Push notifications for team events
 
 ### ⚙️ Technical Capabilities
+
 - **Cross-platform:** iOS, Android, Web support
 - **Offline Support:** Local data storage and sync
 - **Real-time Updates:** Firebase Firestore listeners
@@ -59,63 +64,63 @@
 
 ### Core Technologies
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| **React Native** | 0.81.5 | Core mobile development framework |
-| **Expo SDK** | 54.0 | Rapid development and deployment platform |
-| **TypeScript** | 5.9 | Type-safe development |
-| **Expo Router** | 6.0 | File-based navigation |
-| **React** | 19.1 | UI library |
+| Technology       | Version | Purpose                                   |
+| ---------------- | ------- | ----------------------------------------- |
+| **React Native** | 0.81.5  | Core mobile development framework         |
+| **Expo SDK**     | 54.0    | Rapid development and deployment platform |
+| **TypeScript**   | 5.9     | Type-safe development                     |
+| **Expo Router**  | 6.0     | File-based navigation                     |
+| **React**        | 19.1    | UI library                                |
 
 ### Backend & Services
 
-| Service | Purpose |
-|---------|---------|
-| **Firebase Auth** | Authentication (Google OAuth 2.0) |
-| **Firebase Firestore** | Real-time NoSQL database |
-| **Firebase Storage** | Media file storage |
-| **Firebase Functions** | Serverless backend |
-| **Expo Notifications** | Push notifications |
-| **Sentry** | Error monitoring (v7.2) |
+| Service                | Purpose                           |
+| ---------------------- | --------------------------------- |
+| **Firebase Auth**      | Authentication (Google OAuth 2.0) |
+| **Firebase Firestore** | Real-time NoSQL database          |
+| **Firebase Storage**   | Media file storage                |
+| **Firebase Functions** | Serverless backend                |
+| **Expo Notifications** | Push notifications                |
+| **Sentry**             | Error monitoring (v7.2)           |
 
 ### UI & Styling
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| **NativeWind** | 4.2 | TailwindCSS for React Native |
-| **TailwindCSS** | 3.4 | Utility-first CSS framework |
-| **Lucide React Native** | - | Icon library |
-| **@rn-primitives** | - | UI primitives (Accordion, Avatar, Dropdown, etc.) |
-| **React Native Reanimated** | 4.1 | Animations |
+| Technology                  | Version | Purpose                                           |
+| --------------------------- | ------- | ------------------------------------------------- |
+| **NativeWind**              | 4.2     | TailwindCSS for React Native                      |
+| **TailwindCSS**             | 3.4     | Utility-first CSS framework                       |
+| **Lucide React Native**     | -       | Icon library                                      |
+| **@rn-primitives**          | -       | UI primitives (Accordion, Avatar, Dropdown, etc.) |
+| **React Native Reanimated** | 4.1     | Animations                                        |
 
 ### Hardware & Sensors
 
-| Technology | Purpose |
-|------------|---------|
+| Technology               | Purpose                          |
+| ------------------------ | -------------------------------- |
 | **react-native-ble-plx** | Bluetooth Low Energy for sensors |
-| **expo-maps** | Google Maps integration |
-| **expo-location** | GPS tracking |
-| **expo-calendar** | Calendar synchronization |
-| **expo-image-picker** | Photo handling |
+| **expo-maps**            | Google Maps integration          |
+| **expo-location**        | GPS tracking                     |
+| **expo-calendar**        | Calendar synchronization         |
+| **expo-image-picker**    | Photo handling                   |
 
 ### State Management
 
-| Approach | Purpose |
-|----------|---------|
+| Approach              | Purpose                          |
+| --------------------- | -------------------------------- |
 | **React Context API** | Global state (auth, theme, chat) |
-| **Custom Hooks** | Reusable logic |
-| **Async Storage** | Persistent storage |
-| **Expo Secure Store** | Secure token storage |
+| **Custom Hooks**      | Reusable logic                   |
+| **Async Storage**     | Persistent storage               |
+| **Expo Secure Store** | Secure token storage             |
 
 ### Development Tools
 
-| Tool | Version | Purpose |
-|------|---------|---------|
-| **EAS (Expo Application Services)** | - | Build and deployment |
-| **ESLint** | 9.25 | Code linting |
-| **Prettier** | 3.7 | Code formatting |
-| **Jest** | - | Unit testing |
-| **@testing-library/react-native** | 13.3 | Component testing |
+| Tool                                | Version | Purpose              |
+| ----------------------------------- | ------- | -------------------- |
+| **EAS (Expo Application Services)** | -       | Build and deployment |
+| **ESLint**                          | 9.25    | Code linting         |
+| **Prettier**                        | 3.7     | Code formatting      |
+| **Jest**                            | -       | Unit testing         |
+| **@testing-library/react-native**   | 13.3    | Component testing    |
 
 ---
 
@@ -168,23 +173,30 @@ TrackPeloton/
 ## 🔑 Key Architectural Decisions
 
 ### 1. Role-Based Access Control
+
 The app automatically routes users to their corresponding interface:
+
 - **Athlete** → `(app-athlete)` focused on personal training
 - **Coach** → `(app-coach)` with team management tools
 
 ### 2. Real-time Synchronization
+
 Firebase Firestore listeners provide instant updates:
+
 - Chat messages appear immediately
 - Schedule changes sync across devices
 - Training data updates in real-time
 
 ### 3. Bluetooth Integration
+
 Support for standard BLE fitness device profiles:
+
 - Heart Rate Service (0x180D)
 - Cycling Power (0x1818)
 - Cycling Speed and Cadence (0x1816)
 
 ### 4. Offline-First Approach
+
 - Local data caching via AsyncStorage
 - Sync on connection restore
 - Continue working without internet
@@ -222,11 +234,11 @@ npx expo start --web
 
 ## 📱 Supported Platforms
 
-| Platform | Status | Notes |
-|----------|--------|-------|
-| **Android** | ✅ Full support | Android 8.0+ |
-| **iOS** | ✅ Full support | iOS 14+ |
-| **Web** | ⚠️ Partial | Limited Bluetooth support |
+| Platform    | Status          | Notes                     |
+| ----------- | --------------- | ------------------------- |
+| **Android** | ✅ Full support | Android 8.0+              |
+| **iOS**     | ✅ Full support | iOS 14+                   |
+| **Web**     | ⚠️ Partial      | Limited Bluetooth support |
 
 ---
 
@@ -238,4 +250,4 @@ npx expo start --web
 
 ---
 
-*For detailed documentation, refer to the README.md files in the respective project directories.*
+_For detailed documentation, refer to the README.md files in the respective project directories._
