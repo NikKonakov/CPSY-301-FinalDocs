@@ -1,9 +1,9 @@
 import MyPerformanceCard from "@/components/myPerformanceCard";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
 } from "@/components/ui/accordionAthlete";
 import { useSession } from "@/context/authContext";
 import { useTheme } from "@/context/themeContext";
