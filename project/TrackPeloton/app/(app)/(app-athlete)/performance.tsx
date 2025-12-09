@@ -9,9 +9,10 @@ import { useSession } from "@/context/authContext";
 import { useTheme } from "@/context/themeContext";
 import { DB, listenToCollection } from "@/firebase/firestoreFunctions";
 import { MyPerformanceCardProps } from "@/types/sessionTypes";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as RNFB_DB from "@react-native-firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, Text } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 export default function Performance() {
   const [sessions, setSessions] = useState<MyPerformanceCardProps[]>([]);
@@ -20,7 +21,40 @@ export default function Performance() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
-  /** Formatted current date for display */
+  /** Format date for session display */
+  const formatSessionDate = (date: any) => {
+    const dateObj = date?.toDate?.() ?? date;
+    if (!dateObj) return "Unknown Date";
+    return new Date(dateObj).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  /** Delete session with confirmation */
+  const deleteSession = (sessionId: string, sessionNumber: number) => {
+    Alert.alert(
+      "Delete Session",
+      `Are you sure you want to delete Session ${sessionNumber}? This action cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await RNFB_DB.deleteDoc(RNFB_DB.doc(DB, "sessionSummaries", sessionId));
+            } catch (error) {
+              console.error("Error deleting session:", error);
+              Alert.alert("Error", "Failed to delete session. Please try again.");
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const currentDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -62,7 +96,6 @@ export default function Performance() {
           });
           
           const mappedSessions = sortedDocs.map((doc) => {
-            // Convert Firestore Timestamps to Date objects
             const startedAtDate = doc.startedAt?.toDate?.() ?? doc.startedAt;
             const endedAtDate = doc.endedAt?.toDate?.() ?? doc.endedAt;
             const createdAtDate = doc.createdAt?.toDate?.() ?? doc.createdAt;
@@ -101,7 +134,6 @@ export default function Performance() {
 
       console.log("[Performance] Listener set up");
 
-      // Cleanup subscription on unmount
       return () => {
         console.log("[Performance] Cleaning up listener");
         unsubscribe?.();
@@ -150,26 +182,48 @@ export default function Performance() {
         </Text>
       ) : (
         <Accordion type="multiple">
-          {sessions.map((session, index) => (
-            <AccordionItem
-              key={session.id || index}
-              value={session.id || `session_${index}`}
-            >
-              <AccordionTrigger>
-                <Text
-                  className={`text-md font-medium ${
-                    isDark ? "text-slate-200" : "text-gray-800"
-                  }`}
-                >
-                  {`Session ${index + 1}`}
-                </Text>
-              </AccordionTrigger>
+          {sessions.map((session, index) => {
+            const sessionNumber = sessions.length - index;
+            return (
+              <AccordionItem
+                key={session.id || index}
+                value={session.id || `session_${index}`}
+              >
+                <AccordionTrigger>
+                  <View className="flex-1 flex-row justify-between items-center pr-4">
+                    <View className="flex-row items-center gap-3 flex-1">
+                      <MaterialCommunityIcons
+                        name="equalizer"
+                        size={24}
+                        color="#22c55e"
+                      />
+                      <Text
+                        className={`text-lg font-medium ${
+                          isDark ? "text-slate-300" : "text-gray-600"
+                        }`}
+                      >
+                        {`Session ${sessionNumber} • ${formatSessionDate(session.trainingDate)}`}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => deleteSession(session.id as string, sessionNumber)}
+                      className="ml-2 p-2"
+                    >
+                      <MaterialCommunityIcons
+                        name="close"
+                        size={24}
+                        color={isDark ? "#ef4444" : "#dc2626"}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </AccordionTrigger>
 
-              <AccordionContent>
-                <MyPerformanceCard {...session} />
-              </AccordionContent>
-            </AccordionItem>
-          ))}
+                <AccordionContent>
+                  <MyPerformanceCard {...session} />
+                </AccordionContent>
+              </AccordionItem>
+            );
+          })}
         </Accordion>
       )}
     </ScrollView>
