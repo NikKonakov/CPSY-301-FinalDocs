@@ -40,7 +40,6 @@
     "@sentry/react-native": "~7.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "dotenv": "^17.2.2",
     "expo": "~54.0.27",
     "expo-auth-session": "~7.0.9",
     "expo-blur": "~15.0.7",
@@ -63,17 +62,13 @@
     "expo-symbols": "~1.0.7",
     "expo-system-ui": "~6.0.8",
     "expo-web-browser": "~15.0.9",
-    "firebase-admin": "^13.6.0",
-    "firebase-functions": "^7.0.0",
     "lucide-react-native": "^0.544.0",
     "nativewind": "^4.2.1",
-    "node-fetch": "^3.3.2",
     "prettier-plugin-tailwindcss": "^0.5.11",
     "react": "19.1.0",
     "react-compiler-runtime": "^19.0.0-beta-af1b7da-20250417",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
-    "react-native-async-storage": "^0.0.1",
     "react-native-ble-plx": "^3.5.0",
     "react-native-calendars": "^1.1313.0",
     "react-native-css-interop": "^0.2.1",
@@ -96,8 +91,8 @@
     "@types/jest": "^29.5.14",
     "@types/react": "~19.1.0",
     "@types/react-dom": "~19.1.0",
-    "@typescript-eslint/eslint-plugin": "^8.48.0",
-    "@typescript-eslint/parser": "^8.48.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "babel-plugin-react-compiler": "^19.0.0-beta-af1b7da-20250417",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
@@ -110,5 +105,15 @@
     "react-test-renderer": "19.1.0",
     "typescript": "~5.9.2"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "expo": "$expo",
+    "@grpc/grpc-js": "^1.14.7",
+    "postcss": "^8.5.34",
+    "glob@^13.0.0": "^14.0.7",
+    "minimatch@^9.0.0": "^11.0.10",
+    "minimatch@^10.0.0": "^11.0.10",
+    "brace-expansion@^2.0.0": "^2.1.8",
+    "ws@^6.0.0": "^6.2.7"
+  }
 }

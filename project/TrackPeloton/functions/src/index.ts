@@ -1,12 +1,13 @@
-import * as admin from 'firebase-admin';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { onDocumentCreated, type FirestoreEvent } from 'firebase-functions/v2/firestore';
 import fetch from 'node-fetch';
 
-if (!admin.apps.length) {
-  admin.initializeApp();
+if (!getApps().length) {
+  initializeApp();
 }
 
-const db = admin.firestore();
+const db = getFirestore();
 
 /**
  * Triggered when a new message is created under:
@@ -17,7 +18,7 @@ const db = admin.firestore();
  */
 export const sendPushOnNewMessage = onDocumentCreated(
   'conversations/{chatId}/messages/{messageId}',
-  async (event: FirestoreEvent<admin.firestore.QueryDocumentSnapshot | undefined>) => {
+  async (event: FirestoreEvent<QueryDocumentSnapshot | undefined>) => {
     const chatId = event.params.chatId as string;
     const snapshot = event.data;
 
@@ -68,7 +69,10 @@ export const sendPushOnNewMessage = onDocumentCreated(
     for (const userDoc of userDocs) {
       if (!userDoc.exists) continue;
 
-      const userData = userDoc.data() as Record<string, unknown>;
+      const userData = userDoc.data() as {
+        preferences?: { notifications?: boolean };
+        expoPushTokens?: string[];
+      };
 
       const preferences = userData.preferences ?? {};
       const notificationsEnabled =
